@@ -1,0 +1,420 @@
+<!doctype html>
+<html lang="en-GB">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>RepHold plan reveal</title>
+<link rel="stylesheet" href="shared.css">
+<style>
+  html { background: #17181a; color-scheme: dark; }
+  body { min-height: 100vh; display: grid; place-items: center; align-content: center; gap: 14px; padding: 24px 0; }
+  body.embed { padding: 0; display: block; background: #0a0a0b; }
+  body.embed .phone { border: 0; border-radius: 0; }
+  body.embed .outside { display: none; }
+  .outside { display: flex; gap: 10px; align-items: center; color: #a5abb0; font: 14px/1.4 ui-sans-serif, system-ui, sans-serif; }
+  .outside button { padding: 7px 16px; border-radius: 999px; background: #2c3033; color: #f1f3f4; font-weight: 600; }
+
+  .scroll { position: absolute; inset: 0; overflow-y: auto; scrollbar-width: none; padding: 18px 20px 132px; display: grid; gap: 24px; align-content: start; }
+  .scroll::-webkit-scrollbar { display: none; }
+  h2 { font-size: 24px; line-height: 1.2; font-weight: 700; letter-spacing: -0.01em; margin-bottom: -10px; }
+
+  /* Everything waits below its place, then rises into it. */
+  .rv { opacity: 0; transform: translateY(18px); transition: opacity 420ms var(--ease), transform 520ms var(--ease); }
+  .rv.in { opacity: 1; transform: none; }
+
+  /* ── the 90 days ── */
+  .wallcard { padding: 16px 16px 14px; display: grid; gap: 12px; }
+  .wallhead { display: flex; justify-content: space-between; align-items: baseline; }
+  .wallhead .num { font-size: 22px; color: var(--ink); }
+  .wall { display: grid; grid-template-columns: repeat(15, 1fr); gap: 4px; }
+  .wall i { aspect-ratio: 1; border-radius: 5px; background: rgb(255 255 255 / 0.08); transform: scale(0.6); transition: transform 380ms var(--ease), background 260ms; }
+  .wall i.on { transform: none; background: rgb(242 241 236 / 0.34); }
+  .wall i.on.t { background: var(--train); }
+  .wall i.on.last { background: var(--accent); box-shadow: 0 0 0 3px rgb(242 241 236 / 0.22); }
+  .legend { display: flex; gap: 16px; font-size: 13px; color: var(--ink-2); }
+  .legend i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 6px; background: rgb(242 241 236 / 0.34); }
+  .legend i.t { background: var(--train); }
+
+  /* ── the numbers ── */
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .stat { position: relative; min-height: 132px; padding: 14px 16px 16px; border-radius: 28px; border: 1px solid var(--line); background: rgb(255 255 255 / 0.03); display: grid; align-content: start; gap: 2px; overflow: hidden; }
+  .stat::before { content: ""; position: absolute; inset: 0; opacity: 0; transition: opacity 600ms var(--ease);
+    background: radial-gradient(130% 120% at 0% 0%, color-mix(in oklab, var(--tint) 30%, transparent), color-mix(in oklab, var(--tint) 8%, transparent) 58%, transparent 85%); }
+  .stat > * { position: relative; }
+  .stat .sv { font-size: 52px; line-height: 1; color: var(--tint); visibility: hidden; }
+  .stat .sv small { font-size: 22px; margin-left: 3px; }
+  .stat .sl { font-size: 17px; font-weight: 600; line-height: 1.25; opacity: 0.3; transition: opacity 400ms; }
+  .stat .ss { font-size: 13px; line-height: 1.3; color: var(--ink-2); opacity: 0; transition: opacity 400ms 120ms; }
+  .stat.lit { border-color: color-mix(in oklab, var(--tint) 26%, transparent); animation: land 420ms var(--ease); }
+  .stat.lit::before, .stat.lit .sl, .stat.lit .ss { opacity: 1; }
+  .stat.lit .sv { visibility: visible; }
+  @keyframes land { 0% { transform: scale(1); } 40% { transform: scale(1.045); } 100% { transform: scale(1); } }
+
+  /* ── what changes ── */
+  .flips { list-style: none; padding: 0; display: grid; gap: 10px; }
+  .flips li { padding: 14px 18px 16px; border-radius: 20px; background: var(--fill); border: 1px solid var(--line); display: grid; gap: 4px; }
+  .flips .old { font-size: 15px; color: var(--ink-2); text-decoration: line-through; text-decoration-color: transparent; text-decoration-thickness: 2px; transition: color 500ms, text-decoration-color 320ms; }
+  .flips .new { font-size: 20px; font-weight: 700; line-height: 1.25; letter-spacing: -0.01em; opacity: 0; transform: translateY(10px); transition: opacity 420ms var(--ease), transform 520ms var(--ease); }
+  .flips li.cut .old { color: var(--ink-3); text-decoration-color: var(--ink-2); }
+  .flips li.done .new { opacity: 1; transform: none; }
+  .flips li.done { border-color: var(--line-strong); }
+
+  /* ── the stages ── */
+  .stages { list-style: none; padding: 0 0 0 34px; position: relative; display: grid; gap: 12px; }
+  .rail { position: absolute; left: 10px; top: 30px; bottom: 60px; width: 3px; border-radius: 3px; background: rgb(255 255 255 / 0.1); }
+  .rail b { display: block; width: 100%; height: 0; border-radius: 3px; background: var(--accent); transition: height 620ms var(--ease); }
+  .stages li { position: relative; }
+  .node { position: absolute; left: -34px; top: 20px; width: 23px; height: 23px; border-radius: 50%; background: #1c1c1e; border: 2px solid rgb(255 255 255 / 0.22); display: grid; place-items: center; transition: background 260ms, border-color 260ms, transform 420ms var(--ease); }
+  .node svg { width: 13px; height: 13px; opacity: 0; transition: opacity 200ms 120ms; }
+  .stages li.in .node { background: var(--accent); border-color: var(--accent); animation: land 420ms var(--ease); }
+  .stages li.in .node svg { opacity: 1; }
+  .stg { padding: 14px 18px 16px; display: grid; gap: 5px; opacity: 0.28; transform: translateX(14px); transition: opacity 420ms var(--ease), transform 520ms var(--ease), border-color 420ms; }
+  .stages li.in .stg { opacity: 1; transform: none; }
+  .stg h3 { font-size: 22px; line-height: 1.15; letter-spacing: -0.01em; }
+  .stg p.b { font-size: 15px; line-height: 1.4; color: var(--ink-2); }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+  .chips span { display: inline-flex; align-items: center; gap: 6px; padding: 5px 11px 5px 9px; border-radius: 999px; background: var(--fill); font-size: 14px; font-weight: 600; }
+  .chips span::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--c); }
+  .stages li.end.in .stg { border-color: var(--accent); background: var(--accent-dim); }
+
+  /* ── the curtain the numbers are counted on ── */
+  .curtain { position: absolute; inset: 0; z-index: 3; pointer-events: none; opacity: 0; transition: opacity 420ms var(--ease); }
+  #full { background: var(--base); }
+  #half { background: linear-gradient(180deg, var(--base) 0 40%, rgb(10 10 11 / 0.86) 46%, transparent 55%); }
+  .curtain.on { opacity: 1; }
+  #full.on { pointer-events: auto; }
+  .ov { position: absolute; z-index: 4; left: 0; right: 0; top: 0; height: 100%; pointer-events: none; }
+  .ov > div { position: absolute; left: 50%; top: var(--y, 44%); transform: translate(-50%, -50%); width: 340px; display: grid; justify-items: center; text-align: center; gap: 4px; }
+  #ovS { font-size: 17px; font-weight: 600; color: var(--ink-2); }
+  #ovB { font-size: 148px; line-height: 0.9; will-change: transform; }
+  #ovB small { font-size: 0.42em; margin-left: 4px; }
+  #ovL { font-size: 22px; font-weight: 700; letter-spacing: -0.01em; }
+  #ovD { font-size: 17px; color: var(--ink-2); }
+  .ov p, #ovB { opacity: 0; }
+  #skip { position: absolute; z-index: 6; right: 16px; top: 20px; padding: 9px 16px; border-radius: 999px; background: var(--fill); border: 1px solid var(--line); font-size: 15px; font-weight: 600; color: var(--ink-2); opacity: 0; pointer-events: none; transition: opacity 300ms; }
+  #skip.on { opacity: 1; pointer-events: auto; }
+  canvas { position: absolute; inset: 0; z-index: 7; width: 100%; height: 100%; pointer-events: none; }
+  .btn::after { content: ""; position: absolute; inset: 0; transform: translateX(-120%); background: linear-gradient(105deg, transparent 35%, rgb(255 255 255 / 0.9) 50%, transparent 65%); }
+  .btn.sheen::after { transform: translateX(120%); transition: transform 900ms var(--ease); }
+  .bar { transform: translateY(120px); transition: transform 620ms var(--ease); }
+  .bar.in { transform: none; }
+
+  /* ── the paywall ── */
+  #pw { position: absolute; inset: 0; z-index: 8; transform: translateX(104%); transition: transform 440ms cubic-bezier(0.32, 0.72, 0, 1); background:
+    radial-gradient(95% 44% at 50% -8%, color-mix(in oklab, var(--glow) 34%, transparent), transparent 70%), var(--base); }
+  #pw.in { transform: none; }
+  #pw .scroll { padding-bottom: 236px; gap: 22px; }
+  .pwh { font-size: 44px; line-height: 1.02; font-weight: 700; letter-spacing: -0.03em; text-wrap: balance; }
+  .versus { padding: 6px 18px; }
+  .versus div { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding: 13px 0; }
+  .versus div + div { border-top: 1px solid var(--line); }
+  .versus span { font-size: 15px; color: var(--ink-2); }
+  .versus b { font-size: 24px; text-align: right; white-space: nowrap; }
+  .versus .was b { color: var(--ink-3); text-decoration: line-through; text-decoration-thickness: 2px; }
+  .diff { list-style: none; padding: 0; display: grid; gap: 14px; }
+  .diff b { display: block; font-size: 18px; }
+  .diff span { font-size: 15px; color: var(--ink-2); }
+  .quote { padding: 16px 18px; display: grid; gap: 8px; }
+  .quote p { font-size: 17px; font-weight: 600; line-height: 1.35; }
+  .quote small { font-size: 13px; color: var(--ink-3); }
+
+  @media (prefers-reduced-motion: reduce) { .rv, .stg, .flips .new, .wall i, .stat, .node, .bar, #pw { transition: none !important; animation: none !important; } }
+</style>
+
+<div class="phone reveal" id="phone">
+  <div class="scroll" id="scroll">
+    <div class="top"><span class="back"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg></span></div>
+
+    <header class="head rv" id="hd">
+      <p class="eyebrow">Sam, this is your plan</p>
+      <h1 class="q">90 days to liking what you see in the mirror.</h1>
+      <p class="sub">Monday 22 March. Here's how we get you there.</p>
+    </header>
+
+    <section class="material wallcard rv" id="wallcard">
+      <div class="wallhead"><span class="cap">Every day between now and then</span><span class="cap">Day <b class="num" id="dayN">1</b></span></div>
+      <div class="wall" id="wall"></div>
+      <div class="legend"><span><i class="t"></i>Workout</span><span><i></i>Food and habits</span></div>
+    </section>
+
+    <h2 class="rv" id="h-have">By then you will have</h2>
+    <div class="grid rv" id="grid">
+      <div class="stat" style="--tint:var(--train)" data-from="0" data-to="38" data-big="workouts done"><span class="num sv">38</span><span class="sl">workouts done</span><span class="ss">Your last go got to 12</span></div>
+      <div class="stat" style="--tint:var(--weight)" data-from="84" data-to="77.5" data-dp="1" data-unit="kg" data-big="on the scale"><span class="num sv">77.5<small>kg</small></span><span class="sl">on the scale</span><span class="ss">6.5 kg down from 84</span></div>
+      <div class="stat" style="--tint:var(--habit)" data-from="0" data-to="270" data-big="habits ticked"><span class="num sv">270</span><span class="sl">habits ticked</span><span class="ss">3 a day, every day</span></div>
+      <div class="stat" style="--tint:var(--food)" data-from="0" data-to="12.6" data-dp="1" data-unit="kg" data-big="of protein eaten"><span class="num sv">12.6<small>kg</small></span><span class="sl">of protein eaten</span><span class="ss">140 g, every day</span></div>
+    </div>
+
+    <h2 class="rv io" id="h-not">And you won't have</h2>
+    <div class="grid rv io" id="zeros">
+      <div class="stat" style="--tint:var(--accent)"><span class="num sv" data-from="6">0</span><span class="sl">restarts</span><span class="ss">It was 6 in five years</span></div>
+      <div class="stat" style="--tint:var(--accent)"><span class="num sv" data-from="236">0</span><span class="sl">weeks lost</span><span class="ss">It was 236</span></div>
+    </div>
+
+    <h2 class="rv io" id="h-change">What changes</h2>
+    <ul class="flips rv io" id="flips">
+      <li><p class="old">“I'll start again Monday.”</p><p class="new">There is no Monday. You never stopped.</p></li>
+      <li><p class="old">“I don't trust myself to finish things.”</p><p class="new">You said 90 days. You did 90 days.</p></li>
+      <li><p class="old">“I dodge photos.”</p><p class="new">You're in the photo.</p></li>
+    </ul>
+
+    <h2 class="rv io" id="h-how">How we get you there</h2>
+    <ol class="stages rv io" id="stages">
+      <span class="rail"><b></b></span>
+      <li><span class="node"></span><div class="material stg"><p class="cap">Days 1 to 7</p><h3>Start small</h3><p class="b">Three workouts. On day one, a single tick is enough.</p><div class="chips"><span style="--c:var(--train)">3 workouts</span><span style="--c:var(--habit)">21 habits</span></div></div></li>
+      <li><span class="node"></span><div class="material stg"><p class="cap">Days 8 to 29</p><h3>Beat your record</h3><p class="b">Wednesday 20 January. Further than you've ever got. Two freezes a week cover the bad days.</p><div class="chips"><span style="--c:var(--train)">12 workouts</span><span style="--c:var(--weight)">82 kg</span></div></div></li>
+      <li><span class="node"></span><div class="material stg"><p class="cap">Days 30 to 60</p><h3>Watch it work</h3><p class="b">Last time's numbers sit beside every set, so you can see yourself getting stronger.</p><div class="chips"><span style="--c:var(--train)">26 workouts</span><span style="--c:var(--weight)">79.5 kg</span></div></div></li>
+      <li class="end"><span class="node"></span><div class="material stg"><p class="cap">Days 61 to 90</p><h3>Become it</h3><p class="b">Monday 22 March. You like what you see in the mirror. Your kids watched you not quit.</p><div class="chips"><span style="--c:var(--train)">38 workouts</span><span style="--c:var(--weight)">77.5 kg</span><span style="--c:var(--habit)">270 habits</span></div></div></li>
+    </ol>
+    <p class="cap rv io" style="text-align:center">An estimate, if you stick to it.</p>
+  </div>
+
+  <div class="curtain" id="full"></div>
+  <div class="curtain" id="half"></div>
+  <div class="ov"><div id="ovBox"><p id="ovS"></p><div class="num" id="ovB"></div><p id="ovL"></p><p id="ovD"></p></div></div>
+  <button id="skip">Skip</button>
+  <div class="bar" id="bar"><button class="btn" id="go">I want this</button></div>
+  <canvas id="paper"></canvas>
+
+  <div id="pw">
+    <div class="scroll">
+      <div class="top"><button class="back" id="pwBack" aria-label="Back"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg></button></div>
+      <div class="head"><p class="eyebrow">Monday 22 March, Sam</p><h1 class="pwh">You like what you see in the mirror.</h1><p class="sub">Your kids watched you not quit.</p></div>
+      <section class="material versus">
+        <div class="was"><span>Starting again</span><b class="num">236 weeks · £1,900</b></div>
+        <div><span>Not starting again</span><b class="num">£8 a month</b></div>
+      </section>
+      <h2>What's different this time</h2>
+      <ul class="diff">
+        <li><b>You finish what you start</b><span>A plan built for your days and your kit</span></li>
+        <li><b>One bad day stays one bad day</b><span>Two streak freezes, every week</span></li>
+        <li><b>You can see it working</b><span>Your last numbers beside every set</span></li>
+      </ul>
+      <h2>They nearly quit too.</h2>
+      <section class="material quote"><p>“I'd quit by week three every time. This is month four and I'm still going.”</p><small>Example quote, until customers have written their own</small></section>
+    </div>
+    <div class="dock">
+      <button class="plan year"><span><b>Start yearly</b><small>Billed annually, £96</small></span><span class="p"><span class="num">£8</span> a month</span></button>
+      <button class="plan"><span><b>Start monthly</b></span><span class="p"><span class="num">£12.99</span> a month</span></button>
+      <p class="cap">Cancel any time</p>
+    </div>
+  </div>
+</div>
+<div class="outside"><button id="replay">Replay</button><span>Tap Skip, or scroll, to take over.</span></div>
+
+<script>
+const $ = (s) => document.querySelector(s), $$ = (s) => [...document.querySelectorAll(s)];
+const params = new URLSearchParams(location.search);
+if (window.self !== window.top) document.body.classList.add("embed");
+const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const EASE = "cubic-bezier(0.22, 1, 0.36, 1)";
+const quint = (t) => 1 - Math.pow(1 - t, 5);
+const phone = $("#phone"), scroll = $("#scroll"), ovB = $("#ovB"), ovS = $("#ovS"), ovL = $("#ovL"), ovD = $("#ovD"), ovBox = $("#ovBox");
+const TICK = '<svg viewBox="0 0 24 24" fill="none" stroke="#0b0b0c" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+$$(".node").forEach((n) => (n.innerHTML = TICK));
+
+// Day 1 is Tuesday 22 December 2026. Sam trains Monday, Wednesday and Friday.
+$("#wall").innerHTML = Array.from({ length: 90 }, (_, i) => `<i class="${[1, 3, 5].includes((2 + i) % 7) ? "t" : ""}${i === 89 ? " last" : ""}"></i>`).join("");
+
+let run = 0, took = false;
+const wait = (ms, id) => new Promise((ok, no) => setTimeout(() => (id === run ? ok() : no("stopped")), ms));
+const show = (el, on = true) => el.animate({ opacity: on ? 1 : 0 }, { duration: 260, fill: "forwards", easing: EASE });
+
+function count(el, from, to, ms, dp = 0, unit = "") {
+  return new Promise((ok) => {
+    const t0 = performance.now(), id = run;
+    const paint = (v) => (el.innerHTML = v.toFixed(dp) + (unit ? `<small>${unit}</small>` : ""));
+    (function step(now) {
+      const t = Math.min(1, (now - t0) / ms);
+      paint(from + (to - from) * quint(t));
+      if (t < 1 && id === run) requestAnimationFrame(step); else { paint(to); ok(); }
+    })(t0);
+  });
+}
+
+function glide(top, ms = 900) {
+  if (took) return Promise.resolve();
+  return new Promise((ok) => {
+    const from = scroll.scrollTop, to = Math.max(0, Math.min(top, scroll.scrollHeight - scroll.clientHeight)), t0 = performance.now(), id = run;
+    (function step(now) {
+      const t = Math.min(1, (now - t0) / ms);
+      if (took || id !== run) return ok();
+      scroll.scrollTop = from + (to - from) * (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
+      t < 1 ? requestAnimationFrame(step) : ok();
+    })(t0);
+  });
+}
+const topOf = (el) => el.getBoundingClientRect().top - scroll.getBoundingClientRect().top + scroll.scrollTop;
+for (const ev of ["wheel", "touchmove"]) scroll.addEventListener(ev, () => (took = true), { passive: true });
+
+// ── paper ──
+const paper = $("#paper"), ctx = paper.getContext("2d");
+let bits = [], raf = 0;
+function burst(points, n) {
+  if (reduced) return;
+  paper.width = 390 * 2; paper.height = 844 * 2; ctx.setTransform(2, 0, 0, 2, 0, 0);
+  const hues = ["#8fa6f5", "#f0a55e", "#6fd6c4", "#e0699c", "#f2f1ec"];
+  for (const [x, y, angle, spread] of points)
+    for (let i = 0; i < n; i++) {
+      const a = angle + (Math.random() - 0.5) * spread, v = 7 + Math.random() * 11;
+      bits.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, w: 5 + Math.random() * 5, h: 8 + Math.random() * 7, r: Math.random() * 6, vr: (Math.random() - 0.5) * 0.5, c: hues[i % 5], life: 1 });
+    }
+  cancelAnimationFrame(raf);
+  (function draw() {
+    ctx.clearRect(0, 0, 390, 844);
+    bits = bits.filter((b) => b.life > 0 && b.y < 880);
+    for (const b of bits) {
+      b.vx *= 0.985; b.vy = b.vy * 0.985 + 0.34; b.x += b.vx; b.y += b.vy; b.r += b.vr; b.life -= 0.0075;
+      ctx.save(); ctx.translate(b.x, b.y); ctx.rotate(b.r); ctx.globalAlpha = Math.min(1, b.life * 2.5); ctx.fillStyle = b.c;
+      ctx.fillRect(-b.w / 2, -b.h / 2 * Math.cos(b.r * 2), b.w, b.h * Math.cos(b.r * 2)); ctx.restore();
+    }
+    if (bits.length) raf = requestAnimationFrame(draw);
+  })();
+}
+
+// ── one number: counted big, then flown to its slot ──
+async function fly(stat, id) {
+  const { from, to, dp = 0, unit = "", big } = stat.dataset, slot = stat.querySelector(".sv");
+  ovB.style.color = getComputedStyle(stat).getPropertyValue("--tint");
+  ovB.style.transform = ""; ovL.textContent = big;
+  ovB.innerHTML = (+from).toFixed(dp) + (unit ? `<small>${unit}</small>` : "");
+  ovB.animate([{ opacity: 0, transform: "scale(0.8)" }, { opacity: 1, transform: "scale(1)" }], { duration: 300, fill: "forwards", easing: EASE });
+  show(ovL);
+  await count(ovB, +from, +to, 760, +dp, unit);
+  await wait(260, id);
+  const a = ovB.getBoundingClientRect(), b = slot.getBoundingClientRect(), k = parseFloat(getComputedStyle(slot).fontSize) / parseFloat(getComputedStyle(ovB).fontSize);
+  const dx = b.left + b.width / 2 - (a.left + a.width / 2), dy = b.top + b.height / 2 - (a.top + a.height / 2);
+  show(ovL, false);
+  await ovB.animate([{ transform: "none" }, { transform: `translate(${dx}px, ${dy}px) scale(${k})` }], { duration: 520, fill: "forwards", easing: "cubic-bezier(0.5, 0, 0.2, 1)" }).finished;
+  if (id !== run) throw "stopped";
+  stat.classList.add("lit");
+  ovB.animate({ opacity: 0 }, { duration: 1, fill: "forwards" });
+  await wait(140, id);
+}
+
+// ── the parts below the numbers play when they come into view ──
+const played = new Set();
+const io = new IntersectionObserver((entries) => {
+  for (const e of entries) {
+    if (!e.isIntersecting || played.has(e.target)) continue;
+    played.add(e.target); e.target.classList.add("in");
+    if (e.target.id === "zeros") zeros();
+    if (e.target.id === "flips") flips();
+    if (e.target.id === "stages") stages();
+  }
+}, { root: scroll, threshold: 0.3 });
+
+function zeros() {
+  $$("#zeros .stat").forEach((s, i) => setTimeout(() => {
+    const v = s.querySelector(".sv"); s.classList.add("lit");
+    reduced ? (v.textContent = "0") : count(v, +v.dataset.from, 0, 900);
+  }, i * 260));
+}
+function flips() {
+  $$("#flips li").forEach((li, i) => {
+    setTimeout(() => li.classList.add("cut"), reduced ? 0 : 350 + i * 620);
+    setTimeout(() => li.classList.add("done"), reduced ? 0 : 640 + i * 620);
+  });
+}
+// Each stage waits until it is on screen, and they always land in order.
+const seen = new Set();
+let stageAt = 0, stageBusy = false;
+const stageIO = new IntersectionObserver((entries) => {
+  // A stage already scrolled past counts as seen, so a jump to the bottom still plays them all.
+  for (const e of entries) if (e.isIntersecting || (e.rootBounds && e.boundingClientRect.top < e.rootBounds.top)) seen.add(e.target);
+  stageTick();
+}, { root: scroll, threshold: 0.55 });
+function stageTick() {
+  const items = $$("#stages li"), li = items[stageAt];
+  if (stageBusy || !li || !seen.has(li) || !$("#stages").classList.contains("in")) return;
+  stageBusy = true;
+  $(".rail b").style.height = li.offsetTop + 2 + "px";
+  setTimeout(() => {
+    li.classList.add("in");
+    if (++stageAt === items.length) setTimeout(finale, 380);
+    setTimeout(() => { stageBusy = false; stageTick(); }, reduced ? 0 : 400);
+  }, reduced ? 0 : 430);
+}
+function stages() {
+  const items = $$("#stages li");
+  // The rail stops at the last stage.
+  $(".rail").style.bottom = "auto"; $(".rail").style.height = items[items.length - 1].offsetTop + 2 + "px";
+  items.forEach((li) => stageIO.observe(li)); stageTick();
+}
+function finale() {
+  burst([[-10, 700, -Math.PI / 3, 0.9], [400, 700, -2 * Math.PI / 3, 0.9]], 46);
+  $("#go").classList.add("sheen");
+}
+
+function reset() {
+  run++; took = false; played.clear(); io.disconnect(); stageIO.disconnect(); seen.clear(); stageAt = 0; stageBusy = false; bits = [];
+  scroll.scrollTop = 0;
+  $$(".in, .lit, .on, .cut, .done, .sheen").forEach((el) => { if (!el.closest("#pw") && el.id !== "pw") el.classList.remove("in", "lit", "on", "cut", "done", "sheen"); });
+  $(".rail b").style.height = 0; $("#dayN").textContent = "1";
+  $$("#zeros .sv").forEach((v) => (v.textContent = "0"));
+  for (const el of [ovB, ovS, ovL, ovD]) el.getAnimations().forEach((a) => a.cancel());
+}
+
+function settle() {
+  // Where the opening lands, with nothing left to count: used by Skip and by reduced motion.
+  run++;
+  for (const el of [ovB, ovS, ovL, ovD]) { el.getAnimations().forEach((a) => a.cancel()); }
+  $("#full").classList.remove("on"); $("#half").classList.remove("on"); $("#skip").classList.remove("on");
+  $$("#hd, #wallcard, #h-have, #grid, #bar").forEach((el) => el.classList.add("in"));
+  $$(".wall i").forEach((el) => el.classList.add("on")); $("#dayN").textContent = "90";
+  $$("#grid .stat").forEach((s) => s.classList.add("lit"));
+  $$(".io").forEach((el) => io.observe(el));
+}
+
+async function play() {
+  reset();
+  if (reduced || params.has("end")) return settle();
+  const id = run;
+  try {
+    // 1. The date.
+    $("#full").classList.add("on"); $("#skip").classList.add("on");
+    ovBox.style.setProperty("--y", "44%"); ovB.style.color = ""; ovB.style.transform = "";
+    ovS.textContent = "Sam, this is your plan"; ovL.textContent = "days"; ovD.textContent = "Monday 22 March 2027"; ovB.textContent = "0";
+    show(ovS); await wait(380, id);
+    show(ovB); show(ovL);
+    await count(ovB, 0, 90, 1200);
+    show(ovD); await wait(1100, id);
+    for (const el of [ovS, ovB, ovL, ovD]) show(el, false);
+    await wait(240, id);
+
+    // 2. The page, and the 90 days filling in.
+    $("#full").classList.remove("on");
+    $("#hd").classList.add("in"); await wait(140, id);
+    $("#wallcard").classList.add("in"); await wait(320, id);
+    $$(".wall i").forEach((el, i) => setTimeout(() => id === run && el.classList.add("on"), i * 13));
+    await count($("#dayN"), 1, 90, 1170);
+    await wait(520, id);
+
+    // 3. Each number: counted on the curtain, then flown to its slot.
+    $("#h-have").classList.add("in"); $("#grid").classList.add("in");
+    await glide(topOf($("#h-have")) - 392, 700);
+    $("#half").classList.add("on"); ovBox.style.setProperty("--y", "23%");
+    await wait(380, id);
+    for (const stat of $$("#grid .stat")) await fly(stat, id);
+    $("#half").classList.remove("on"); $("#skip").classList.remove("on");
+    burst([[195, 330, -Math.PI / 2, Math.PI * 2]], 40);
+    $("#bar").classList.add("in");
+    await wait(1100, id);
+
+    // 4. The rest plays as it comes into view. The page scrolls itself unless the person does.
+    $$(".io").forEach((el) => io.observe(el));
+    await glide(topOf($("#h-not")) - 96, 1000); await wait(1500, id);
+    await glide(topOf($("#h-change")) - 40, 1000); await wait(2700, id);
+    await glide(topOf($("#h-how")) - 28, 1100); await wait(1500, id);
+    await glide(scroll.scrollHeight, 2200);
+  } catch (e) { if (e !== "stopped") throw e; }
+}
+
+$("#skip").onclick = settle;
+$("#replay").onclick = play;
+$("#go").onclick = () => $("#pw").classList.add("in");
+$("#pwBack").onclick = () => $("#pw").classList.remove("in");
+
+if (params.has("paywall")) { settle(); $("#pw").style.transition = "none"; $("#pw").classList.add("in"); }
+else play();
+</script>
+</html>

@@ -1,0 +1,195 @@
+<!doctype html>
+<html lang="en-GB">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>RepHold onboarding v2</title>
+<link rel="stylesheet" href="shared.css">
+<style>
+  html { background: #17181a; color-scheme: dark; }
+  body { color: #f1f3f4; font: 16px/1.55 ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif; padding: 40px 28px 96px; }
+  .intro { max-width: 76ch; }
+  .intro h1 { font-size: 34px; line-height: 1.15; letter-spacing: -0.02em; margin-bottom: 12px; }
+  .intro p { color: #b4babf; margin-bottom: 10px; }
+  .intro b { color: #f1f3f4; }
+  h2.sec { font-size: 24px; margin: 56px 0 6px; }
+  p.secnote { color: #a5abb0; max-width: 76ch; margin-bottom: 20px; }
+  .row { display: flex; flex-wrap: wrap; gap: 28px 22px; }
+  figure { width: 289px; }
+  figure .phone, figure iframe { zoom: 0.74; display: block; }
+  figure iframe { width: 390px; height: 844px; border: 0; border-radius: 46px; background: #0a0a0b; }
+  figcaption { margin-top: 10px; font-size: 14px; line-height: 1.4; color: #a5abb0; }
+  figcaption b { color: #f1f3f4; display: block; }
+  figcaption .new { display: inline-block; margin-left: 6px; padding: 1px 7px; border-radius: 6px; background: #2c3033; color: #f1f3f4; font-size: 12px; font-weight: 600; vertical-align: 1px; }
+  .replay { margin-top: 8px; padding: 6px 14px; border-radius: 999px; background: #2c3033; color: #f1f3f4; font-size: 14px; font-weight: 600; }
+  a { color: #f1f3f4; }
+
+  /* pieces only the board uses */
+  .ruler { display: grid; justify-items: center; gap: 4px; padding-top: 28px; }
+  .ruler .rn { font-size: 104px; line-height: 1; }
+  .ruler .ru { color: var(--ink-2); margin-bottom: 26px; }
+  .ticks { position: relative; width: 100%; height: 56px;
+    background: repeating-linear-gradient(90deg, rgb(255 255 255 / 0.5) 0 1.5px, transparent 1.5px 11px);
+    -webkit-mask: linear-gradient(90deg, transparent, #000 22%, #000 78%, transparent); mask: linear-gradient(90deg, transparent, #000 22%, #000 78%, transparent); }
+  .ruler .needle { width: 3px; height: 72px; border-radius: 3px; background: var(--accent); margin-top: -64px; position: relative; }
+  .hero { display: flex; align-items: flex-end; gap: 14px; }
+  .hero .num { font-size: 124px; line-height: 0.86; }
+  .hero span:last-child { font-size: 20px; font-weight: 600; line-height: 1.2; padding-bottom: 6px; }
+  .weeks { display: grid; grid-template-columns: repeat(26, 1fr); gap: 4px; }
+  .weeks i { aspect-ratio: 1; border-radius: 3px; background: rgb(255 255 255 / 0.1); }
+  .weeks i.on { background: var(--accent); }
+  .big-line { font-size: 22px; font-weight: 700; line-height: 1.25; letter-spacing: -0.01em; text-wrap: balance; }
+  .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; padding: 16px 18px 18px; }
+  .pair .num { font-size: 44px; line-height: 1; display: block; }
+  .pair p { font-size: 15px; line-height: 1.3; color: var(--ink-2); }
+  .money { font-size: 116px; line-height: 0.9; }
+  .said { display: grid; gap: 22px; padding-top: 8px; }
+  .said p { font-size: 32px; font-weight: 700; line-height: 1.15; letter-spacing: -0.02em; color: var(--ink-3); text-wrap: balance; }
+  .said p.now { color: var(--ink); }
+  .said small { display: block; font-size: 15px; font-weight: 600; letter-spacing: 0; color: var(--ink-3); margin-bottom: 4px; }
+  .demo { padding: 16px 18px; display: grid; gap: 12px; }
+  .wk { display: flex; align-items: center; gap: 10px; font-size: 15px; color: var(--ink-2); }
+  .wk span { flex: 1; }
+  .wk i { width: 10px; height: 26px; border-radius: 4px; background: rgb(255 255 255 / 0.12); }
+  .wk i.f { background: var(--accent); }
+  .wk b { font-size: 26px; color: var(--ink); min-width: 30px; text-align: right; }
+  .two { display: grid; gap: 12px; }
+  .two .material { padding: 16px 18px; }
+  .two h3 { font-size: 15px; font-weight: 600; color: var(--ink-3); margin-bottom: 8px; }
+  .two ul { list-style: none; padding: 0; display: grid; gap: 4px; }
+  .two .same li { color: var(--ink-3); font-size: 17px; }
+  .two .held { border-color: var(--accent); background: var(--accent-dim); }
+  .two .held h3 { color: var(--ink); }
+  .two .held li { font-size: 20px; font-weight: 700; line-height: 1.25; }
+  .two .held .num { font-size: 26px; }
+  .hold { flex: 1; display: grid; place-items: center; align-content: center; gap: 22px; text-align: center; }
+  .ring { position: relative; width: 216px; height: 216px; touch-action: none; user-select: none; -webkit-user-select: none; }
+  .ring svg { width: 100%; height: 100%; transform: rotate(-90deg); }
+  .ring circle { fill: none; stroke-width: 10; }
+  .ring .trk { stroke: rgb(255 255 255 / 0.1); }
+  .ring .fil { stroke: var(--accent); stroke-linecap: round; stroke-dasharray: 628; stroke-dashoffset: 239; transition: stroke-dashoffset 500ms var(--ease); }
+  .ring.down .fil { stroke-dashoffset: 0; transition: stroke-dashoffset 1500ms linear; }
+  .ring .core { position: absolute; inset: 26px; border-radius: 50%; background: var(--fill-strong); display: grid; place-items: center; font-size: 20px; font-weight: 700; transition: transform 280ms var(--ease), background 280ms; }
+  .ring.down .core { transform: scale(0.94); }
+  .ring.done .core { background: var(--accent); color: var(--on-cta); }
+</style>
+
+<div class="intro">
+  <h1>RepHold onboarding v2</h1>
+  <p>A design only. Nothing here is in the app. The flow now sells one thing: <b>becoming someone who does what they said they would</b>, across training, food, sleep and habits.</p>
+  <p>The example person is Sam, 31: trying for 5 years, 6 restarts, about a month each time, 3 days a week, 84 kg and losing fat. <b>Every number on these screens is worked out from Sam's own answers or the plan.</b> None is invented.</p>
+  <p>Screens marked <span style="padding:1px 7px;border-radius:6px;background:#2c3033;color:#f1f3f4;font-size:12px;font-weight:600">New</span> don't exist today. The plan reveal and the paywall near the end are live: the reveal plays by itself, and its button opens the paywall. <a href="plan-reveal.html">Open the plan reveal full size</a>.</p>
+</div>
+
+<div id="board"></div>
+
+<script>
+const CHEV = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>';
+const CHECK = '<svg viewBox="0 0 24 24" fill="none" stroke="#0b0b0c" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+const CHAPTERS = ["You", "So far", "Day 90", "Plan"];
+
+const topBar = (c, f) => `<div class="top"><span class="back">${CHEV}</span>${c == null ? "" :
+  `<span class="prog">${CHAPTERS.map((_, i) => `<i><b style="width:${i < c ? 100 : i > c ? 0 : f * 100}%"></b></i>`).join("")}</span><span class="chap">${CHAPTERS[c]}</span>`}</div>`;
+const head = (title, sub, eyebrow) => `<div class="head">${eyebrow ? `<p class="eyebrow">${eyebrow}</p>` : ""}<h1 class="q">${title}</h1>${sub ? `<p class="sub">${sub}</p>` : ""}</div>`;
+const tiles = (list, on = [], tight) => `<div class="tiles${tight ? " tight" : ""}">${list.map((t, i) => `<div class="tile${on.includes(i) ? " on" : ""}">${t}<span class="tick">${CHECK}</span></div>`).join("")}</div>`;
+const ruler = (n, unit) => `<div class="ruler"><div class="num rn">${n}</div><div class="ru">${unit}</div><div class="ticks"></div><div class="needle"></div></div>`;
+
+// Sam trained in six bursts of four weeks across 260. The bursts are spread unevenly, the way restarts are.
+const BURSTS = [3, 41, 88, 131, 177, 229];
+const weeks = `<div class="weeks">${Array.from({ length: 260 }, (_, i) => `<i${BURSTS.some((b) => i >= b && i < b + 4) ? ' class="on"' : ""}></i>`).join("")}</div>`;
+const wkRow = (label, pattern, total) => `<div class="wk"><span>${label}</span>${pattern.map((f) => `<i${f ? ' class="f"' : ""}></i>`).join("")}<b class="num">${total}</b></div>`;
+
+const SECTIONS = [
+  {
+    title: "1. You",
+    note: "Welcome, name and “What do you really want?” stay as they are. Age moves up from the weight chapter, because the cost screen needs it.",
+    screens: [
+      { n: "How old are you?", note: "Moved earlier. Same ruler as today.", c: 0, f: 0.75, cta: "Continue",
+        html: head("How old are you?") + ruler(31, "years") },
+      { n: "What else do you drop?", isNew: 1, note: "Makes it about consistency, not only the gym. Their picks become their suggested habits later.", c: 0, f: 1, cta: "Continue",
+        html: head("What else do you keep starting and dropping?", "Pick any.") + tiles(["Eating properly", "Bed at a decent hour", "Getting my steps in", "Drinking enough water", "Taking my supplements", "Stretching", "Phone off at night"], [0, 1, 4], 1) },
+    ],
+  },
+  {
+    title: "2. So far: what it has cost",
+    note: "Three quick history questions produce the pain number. Everything heavy here is something they picked, and the turn at the end takes the blame off them.",
+    screens: [
+      { n: "How long", isNew: 1, c: 1, f: 0.08, cta: "Continue",
+        html: head("How long have you been trying to get this right?") + tiles(["Under a year", "1 to 2 years", "3 to 5 years", "5 to 10 years", "Over 10 years"], [2]) },
+      { n: "How many restarts", isNew: 1, c: 1, f: 0.16, cta: "Continue",
+        html: head("How many times have you started again?") + tiles(["Once or twice", "3 to 5 times", "6 to 10 times", "I've lost count"], [2]) },
+      { n: "How long it lasts", isNew: 1, c: 1, f: 0.24, cta: "Show me",
+        html: head("How long do you usually last?") + tiles(["A week or two", "About a month", "2 to 3 months", "Longer than that"], [1]) },
+      { n: "Reveal: the cost", isNew: 1, note: "The pain number. 260 squares, one a week, lit where Sam trained. Then the same pattern carried forward to 40.", c: 1, f: 0.32, reveal: 1, cta: "What else has it cost?",
+        html: `<div class="head"><p class="eyebrow">5 years of trying</p><div class="hero"><span class="num">24</span><span>weeks of<br>actual training</span></div></div>${weeks}
+          <div class="head"><p class="big-line">The other 236 went on starting again.</p><p class="sub">You've done the same first month six times.</p></div>
+          <div class="material"><p class="cap" style="padding:14px 18px 0">If nothing changes, by 40</p><div class="pair"><div><span class="num">10</span><p>months trained, out of 9 years</p></div><div><span class="num">11</span><p>more restarts</p></div></div></div>` },
+      { n: "Paying for a gym", isNew: 1, note: "Skipped for anyone who never had one.", c: 1, f: 0.4, cta: "Continue",
+        html: head("Did you keep paying for a gym you weren't going to?") + tiles(["The whole time", "Some of it", "No, I cancelled", "Never had one"], [0]) },
+      { n: "How much a month", isNew: 1, c: 1, f: 0.48, cta: "Add it up",
+        html: head("Roughly how much a month?") + ruler("£35", "a month") },
+      { n: "Reveal: the money", isNew: 1, note: "Their own figure multiplied out. It makes the price on the paywall look small.", c: 1, f: 0.56, reveal: 1, cta: "Keep going",
+        html: `<div class="head" style="padding-top:36px"><p class="eyebrow">About</p><div class="num money">£1,900</div></div><div class="head"><p class="big-line">on a gym you weren't in.</p><p class="sub">54 months at £35.</p></div>` },
+      { n: "What they tell themselves", isNew: 1, c: 1, f: 0.64, cta: "Continue",
+        html: head("What do you say when you stop?") + tiles(["“I'll start again Monday”", "“I've just got no discipline”", "“It doesn't work for me”", "“I'm too busy right now”", "“What's the point”"], [0]) },
+      { n: "What it has cost", isNew: 1, note: "Up to three. These come back on the plan reveal as their opposites.", c: 1, f: 0.72, cta: "Continue",
+        html: head("What has it cost you?", "Pick up to three.") + tiles(["I don't trust myself to finish things", "I've stopped telling people I've started", "I dodge photos", "I feel older than I am", "I'm not the example I want to be for my kids", "I'm tired all the time"], [0, 2], 1) },
+      { n: "Their words, played back", isNew: 1, note: "The hardest screen. We write none of it: every line is one they chose.", c: 1, f: 0.8, reveal: 1, cta: "I'm done with that",
+        html: `<div class="said"><p><small>You said</small>“I'll start again Monday.”</p><p><small>You said</small>“I don't trust myself to finish things.”</p><p><small>You said</small>“I dodge photos.”</p><p class="now">Five years of that. Six Mondays.</p></div>` },
+      { n: "One more year", isNew: 1, note: "The strongest push in the flow, and the one to cut for a softer version.", c: 1, f: 0.88, cta: "Continue",
+        html: head("22 December 2027. Nothing's changed.", "A seventh start. A year older. Same promise. How does that sit?") + tiles(["I'd be fine with it", "I'd be annoyed", "I'd be gutted", "I can't do another year of this"], [3]) },
+      { n: "Why it falls apart", note: "Today's question and answers, unchanged.", c: 1, f: 0.94, cta: "Continue",
+        html: head("So why does it fall apart?") + tiles(["I always quit after a few weeks", "One bad day and I give up", "I work hard and look the same", "I train, then ruin it with food", "I'm too knackered after work"], [0]) },
+      { n: "The turn", note: "Today's screen with a harder first line. Blame comes off them, then one feature answers it.", c: 1, f: 1, reveal: 1, cta: "I can do that",
+        html: head("You're not lazy. Every plan you tried was built to be quit.", "Three days you'll do beats five you won't.") +
+          `<div class="material demo"><p class="cap">Example: two ways to spend eight weeks</p>${wkRow("Five a week, then nothing", [1, 1, 1, 0, 0, 0, 0, 0], 15)}${wkRow("Three a week, every week", [1, 1, 1, 1, 1, 1, 1, 1], 24)}</div>` },
+    ],
+  },
+  {
+    title: "3. Day 90: who they become",
+    note: "The date is theirs from here on. “Who notices first?” gives the paywall its second line.",
+    screens: [
+      { n: "Where in 90 days", note: "Today's question and answers, unchanged.", c: 2, f: 0.5, cta: "Continue",
+        html: head("Who do you want to be on 22 March?", "That's 90 days from today.") + tiles(["Liking what I see in the mirror", "Lifting what I can't move today", "Back in my old clothes", "Waking up with energy for once", "Not being the one who quits"], [0]) },
+      { n: "Who notices first", isNew: 1, c: 2, f: 1, cta: "Build my plan",
+        html: head("Who notices first?") + tiles(["Me", "My partner", "My kids", "My mates at the gym", "Nobody needs to. I'll know."], [2]) },
+    ],
+  },
+  {
+    title: "4. The close",
+    note: "Between Day 90 and here sit today's setup screens, unchanged: days, kit, your week, height, weight, goal weight, your numbers and habits. They feed the sums below.",
+    screens: [
+      { n: "Two versions of 22 March", isNew: 1, note: "The same day, both ways. The second card is the only bright thing on the screen.", reveal: 1, cta: "I want the second one",
+        html: head("22 March. Two ways it goes.") + `<div class="two">
+          <div class="material same"><h3>Same as before</h3><ul><li>One more restart</li><li>About 12 workouts</li><li>Still 84 kg</li><li>Same mirror</li></ul></div>
+          <div class="material held"><h3>You hold</h3><ul><li><span class="num">38</span> workouts</li><li><span class="num">77.5</span> kg</li><li><span class="num">61</span> days past your record</li><li>You like what you see in the mirror</li></ul></div></div>
+          <p class="cap" style="text-align:center">An estimate, if you stick to it.</p>` },
+      { n: "Hold to commit", isNew: 1, note: "Press and hold the ring to try it. The phone buzzes harder as it fills, then the plan reveal plays as the reward.", cta: false,
+        html: `<div class="hold"><div class="head"><p class="eyebrow">Last thing, Sam</p><h1 class="q" style="font-size:44px">No more Mondays.</h1></div>
+          <div class="ring" id="ring"><svg viewBox="0 0 216 216"><circle class="trk" cx="108" cy="108" r="100"/><circle class="fil" cx="108" cy="108" r="100"/></svg><div class="core">Hold</div></div>
+          <p class="sub">Press and hold to promise yourself.</p></div>` },
+      { n: "Plan reveal (live)", isNew: 1, note: "Plays by itself: the date, 90 days filling in, each number counted and flown to its place, what changes, then the four stages. Scroll it, or let it scroll.", frame: "plan-reveal.html" },
+      { n: "Paywall (live)", note: "Reached from the reveal's button. Opens on the date and the dream, then sets the cost so far against the price.", frame: "plan-reveal.html?paywall" },
+    ],
+  },
+];
+
+document.getElementById("board").innerHTML = SECTIONS.map((s) => `
+  <h2 class="sec">${s.title}</h2><p class="secnote">${s.note}</p>
+  <div class="row">${s.screens.map((o) => `<figure>${o.frame
+    ? `<iframe data-src="${o.frame}" title="${o.n}"></iframe>`
+    : `<div class="phone${o.reveal ? " reveal" : ""}"><div class="scr">${topBar(o.c, o.f)}${o.html}</div>${o.cta === false ? "" : `<div class="bar"><span class="btn">${o.cta}</span></div>`}</div>`}
+    <figcaption><b>${o.n}${o.isNew ? '<span class="new">New</span>' : ""}</b>${o.note || ""}${o.frame && !o.frame.includes("?") ? '<br><button class="replay">Replay</button>' : ""}</figcaption></figure>`).join("")}</div>`).join("");
+
+// The live frames load when they scroll into view, so the reveal starts when it can be seen.
+const lazy = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { e.target.src = e.target.dataset.src; lazy.unobserve(e.target); } }), { threshold: 0.4 });
+document.querySelectorAll("iframe").forEach((f) => lazy.observe(f));
+
+document.querySelector(".replay").onclick = (e) => { const f = e.target.closest("figure").querySelector("iframe"); f.src = f.src; };
+
+// The hold ring fills while it is pressed and empties if it is let go early.
+const ring = document.getElementById("ring");
+let timer;
+ring.addEventListener("pointerdown", () => { if (ring.classList.contains("done")) return; ring.classList.add("down"); timer = setTimeout(() => { ring.classList.add("done"); ring.querySelector(".core").textContent = "Done"; }, 1500); });
+for (const ev of ["pointerup", "pointerleave", "pointercancel"]) ring.addEventListener(ev, () => { clearTimeout(timer); if (!ring.classList.contains("done")) ring.classList.remove("down"); });
+</script>
+</html>

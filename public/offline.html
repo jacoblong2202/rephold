@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en-GB">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#0a0a0b" />
+    <title>Offline · RepHold</title>
+    <style>
+      html { background: #0a0a0b; color: #f4f6f8; font-family: ui-sans-serif, system-ui, -apple-system, sans-serif; }
+      body { min-height: 100dvh; margin: 0; display: grid; place-items: center; padding: 24px; }
+      main { max-width: 320px; text-align: center; }
+      h1 { font-size: 1.5rem; line-height: 1.2; margin: 0 0 8px; }
+      p { color: rgb(244 246 248 / 0.72); line-height: 1.45; margin: 0 0 24px; }
+      button { min-height: 52px; padding: 0 28px; border: 0; border-radius: 999px; background: #f2f1ec; color: #0b0b0c; font: inherit; font-weight: 600; }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>You're offline</h1>
+      <p>RepHold needs a connection to load your day. Your streak is safe.</p>
+      <button onclick="location.reload()">Try again</button>
+    </main>
+  </body>
+</html>

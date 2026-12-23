@@ -1,0 +1,19 @@
+# What Vercel should not upload. The site is the Next.js app at the root; nothing below is part of it.
+
+# The Expo phone shell: its own project with its own build.
+/mobile
+
+# Design mockups, backups and working notes.
+/design
+/archive
+/.claude
+
+# Local builds, dependencies and secrets. Secrets are set in the Vercel dashboard instead.
+/node_modules
+/.next
+/out
+/build
+.env*
+*.pem
+tsconfig.tsbuildinfo
+.DS_Store
