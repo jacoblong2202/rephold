@@ -215,7 +215,7 @@ export function DietScreen() {
       <Screen>
         <PageHeader title="Diet" />
         <div role="status" aria-label="Loading diet" className="space-y-3">
-          <Skeleton className="mx-auto mt-2.5 aspect-square w-full max-w-[312px] !rounded-full" />
+          <Skeleton className="mx-auto mt-2.5 aspect-square w-full max-w-[224px] !rounded-full" />
           <Skeleton className="h-[72px] w-full" />
           <Skeleton className="h-[58px] w-full !rounded-full" />
         </div>
@@ -376,7 +376,7 @@ export function DietScreen() {
                       <span className="num block text-caption font-medium text-ink-3">P {food.protein} g</span>
                     ) : null}
                   </span>
-                  <span className="num shrink-0 text-[1.1875rem] text-[#d9c3aa]">
+                  <span className="num shrink-0 text-[1.1875rem] text-[#ffc7b6]">
                     {food.calories !== null ? food.calories : `${food.protein} g`}
                   </span>
                   <IconButton
@@ -820,16 +820,16 @@ function CalorieRing({ label, calories, goal }: { label: string; calories: numbe
   const small =
     goal === null ? "kcal" : leftShown ? (left >= 0 ? "kcal left" : "kcal over") : `of ${whole(goal)} kcal`;
   return (
-    <div className="relative mx-auto aspect-square w-full max-w-[312px]">
+    <div className="relative mx-auto aspect-square w-full max-w-[224px]">
       <svg viewBox="0 0 312 312" className="absolute inset-0 size-full -rotate-90 overflow-visible" aria-hidden="true">
-        <circle cx="156" cy="156" r="146" fill="none" stroke="rgb(255 255 255 / 0.08)" strokeWidth="16" />
+        <circle cx="156" cy="156" r="146" fill="none" stroke="rgb(255 255 255 / 0.08)" strokeWidth="18" />
         <circle
           cx="156"
           cy="156"
           r="146"
           fill="none"
           stroke="var(--color-accent)"
-          strokeWidth="16"
+          strokeWidth="18"
           strokeLinecap="round"
           pathLength={100}
           strokeDasharray={`${share} 100`}
@@ -856,16 +856,16 @@ function CalorieRing({ label, calories, goal }: { label: string; calories: numbe
         }
         className="pressable absolute inset-[8.3%] flex flex-col items-center justify-center rounded-full"
       >
-        <span className="text-callout font-medium leading-5 text-[#e9bd8f]" aria-live="polite">
+        <span className="text-caption font-medium leading-[18px] text-[#ffb39a]" aria-live="polite">
           {label}
         </span>
-        <span key={leftShown ? "left" : "eaten"} className="hero-in mt-2.5 block">
+        <span key={leftShown ? "left" : "eaten"} className="hero-in mt-1.5 block">
           <RollingNumber
             value={big}
-            className={`num block tracking-[-0.025em] ${big >= 10000 ? "text-[5rem] leading-[4.5rem]" : "text-[6.75rem] leading-[5.75rem]"}`}
+            className={`num block tracking-[-0.02em] ${big >= 10000 ? "text-[3.25rem] leading-[3rem]" : "text-[4.25rem] leading-[3.75rem]"}`}
           />
         </span>
-        <span key={small} className="step-in mt-3.5 text-[1rem] leading-5 text-ink-2">
+        <span key={small} className="step-in mt-2 text-caption leading-[18px] text-ink-2">
           {small}
         </span>
       </button>

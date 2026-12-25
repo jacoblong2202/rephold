@@ -40,8 +40,8 @@ function TabIcon({ icon: Icon, active }: { icon: ComponentType<LucideProps>; act
     <span className={cn(pending && "waiting text-accent")}>
       <Icon
         // A quick pop: the bar answers the tap, it doesn't perform.
-        className={cn("size-[22px]", active && "pop-in [animation-duration:220ms]")}
-        strokeWidth={active ? 2.2 : 1.9}
+        className={cn("size-5", active && "pop-in [animation-duration:220ms]")}
+        strokeWidth={active ? 2.1 : 1.8}
         aria-hidden="true"
       />
     </span>
@@ -49,7 +49,7 @@ function TabIcon({ icon: Icon, active }: { icon: ComponentType<LucideProps>; act
 }
 
 /**
- * Floating glass capsule. The selected tab gets a fill pill and the accent icon.
+ * Floating glass capsule. The selected tab sits on a white pill, in dark ink.
  *
  * The bar answers the tap itself, not the page: the pill and the icon move the moment a tab
  * is tapped, before the page has swapped. The pill is one element slid by a CSS transform,
@@ -89,21 +89,21 @@ export function TabBar() {
       exit={{ y: 110 }}
       // On opening the app it follows the page in, a beat behind.
       transition={{ type: "spring", stiffness: 420, damping: 40, delay: isLaunching() ? 0.42 : 0 }}
-      className="pointer-events-none fixed inset-x-0 z-40 mx-auto w-full max-w-[430px] px-5"
+      className="pointer-events-none fixed inset-x-0 z-40 mx-auto w-full max-w-[430px] px-4"
       style={{ bottom: "var(--float-bottom)" }}
     >
-      <ul data-tour="tabs" className="glass pointer-events-auto relative grid grid-cols-4 gap-0.5 rounded-full p-[6px]">
+      <ul data-tour="tabs" className="glass pointer-events-auto relative grid grid-cols-4 gap-0.5 rounded-full p-1">
         {/* The pill: one tab wide, slid along by its own width plus the gap. */}
         <li
           role="presentation"
           aria-hidden="true"
           className={cn(
-            "pointer-events-none absolute inset-y-[6px] left-[6px] rounded-full bg-white/[0.12] shadow-[inset_0_1px_0_rgb(255_255_255/0.12)]",
+            "pointer-events-none absolute inset-y-1 left-1 rounded-full bg-cta",
             "transition-[transform,opacity] duration-[260ms] ease-out-quint will-change-transform motion-reduce:transition-none",
             index < 0 && "opacity-0",
           )}
           style={{
-            width: "calc((100% - 12px - 6px) / 4)",
+            width: "calc((100% - 8px - 6px) / 4)",
             transform: `translateX(calc(${Math.max(index, 0)} * (100% + 2px)))`,
           }}
         />
@@ -120,12 +120,12 @@ export function TabBar() {
                   setPicked({ href, from: pathname });
                 }}
                 className={cn(
-                  "pressable relative z-10 flex min-h-[56px] flex-col items-center justify-center gap-1 rounded-full",
-                  active ? "text-white" : "text-[#b4b6bd]",
+                  "pressable relative z-10 flex min-h-[52px] flex-col items-center justify-center gap-1 rounded-full",
+                  active ? "text-on-cta" : "text-ink-2",
                 )}
               >
                 <TabIcon icon={icon} active={active} />
-                <span className="text-[0.6875rem] font-semibold leading-none">{label}</span>
+                <span className="text-xs font-semibold leading-none">{label}</span>
               </Link>
             </li>
           );

@@ -1,17 +1,17 @@
 "use client";
 
-import { CircleUserRound, Flame } from "lucide-react";
+import { CircleUserRound } from "lucide-react";
 import Link from "next/link";
-import { useState } from "react";
-import { ErrorState, PageHeader, Screen, Skeleton } from "@/components/ui/primitives";
-import { cn } from "@/lib/cn";
+import { useState, type ReactNode } from "react";
+import { ErrorState, Screen, Skeleton } from "@/components/ui/primitives";
 import { toISO } from "@/lib/dates";
 import { freezeOffer } from "@/lib/day";
 import type { Row } from "@/lib/database.types";
 import { useStore } from "@/lib/store";
 import { TodayWeight } from "@/components/weight/TodayWeight";
 import { DayHero } from "./DayHero";
-import { FreezeOffer, HabitsEmpty, HabitTiles, NutritionCard, SessionCard } from "./cards";
+import { DayCard, FreezeOffer, HabitsEmpty, HabitTiles, NutritionCard, SessionCard } from "./cards";
+import ridge from "./ridge.jpg";
 
 const FREEZE_DISMISSED_KEY = "rephold:freeze-dismissed";
 
@@ -27,10 +27,15 @@ export function TodayScreen() {
 
   if (status === "error") {
     return (
-      <Screen>
-        <PageHeader title="Today" trailing={<YouButton profile={data?.profile} />} />
-        <ErrorState title="Couldn't load your day" onRetry={reload} />
-      </Screen>
+      <>
+        <Sky />
+        <Screen className={PAGE}>
+          <Header>
+            <YouButton profile={data?.profile} />
+          </Header>
+          <ErrorState title="Couldn't load your day" onRetry={reload} />
+        </Screen>
+      </>
     );
   }
 
@@ -41,24 +46,13 @@ export function TodayScreen() {
 
   return (
     <>
-      <Screen>
-        <PageHeader
-          title="Today"
-          trailing={
-            <>
-              {/* On day one there is no streak to show yet, and a nought says nothing. */}
-              {day.firstDay && streak === 0 ? null : <Streak days={streak} />}
-              <YouButton profile={data.profile} />
-            </>
-          }
-        />
+      <Sky />
+      <Screen className={PAGE}>
+        <Header>
+          <YouButton profile={data.profile} />
+        </Header>
 
-        <DayHero
-          day={day}
-          days={days}
-          today={today}
-          since={toISO(new Date(data.profile.created_at))}
-        />
+        <DayHero day={day} days={days} today={today} since={toISO(new Date(data.profile.created_at))} />
 
         {offer && dismissed !== today ? (
           <FreezeOffer
@@ -74,7 +68,12 @@ export function TodayScreen() {
           />
         ) : null}
 
-        {/* Food and habits come first: they are what gets used many times a day. */}
+        {/* How the day stands, and the workout it is waiting on. */}
+        <div className="grid grid-cols-2 gap-3">
+          <DayCard day={day} streak={streak} />
+          <SessionCard day={day} hasWorkouts={data.workouts.length > 0} />
+        </div>
+
         <NutritionCard day={day} profile={data.profile} />
 
         {/* Only when there are none at all: a day with nothing due is not an empty list. */}
@@ -88,52 +87,47 @@ export function TodayScreen() {
           />
         ) : null}
 
-        <div className="grid grid-cols-2 gap-3 pt-2.5" data-tour="workout">
-          <SessionCard day={day} hasWorkouts={data.workouts.length > 0} />
-          <TodayWeight />
-        </div>
+        <TodayWeight />
       </Screen>
     </>
   );
 }
 
-function TodaySkeleton() {
+/** Today's own margins: 16px at the sides and 12px between cards. */
+const PAGE = "today !px-4";
+
+/** The ridge at first light, behind the top of the page. It scrolls away with it. */
+function Sky() {
+  return <div aria-hidden="true" className="today-sky fade-in" style={{ backgroundImage: `url(${ridge.src})` }} />;
+}
+
+function Header({ children }: { children: ReactNode }) {
   return (
-    <Screen>
-      <div className="flex h-11 items-center pb-2 pt-2" role="status" aria-label="Loading your day">
-        <Skeleton className="h-9 w-28" />
-      </div>
-      <Skeleton className="mt-2.5 h-[82px] w-full" />
-      <Skeleton className="h-[330px] w-full !rounded-hero" />
-      <div className="grid grid-cols-4 justify-items-center gap-3 pt-3">
-        {[0, 1, 2, 3].map((i) => (
-          <Skeleton key={i} className="size-[62px] !rounded-full" />
-        ))}
-      </div>
-      <div className="grid grid-cols-2 gap-3 pt-8">
-        <Skeleton className="h-[88px] w-full !rounded-card" />
-        <Skeleton className="h-[88px] w-full !rounded-card" />
-      </div>
-    </Screen>
+    <header className="flex h-11 items-center justify-between gap-3">
+      <h1 className="text-[1.75rem] font-bold leading-8 tracking-[-0.03em]">Today</h1>
+      <div className="flex shrink-0 items-center gap-2">{children}</div>
+    </header>
   );
 }
 
-/** The streak beside the title: a flame and the number of days. A new number gives the flame a small kick. */
-function Streak({ days }: { days: number }) {
+function TodaySkeleton() {
   return (
-    <p className="flex items-center gap-1.5 text-[#b4b6bd]" aria-label={`${days} day streak`}>
-      <Flame
-        key={days}
-        className={cn("pop-in size-[19px]", days > 0 && "fill-streak/25 text-streak")}
-        strokeWidth={1.9}
-        aria-hidden="true"
-      />
-      <span className={cn("num text-[1.25rem] leading-6", days > 0 && "text-ink")} aria-hidden="true">
-        <span key={days} className="step-in">
-          {days}
-        </span>
-      </span>
-    </p>
+    <>
+      <Sky />
+      <Screen className={PAGE}>
+        <div className="flex h-11 items-center" role="status" aria-label="Loading your day">
+          <Skeleton className="h-8 w-24" />
+        </div>
+        <Skeleton className="h-[52px] w-full" />
+        <div className="grid grid-cols-2 gap-3">
+          <Skeleton className="h-[122px] w-full !rounded-[24px]" />
+          <Skeleton className="h-[122px] w-full !rounded-[24px]" />
+        </div>
+        <Skeleton className="h-[214px] w-full !rounded-[24px]" />
+        <Skeleton className="h-[136px] w-full !rounded-[24px]" />
+        <Skeleton className="h-[70px] w-full !rounded-[24px]" />
+      </Screen>
+    </>
   );
 }
 
@@ -144,7 +138,7 @@ function YouButton({ profile }: { profile: Row<"profiles"> | undefined }) {
     <Link
       href="/progress"
       aria-label="You: your progress, profile and settings"
-      className="pressable grid size-11 shrink-0 place-items-center overflow-hidden rounded-full bg-[#2a2b31] text-body font-semibold text-ink"
+      className="round pressable grid size-11 shrink-0 place-items-center overflow-hidden rounded-full text-body font-semibold text-ink"
     >
       {profile?.avatar ? (
         // eslint-disable-next-line @next/next/no-img-element -- a tiny data URL made on the device
@@ -152,7 +146,7 @@ function YouButton({ profile }: { profile: Row<"profiles"> | undefined }) {
       ) : initial ? (
         <span aria-hidden="true">{initial}</span>
       ) : (
-        <CircleUserRound className="size-[22px]" aria-hidden="true" />
+        <CircleUserRound className="size-5" strokeWidth={1.8} aria-hidden="true" />
       )}
     </Link>
   );

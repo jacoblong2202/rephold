@@ -36,6 +36,7 @@ export function TickBox({ checked, size = 32, className }: { checked: boolean; s
           transition={{ duration: 0.55, ease: [0.22, 1, 0.36, 1] }}
         />
       ) : null}
+      {ticks > 0 && checked && !reduce ? <span key={`sparks${ticks}`} className="burst absolute inset-0" /> : null}
       <svg viewBox="0 0 24 24" width={size * 0.62} height={size * 0.62} fill="none">
         <motion.path
           d="M5.5 12.5l4.2 4.2L18.5 7.8"

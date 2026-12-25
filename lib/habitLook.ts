@@ -24,7 +24,7 @@ import {
 import type { CSSProperties } from "react";
 
 /** One colour per job: the day, each part of the app, and the neutral light behind pages that hold them all. */
-export type Hue = "day" | "food" | "train" | "habit" | "weight" | "glow";
+export type Hue = "day" | "food" | "train" | "habit" | "weight" | "glow" | "signal";
 
 /** The first match wins, so the more particular words come first. */
 const LOOKS: [RegExp, LucideIcon][] = [

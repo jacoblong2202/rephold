@@ -28,6 +28,16 @@ const FILTER_GROUPS: Group[] = ["chest", "back", "shoulders", "arms", "legs", "c
 
 type Editing = { id?: string; name: string } | null;
 
+/** Every word typed has to appear in the name, in any order: "press leg" finds "Leg press". */
+const matches = (name: string, query: string) => {
+  const hay = name.toLowerCase().replace(/[^a-z0-9]+/g, " ");
+  return query
+    .replace(/[^a-z0-9]+/g, " ")
+    .split(" ")
+    .filter(Boolean)
+    .every((word) => hay.includes(word));
+};
+
 /**
  * The exercise list: search, filter by muscle and kit, tick one or several.
  * Lives inside a sheet, so everything here sits on plain fills.
@@ -69,7 +79,7 @@ export function ExerciseLibrary({
     (e) =>
       (!group || MUSCLE_GROUP[e.muscle] === group) &&
       (!equipment || e.equipment === equipment) &&
-      (!q || e.name.toLowerCase().includes(q)),
+      (!q || matches(e.name, q)),
   );
 
   /** What the user already trains, first, so the usual picks are one tap away. */
@@ -138,7 +148,15 @@ export function ExerciseLibrary({
           aria-label="Search exercises"
           autoComplete="off"
           enterKeyHint="search"
-          onChange={(e) => setQuery(e.target.value)}
+          onChange={(e) => {
+            // A search starts from everything. A swap opens on one muscle group, and with that
+            // still switched on the name being typed would only be looked for inside it.
+            if (!query.trim() && e.target.value.trim()) {
+              setGroup(null);
+              setEquipment(null);
+            }
+            setQuery(e.target.value);
+          }}
         />
       </div>
 

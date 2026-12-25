@@ -1,8 +1,9 @@
 "use client";
 
 import { motion } from "framer-motion";
-import { Check, TrendingUp } from "lucide-react";
+import { Check, TrendingDown, TrendingUp } from "lucide-react";
 import type { ReactNode } from "react";
+import { FlameMark } from "@/components/ui/FlameMark";
 import { EASE } from "@/components/ui/motion";
 import { cn } from "@/lib/cn";
 import type { Row } from "@/lib/database.types";
@@ -68,7 +69,18 @@ export type SessionStats = {
     timed: boolean;
     record: { set: SetLog; kind: RecordKind } | null;
     improved: boolean;
+    /** Weight × reps over its sets. Nought for holds and bodyweight. */
+    volumeKg: number;
+    /** The same for the last session it was in. Null when there wasn't one. */
+    lastVolumeKg: number | null;
+    /** Last time's sets, to read beside today's. */
+    last: SetLog[];
   }[];
+  /** Today against last time, over the exercises done both times. Null when none were. */
+  against: { nowKg: number; lastKg: number } | null;
+  /** The heaviest set and the set that moved the most. Null when nothing was weighted. */
+  heaviest: SetLog | null;
+  biggest: SetLog | null;
   records: number;
   improved: number;
   /** Sets each muscle took part in, most first. A muscle that only assisted gets half a set. */
@@ -100,12 +112,17 @@ export function sessionStats({
       const timed = isTimed(item.name);
       const found = findRecord(sets, bests.get(item.name), timed);
       const set = found ? sets.find((s) => s.set_number === found.set) : undefined;
+      const last = previous.get(item.name) ?? [];
+      const volume = (list: SetLog[]) => (timed ? 0 : list.reduce((sum, l) => sum + l.reps * Number(l.weight_kg), 0));
       return {
         item,
         sets,
         timed,
         record: found && set ? { set, kind: found.kind } : null,
         improved: beatLastTime(sets, previous.get(item.name), timed),
+        volumeKg: volume(sets),
+        lastVolumeKg: last.length > 0 ? volume(last) : null,
+        last,
       };
     })
     .filter((e) => e.sets.length > 0);
@@ -124,7 +141,20 @@ export function sessionStats({
   }
 
   const liftedKg = totalVolumeKg(logs, isTimed);
+  const both = exercises.filter((e) => e.lastVolumeKg !== null && (e.volumeKg > 0 || e.lastVolumeKg > 0));
+  const weighted = exercises.flatMap((e) => (e.timed ? [] : e.sets.filter((l) => Number(l.weight_kg) > 0)));
+  const top = (score: (l: SetLog) => number) =>
+    weighted.length > 0 ? weighted.reduce((best, l) => (score(l) > score(best) ? l : best)) : null;
   return {
+    against:
+      both.length > 0
+        ? {
+            nowKg: both.reduce((sum, e) => sum + e.volumeKg, 0),
+            lastKg: both.reduce((sum, e) => sum + (e.lastVolumeKg ?? 0), 0),
+          }
+        : null,
+    heaviest: top((l) => Number(l.weight_kg)),
+    biggest: top((l) => Number(l.weight_kg) * l.reps),
     seconds: session.completed_at ? sessionSeconds(session.started_at, session.completed_at) : null,
     sets: logs.length,
     reps: logs.reduce((n, l) => (isTimed(l.exercise_name) ? n : n + l.reps), 0),
@@ -170,6 +200,44 @@ export function SessionSummary({
     stats.seconds !== null && stats.seconds >= 60
       ? formatClock(stats.seconds)
       : (formatDuration(session.started_at, session.completed_at) ?? "–");
+  const whole = (n: number) => Math.round(n).toLocaleString("en-GB");
+  const clock = (iso: string) => new Date(iso).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
+  // Today against last time, in the person's unit.
+  const moved = stats.against ? Math.round(fromKg(stats.against.nowKg - stats.against.lastKg, unit)) : 0;
+  const movedShare =
+    stats.against && stats.against.lastKg > 0 ? Math.round((Math.abs(moved) / fromKg(stats.against.lastKg, unit)) * 100) : 0;
+  const details: { label: string; value: string; note?: string }[] = [
+    ...(stats.heaviest
+      ? [{ label: "Heaviest lift", value: formatWeight(stats.heaviest.weight_kg, unit), note: stats.heaviest.exercise_name }]
+      : []),
+    ...(stats.biggest
+      ? [
+          {
+            label: "Biggest set",
+            value: formatSet(stats.biggest.weight_kg, stats.biggest.reps, unit),
+            note: stats.biggest.exercise_name,
+          },
+        ]
+      : []),
+    ...(stats.sets > 0 && stats.lifted > 0
+      ? [{ label: "Average set", value: `${whole(stats.lifted / stats.sets)} ${unit}`, note: `over ${stats.sets} sets` }]
+      : []),
+    ...(stats.seconds !== null && stats.seconds >= 60 && stats.sets > 0
+      ? [{ label: "Pace", value: formatClock(stats.seconds / stats.sets), note: "a set, rest included" }]
+      : []),
+    ...(session.completed_at && stats.seconds !== null
+      ? [{ label: "Started", value: clock(session.started_at), note: `finished ${clock(session.completed_at)}` }]
+      : []),
+    ...(stats.exercises.some((e) => e.last.length > 0)
+      ? [
+          {
+            label: "Up on last time",
+            value: `${stats.improved} of ${stats.exercises.filter((e) => e.last.length > 0).length}`,
+            note: "exercises",
+          },
+        ]
+      : []),
+  ];
   const recordSets = new Set(stats.exercises.flatMap((e) => (e.record ? [e.record.set.id] : [])));
   // While the numbers are being counted in, each slot shows once its number has arrived.
   const counting = tally !== null && !tally.done;
@@ -243,13 +311,51 @@ export function SessionSummary({
         {like && rest ? (
           <p className={cn("mt-5 border-t border-line pt-3.5 text-callout text-ink-2", tally && "tally-in")}>{like}</p>
         ) : null}
+        {rest && stats.against && moved !== 0 ? (
+          <p
+            className={cn(
+              "flex items-center gap-2 text-callout text-ink-2",
+              like ? "pt-1.5" : "mt-5 border-t border-line pt-3.5",
+              tally && "tally-in",
+            )}
+          >
+            {moved > 0 ? (
+              <TrendingUp className="size-4 shrink-0 text-accent" aria-hidden="true" />
+            ) : (
+              <TrendingDown className="size-4 shrink-0 text-ink-3" aria-hidden="true" />
+            )}
+            <span>
+              <span className="num font-semibold text-ink">
+                {whole(Math.abs(moved))} {unit}
+              </span>{" "}
+              {moved > 0 ? "more" : "less"} than last time{movedShare > 0 ? ` (${movedShare}%)` : ""}
+            </span>
+          </p>
+        ) : null}
       </section>
+
+      {rest && details.length > 0
+        ? rise(
+            <section className="material p-5" aria-label="In detail">
+              <h2 className="text-headline font-semibold">In detail</h2>
+              <dl className="mt-3.5 grid grid-cols-2 gap-x-4 gap-y-4">
+                {details.map((d) => (
+                  <div key={d.label} className="min-w-0">
+                    <dt className="text-caption font-medium text-ink-2">{d.label}</dt>
+                    <dd className="num truncate pt-0.5 text-title2 font-bold">{d.value}</dd>
+                    {d.note ? <dd className="truncate text-caption text-ink-3">{d.note}</dd> : null}
+                  </div>
+                ))}
+              </dl>
+            </section>,
+          )
+        : null}
 
       {rest && stats.records > 0
         ? rise(
             <section className="rounded-card border border-record/40 bg-record-dim p-5" aria-label="Records">
               <h2 className="flex items-center gap-2 text-headline font-semibold text-record">
-                <span aria-hidden="true">🔥</span>
+                <FlameMark size={20} />
                 {stats.records === 1 ? "1 record" : `${stats.records} records`}
               </h2>
               <ul className="mt-3 space-y-2.5">
@@ -293,27 +399,55 @@ export function SessionSummary({
       {!rest ? null : stats.exercises.length > 0 ? (
         rise(
           <ul className="material divide-y divide-line px-5">
-            {stats.exercises.map(({ item, sets, timed, improved }) => (
-              <li key={item.name} className="py-3.5">
-                <p className="flex items-center justify-between gap-3 text-body font-semibold">
-                  <span className="min-w-0 truncate">{item.name}</span>
-                  {improved ? (
-                    <span className="flex shrink-0 items-center gap-1 text-caption font-semibold text-ink-2">
-                      <TrendingUp className="size-3.5 text-accent" aria-hidden="true" />
-                      Up on last time
-                    </span>
+            {stats.exercises.map(({ item, sets, timed, improved, volumeKg, lastVolumeKg, last }) => {
+              const change = lastVolumeKg !== null ? Math.round(fromKg(volumeKg - lastVolumeKg, unit)) : 0;
+              return (
+                <li key={item.name} className="py-3.5">
+                  <p className="flex items-center justify-between gap-3 text-body font-semibold">
+                    <span className="min-w-0 truncate">{item.name}</span>
+                    {improved ? (
+                      <span className="flex shrink-0 items-center gap-1 text-caption font-semibold text-ink-2">
+                        <TrendingUp className="size-3.5 text-accent" aria-hidden="true" />
+                        Up on last time
+                      </span>
+                    ) : null}
+                  </p>
+                  <p className="num flex flex-wrap gap-x-2 gap-y-1.5 pt-1.5 text-callout">
+                    {sets.map((s) => (
+                      <span
+                        key={s.id}
+                        className={cn(
+                          "inline-flex items-center gap-1 rounded-full px-2.5 py-1",
+                          recordSets.has(s.id) ? "bg-record-dim font-bold text-record" : "bg-fill text-ink",
+                        )}
+                      >
+                        {recordSets.has(s.id) ? <FlameMark size={14} /> : null}
+                        {formatSet(s.weight_kg, s.reps, unit, timed, s.band)}
+                      </span>
+                    ))}
+                  </p>
+                  {volumeKg > 0 || last.length > 0 ? (
+                    <p className="num flex flex-wrap items-baseline gap-x-3 pt-2 text-caption text-ink-3">
+                      {volumeKg > 0 ? (
+                        <span>
+                          {whole(fromKg(volumeKg, unit))} {unit} moved
+                          {change !== 0 ? (
+                            <span className={change > 0 ? "text-accent" : undefined}>
+                              {" "}
+                              ({change > 0 ? "+" : "−"}
+                              {whole(Math.abs(change))})
+                            </span>
+                          ) : null}
+                        </span>
+                      ) : null}
+                      {last.length > 0 ? (
+                        <span>Last time {last.map((l) => formatSet(l.weight_kg, l.reps, unit, timed, l.band)).join(", ")}</span>
+                      ) : null}
+                    </p>
                   ) : null}
-                </p>
-                <p className="num flex flex-wrap gap-x-4 text-callout text-ink-2">
-                  {sets.map((s) => (
-                    <span key={s.id} className={cn(recordSets.has(s.id) && "font-bold text-record")}>
-                      {recordSets.has(s.id) ? "🔥 " : ""}
-                      {formatSet(s.weight_kg, s.reps, unit, timed, s.band)}
-                    </span>
-                  ))}
-                </p>
-              </li>
-            ))}
+                </li>
+              );
+            })}
           </ul>,
         )
       ) : (
@@ -422,11 +556,7 @@ function Stat({
           shown ? pop && "stat-land" : "opacity-0",
         )}
       >
-        {hot ? (
-          <span className="text-callout" aria-hidden="true">
-            🔥
-          </span>
-        ) : null}
+        {hot ? <FlameMark size={18} className="self-center" /> : null}
         <span className="num text-title2 font-bold" data-stat={name}>
           {value}
         </span>

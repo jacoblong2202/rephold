@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Barlow_Semi_Condensed, Inter } from "next/font/google";
+import { Barlow_Semi_Condensed, Inter, Inter_Tight } from "next/font/google";
 import { ServiceWorker } from "@/components/ServiceWorker";
 import { Splash } from "@/components/Splash";
 import "./globals.css";
@@ -13,6 +13,13 @@ const barlow = Barlow_Semi_Condensed({
 
 const inter = Inter({
   variable: "--font-inter",
+  subsets: ["latin"],
+  display: "swap",
+});
+
+// The app itself is set in the tighter cut. The landing page and sign-in keep Inter.
+const interTight = Inter_Tight({
+  variable: "--font-tight",
   subsets: ["latin"],
   display: "swap",
 });
@@ -35,7 +42,7 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en-GB" className={`${barlow.variable} ${inter.variable}`}>
+    <html lang="en-GB" className={`${barlow.variable} ${inter.variable} ${interTight.variable}`}>
       <body>
         <Splash />
         <div className="ambient" aria-hidden="true" />

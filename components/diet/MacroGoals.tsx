@@ -32,17 +32,20 @@ export function Bar({
   goal,
   tone = "bg-accent",
   thin = false,
+  height,
 }: {
   label: string;
   total: number;
   goal: number;
   tone?: string;
   thin?: boolean;
+  /** A height class of its own, where neither of the two usual ones fits. */
+  height?: string;
 }) {
   const pct = Math.min(total / Math.max(goal, 1), 1) * 100;
   return (
     <div
-      className={cn("overflow-hidden rounded-full bg-white/10", thin ? "h-1" : "h-2.5")}
+      className={cn("overflow-hidden rounded-full bg-white/10", height ?? (thin ? "h-1" : "h-2.5"))}
       role="progressbar"
       aria-label={label}
       aria-valuemin={0}

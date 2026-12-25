@@ -132,7 +132,7 @@ export function WeekStrip({
                 aria-hidden="true"
               >
                 {state === "done" ? (
-                  <Check className="size-4 text-[#0c0e18]" strokeWidth={3} />
+                  <Check className="size-4 text-on-hue" strokeWidth={3} />
                 ) : state === "rest" ? (
                   <span className="size-[5px] rounded-full bg-[#6d6f78]" />
                 ) : null}
@@ -178,7 +178,7 @@ function ExerciseList({
                 <span className="block truncate text-body font-medium">{e.name}</span>
                 {before ? <span className="num block truncate text-caption font-medium text-ink-3">Last time {before}</span> : null}
               </span>
-              <span className="num shrink-0 text-[1.1875rem] text-[#c3cbf6]">
+              <span className="num shrink-0 text-[1.1875rem] text-[#ffc7b6]">
                 {e.target_sets} × {e.target_reps}
                 {timed ? " s" : ""}
               </span>
@@ -325,7 +325,7 @@ export function DayCard({
             <div key={session.id} className="flex w-full flex-col items-center">
               <HeroName>{session.workout_name}</HeroName>
               <p className="flex items-center gap-2 pt-2 text-callout text-ink-2">
-                <span className="pop-in grid size-6 place-items-center rounded-full bg-accent text-[#0c0e18]">
+                <span className="pop-in grid size-6 place-items-center rounded-full bg-accent text-on-hue">
                   <Check className="size-3.5" strokeWidth={3.5} aria-hidden="true" />
                 </span>
                 <span className="num font-medium">

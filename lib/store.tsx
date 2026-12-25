@@ -716,7 +716,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       if (!habit || date > today) return;
       const existing = d.habitLogs.find((l) => l.habit_id === habitId && l.date === date);
       const done = existing ? logDone(habit, existing) : false;
-      haptic(done ? "light" : "medium");
+      // Ticking lands with the double tap of a success; unticking is quiet.
+      haptic(done ? "light" : "success");
       // A counted habit ticked in one go is logged at its full target.
       if (done) clearHabitLog(habitId, date);
       else writeHabitLog(habit, date, habit.target);

@@ -61,6 +61,40 @@ export async function fetchPreviousSets(
   return latest;
 }
 
+/**
+ * The most reps done at each weight, for each exercise, in sessions before this one. It is what a
+ * record at a given weight is measured against. Null when the server didn't answer.
+ */
+export async function fetchRepsAt(
+  supabase: Client,
+  names: string[],
+  before: string,
+  exceptSession?: string,
+): Promise<Map<string, [number, number][]> | null> {
+  const found = new Map<string, Map<number, number>>();
+  if (names.length === 0) return new Map();
+  const PAGE = 1000;
+  for (let page = 0; page < 4; page++) {
+    let query = supabase
+      .from("set_logs")
+      .select("exercise_name, weight_kg, reps")
+      .in("exercise_name", names)
+      .gt("weight_kg", 0)
+      .lt("created_at", before);
+    if (exceptSession) query = query.neq("session_id", exceptSession);
+    const rows = await query.order("created_at", { ascending: false }).range(page * PAGE, page * PAGE + PAGE - 1);
+    if (rows.error) return null;
+    for (const r of rows.data) {
+      const at = found.get(r.exercise_name) ?? new Map<number, number>();
+      const kg = Number(r.weight_kg);
+      at.set(kg, Math.max(at.get(kg) ?? 0, r.reps));
+      found.set(r.exercise_name, at);
+    }
+    if (rows.data.length < PAGE) break;
+  }
+  return new Map([...found].map(([name, at]) => [name, [...at]]));
+}
+
 type StoredHistory = { previous: [string, SetLog[]][]; bests: [string, Bests][] };
 
 /** Keeps last time's numbers for today's workouts, ready for a gym with no signal. */

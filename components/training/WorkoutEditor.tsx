@@ -1,7 +1,7 @@
 "use client";
 
 import { Reorder, useDragControls } from "framer-motion";
-import { Copy, GripVertical, Minus, Plus, Trash2 } from "lucide-react";
+import { ArrowLeftRight, Copy, GripVertical, Minus, Plus, Trash2 } from "lucide-react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
 import { BottomBar } from "@/components/ui/BottomBar";
@@ -11,7 +11,7 @@ import { ErrorState, Screen, Skeleton, SubHeader } from "@/components/ui/primiti
 import { Sheet } from "@/components/ui/Sheet";
 import { cn } from "@/lib/cn";
 import type { Workout } from "@/lib/day";
-import { describeExercise, type Exercise } from "@/lib/exercises";
+import { describeExercise, MUSCLE_GROUP, type Exercise } from "@/lib/exercises";
 import { haptic } from "@/lib/haptics";
 import { DEFAULT_REST, formatRest } from "@/lib/plan";
 import { useStore } from "@/lib/store";
@@ -88,6 +88,10 @@ function EditorForm({ workout }: { workout?: Workout }) {
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [picking, setPicking] = useState(false);
   const [tagging, setTagging] = useState<string | null>(null);
+  // The exercise being replaced, by its key.
+  const [replacing, setReplacing] = useState<string | null>(null);
+  const replaced = exercises.find((e) => e.key === replacing);
+  const replacedMuscle = replaced ? exerciseInfo(replaced.name)?.muscle : undefined;
 
   const named = exercises.filter((e) => e.name.trim());
   const canSave = name.trim().length > 0 && named.length > 0;
@@ -112,6 +116,27 @@ function EditorForm({ workout }: { workout?: Workout }) {
       }),
     ]);
     setPicking(false);
+  }
+
+  /** Puts another exercise in the same place, with the same sets and rest. */
+  function replaceExercise(key: string, next: string) {
+    haptic("medium");
+    setExercises((list) =>
+      list.map((e) => {
+        if (e.key !== key) return e;
+        const was = exerciseInfo(e.name);
+        const found = exerciseInfo(next);
+        // A hold put in for a lift (or the reverse) can't keep its rep target.
+        const sameKind = Boolean(was?.timed) === Boolean(found?.timed);
+        return {
+          ...e,
+          name: next,
+          target_reps: sameKind ? e.target_reps : found?.timed ? 30 : 10,
+          bodyweight: found?.bodyweight ?? false,
+        };
+      }),
+    );
+    setReplacing(null);
   }
 
   async function save() {
@@ -202,6 +227,7 @@ function EditorForm({ workout }: { workout?: Workout }) {
                 exercise={e}
                 info={exerciseInfo(e.name)}
                 onTag={() => setTagging(e.name)}
+                onReplace={() => setReplacing(e.key)}
                 onChange={(change) => patch(e.key, change)}
                 onRemove={() => setExercises((list) => list.filter((x) => x.key !== e.key))}
               />
@@ -267,6 +293,19 @@ function EditorForm({ workout }: { workout?: Workout }) {
         ) : null}
       </Sheet>
 
+      <Sheet open={Boolean(replaced)} onClose={() => setReplacing(null)} title={`Replace ${replaced?.name ?? ""}`}>
+        {replaced ? (
+          <ExerciseLibrary
+            taken={exercises.map((e) => e.name)}
+            multiple={false}
+            submitLabel="Replace"
+            note="Tap one to put it in the same place. Sets, reps and rest stay as they are."
+            initialGroup={replacedMuscle ? MUSCLE_GROUP[replacedMuscle] : undefined}
+            onSubmit={([next]) => replaceExercise(replaced.key, next)}
+          />
+        ) : null}
+      </Sheet>
+
       <Sheet open={tagging !== null} onClose={() => setTagging(null)} title="Set its muscle">
         {tagging !== null ? (
           <CustomExerciseForm initial={{ name: tagging }} lockName onSaved={() => setTagging(null)} />
@@ -280,12 +319,14 @@ function ExerciseCard({
   exercise,
   info,
   onTag,
+  onReplace,
   onChange,
   onRemove,
 }: {
   exercise: DraftExercise;
   info: Exercise | null;
   onTag: () => void;
+  onReplace: () => void;
   onChange: (change: Partial<DraftExercise>) => void;
   onRemove: () => void;
 }) {
@@ -325,6 +366,13 @@ function ExerciseCard({
             </button>
           )}
         </div>
+        <IconButton
+          label={`Replace ${label} with another exercise`}
+          onClick={onReplace}
+          className="-mr-1.5 border-transparent bg-transparent text-ink-2"
+        >
+          <ArrowLeftRight className="size-[18px]" aria-hidden="true" />
+        </IconButton>
         <IconButton label={`Remove ${label}`} onClick={onRemove} className="border-transparent bg-transparent text-ink-3">
           <Trash2 className="size-[18px]" aria-hidden="true" />
         </IconButton>

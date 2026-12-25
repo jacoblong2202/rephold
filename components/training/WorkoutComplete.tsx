@@ -2,6 +2,7 @@
 
 import { animate, motion, useMotionValue, useTransform } from "framer-motion";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { FlameMark } from "@/components/ui/FlameMark";
 import { EASE } from "@/components/ui/motion";
 import { cn } from "@/lib/cn";
 import { haptic, type Haptic } from "@/lib/haptics";
@@ -322,8 +323,8 @@ function Flyer({
       />
       <span className={cn("flex items-baseline gap-2", line.hot && "text-record")}>
         {line.hot ? (
-          <motion.span className="text-[3rem] leading-none" style={{ opacity: extras }}>
-            🔥
+          <motion.span className="self-center" style={{ opacity: extras }}>
+            <FlameMark size={56} />
           </motion.span>
         ) : null}
         <motion.span

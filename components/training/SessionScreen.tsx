@@ -1,11 +1,12 @@
 "use client";
 
-import { RollingNumber, Unfold } from "@/components/ui/motion";
+import { RollingNumber } from "@/components/ui/motion";
 import { AnimatePresence, motion } from "framer-motion";
 import {
   ArrowUpDown,
   CalendarDays,
   Check,
+  ChevronRight,
   Minus,
   MoreHorizontal,
   Play,
@@ -18,6 +19,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { BottomBar } from "@/components/ui/BottomBar";
 import { Button, IconButton } from "@/components/ui/Button";
+import { FlameMark } from "@/components/ui/FlameMark";
 import { ErrorState, Screen, Skeleton, SubHeader } from "@/components/ui/primitives";
 import { Sheet } from "@/components/ui/Sheet";
 import { cn } from "@/lib/cn";
@@ -26,13 +28,20 @@ import { formatShort } from "@/lib/dates";
 import { haptic } from "@/lib/haptics";
 import { DEFAULT_REST, formatRest, parsePlan, planFromWorkout, type PlanItem } from "@/lib/plan";
 import { MUSCLE_GROUP } from "@/lib/exercises";
-import { fetchPreviousSets, keepSession, keptHistory, localSession, sessionIsWaiting } from "@/lib/sessionCache";
+import {
+  fetchPreviousSets,
+  fetchRepsAt,
+  keepSession,
+  keptHistory,
+  localSession,
+  sessionIsWaiting,
+} from "@/lib/sessionCache";
 import { holdDayMoment } from "@/lib/moments";
 import {
   findRecord,
   formatClock,
   keyOf,
-  nextStepHint,
+  lastTimeSets,
   recordLabel,
   sessionSeconds,
   totalVolumeKg,
@@ -41,6 +50,7 @@ import {
 import { useStore } from "@/lib/store";
 import { BAND_MAX, bandLabel, formatNumber, formatSet, formatWeight, fromKg, toKg, WEIGHT_STEP } from "@/lib/units";
 import { uuid } from "@/lib/uuid";
+import { ExerciseHistory } from "./ExerciseHistory";
 import { ExerciseLibrary } from "./ExerciseLibrary";
 import { ExerciseOptions, ReorderExercises } from "./ExerciseSheets";
 import { SessionActions } from "./SessionActions";
@@ -57,6 +67,7 @@ type SheetState =
   | { kind: "options"; name: string }
   | { kind: "add" }
   | { kind: "swap"; name: string }
+  | { kind: "history"; name: string }
   | { kind: "reorder" }
   | { kind: "finish" }
   | null;
@@ -118,7 +129,7 @@ export function SessionScreen() {
   const [tally, setTally] = useState<Tally | null>(null);
   // Moving or deleting a workout that is already finished.
   const [past, setPast] = useState<"menu" | "move" | "delete" | null>(null);
-  // The one set showing its Remove button.
+  // The one set slid part-way, showing its Remove button.
   const [openRow, setOpenRow] = useState<string | null>(null);
   const [editing, setEditing] = useState(false);
   const [confirmDiscard, setConfirmDiscard] = useState(false);
@@ -173,16 +184,26 @@ export function SessionScreen() {
     const planned = parsePlan(sessionRow.plan) ?? planFromWorkout(workout);
     const names = [...new Set([...planned.map((p) => p.name), ...logsRes.data.map((l) => l.exercise_name)])];
 
+    const [previousSets, repsAt] = await Promise.all([
+      fetchPreviousSets(supabase, names, sessionRow.started_at, id),
+      fetchRepsAt(supabase, names, sessionRow.started_at, id),
+    ]);
     return {
       phase: "ready",
       session: sessionRow,
       logs: logsRes.data,
-      previous: (await fetchPreviousSets(supabase, names, sessionRow.started_at, id)) ?? keptHistory().previous,
+      previous: previousSets ?? keptHistory().previous,
       // Records are a bonus: if this lookup fails the session still works.
       bests: new Map(
-        (bestsRes.data ?? []).map((b) => [
+        (bestsRes.data ?? []).map((b): [string, Bests] => [
           b.exercise_name,
-          { maxWeight: Number(b.max_weight_kg), best1rm: Number(b.best_est_1rm_kg), maxReps: b.max_reps },
+          {
+            maxWeight: Number(b.max_weight_kg),
+            best1rm: Number(b.best_est_1rm_kg),
+            maxReps: b.max_reps,
+            // With the reps done at each weight, a record is more reps at a weight, not only more weight.
+            ...(repsAt ? { repsAt: repsAt.get(b.exercise_name) ?? [] } : {}),
+          },
         ]),
       ),
     };
@@ -529,6 +550,13 @@ export function SessionScreen() {
     const found = await fetchPreviousSets(supabase, [name], session.started_at, session.id);
     const sets = (found ?? keptHistory().previous).get(name);
     if (sets) setPrevious((m) => new Map(m).set(name, sets));
+    const repsAt = (await fetchRepsAt(supabase, [name], session.started_at, session.id))?.get(name);
+    if (repsAt) {
+      setBests((m) => {
+        const best = m.get(name);
+        return best ? new Map(m).set(name, { ...best, repsAt }) : m;
+      });
+    }
   };
 
   const addExercises = (names: string[]) => {
@@ -775,20 +803,52 @@ export function SessionScreen() {
         const rows = rowsFor(p);
         const timed = isTimed(p.name);
         const band = usesBand(p);
-        const hint = nextStepHint(previous.get(p.name), p, unit, timed);
+        const last = lastTimeSets(previous.get(p.name), unit, timed);
+        const sameLast = last.length > 1 && last.every((text) => text === last[0]);
         const record = findRecord(setsOf(p.name), bests.get(p.name), timed);
         return (
           <section key={p.name} className="material px-3 pb-3 pt-3" aria-label={p.name}>
-            <div className="flex items-start justify-between gap-2 pb-2 pl-1">
-              <div className="min-w-0 pt-0.5">
-                <h2 className="truncate text-headline font-semibold">{p.name}</h2>
-                <p className="text-caption text-ink-3">
-                  {p.target_sets
-                    ? `Target ${p.target_sets} × ${p.target_reps}${timed ? " s" : ""}`
-                    : "Added to this session"}
-                  {p.rest_seconds > 0 ? ` · Rest ${formatRest(p.rest_seconds)}` : ""}
+            <div className="flex items-start justify-between gap-2 pb-3 pl-1">
+              <div className="min-w-0 flex-1">
+                {/* The name opens the exercise's history and records, without leaving the workout. */}
+                <h2 className="flex">
+                  <button
+                    type="button"
+                    onClick={() => setSheet({ kind: "history", name: p.name })}
+                    aria-label={`${p.name}: history and records`}
+                    className="pressable -my-1.5 flex min-h-11 min-w-0 items-center gap-0.5 text-left"
+                  >
+                    <span className="truncate text-headline font-semibold">{p.name}</span>
+                    <ChevronRight className="size-[18px] shrink-0 text-ink-3" aria-hidden="true" />
+                  </button>
+                </h2>
+                <p className="num text-caption font-medium text-ink-3">
+                  {p.target_sets ? `${p.target_sets} × ${p.target_reps}${timed ? " s" : ""}` : "Added today"}
+                  {p.rest_seconds > 0 ? ` · ${formatRest(p.rest_seconds)} rest` : ""}
                 </p>
-                {hint ? <p className="pt-1 text-caption text-ink-2">{hint}</p> : null}
+                {last.length > 0 ? (
+                  <p className="flex flex-wrap items-center gap-1.5 pt-2.5" aria-label={`Last time: ${last.join(", ")}`}>
+                    <span className="pr-0.5 text-[0.6875rem] font-semibold uppercase tracking-[0.08em] text-ink-3">
+                      Last
+                    </span>
+                    {(sameLast ? last.slice(0, 1) : last).map((text, i) => (
+                      <span key={i} className="num rounded-full bg-fill px-2.5 py-1 text-caption font-medium text-ink-2">
+                        {text}
+                      </span>
+                    ))}
+                    {sameLast ? <span className="text-caption text-ink-3">all {last.length} sets</span> : null}
+                  </p>
+                ) : null}
+                {record && logs.has(keyOf(p.name, record.set)) ? (
+                  <p
+                    key={`${record.set}:${record.kind}`}
+                    className="pop-in mt-2.5 inline-flex items-center gap-1.5 rounded-full bg-record-dim py-1 pl-2 pr-3 text-caption font-bold text-record"
+                  >
+                    <FlameMark size={15} />
+                    {recordLabel(record.kind, timed)}
+                    <span className="font-medium opacity-80">· set {record.set}</span>
+                  </p>
+                ) : null}
               </div>
               <IconButton
                 label={`${p.name} options`}
@@ -931,33 +991,25 @@ export function SessionScreen() {
                           className={cn(
                             "pressable grid size-11 place-items-center rounded-full border-2",
                             isRecord
-                              ? "border-record bg-record text-on-hue"
+                              ? "border-record bg-record-dim"
                               : logged
                                 ? "border-accent bg-accent text-on-accent"
                                 : "border-line-strong text-ink-3",
                           )}
                         >
-                          <Check
-                            key={logged ? "on" : "off"}
-                            className={cn("size-5", logged && "pop-in")}
-                            strokeWidth={3}
-                            aria-hidden="true"
-                          />
+                          {isRecord ? (
+                            <FlameMark key="record" size={24} className="tick-pop" />
+                          ) : (
+                            <Check
+                              key={logged ? "on" : "off"}
+                              className={cn("size-5", logged && "tick-pop")}
+                              strokeWidth={3}
+                              aria-hidden="true"
+                            />
+                          )}
                         </button>
                       </div>
                       {holdButton && !holdInCell ? <div className="pl-[26px] pt-1.5">{holdButton}</div> : null}
-                      <AnimatePresence initial={false}>
-                        {isRecord && record ? (
-                          <Unfold key="record">
-                            <p className="flex items-center gap-1.5 pb-0.5 pl-[26px] pt-1.5 text-caption font-bold text-record">
-                              <span className="pop-in" aria-hidden="true">
-                                🔥
-                              </span>
-                              {recordLabel(record.kind, timed)}
-                            </p>
-                          </Unfold>
-                        ) : null}
-                      </AnimatePresence>
                     </SetRow>
                   );
                 })}
@@ -977,17 +1029,7 @@ export function SessionScreen() {
                 <Plus className="size-4" aria-hidden="true" />
                 Add set
               </button>
-              {rows > 1 ? (
-                <button
-                  type="button"
-                  onClick={() => void removeSet(p, rows)}
-                  aria-label={`Remove the last set of ${p.name}`}
-                  className="pressable inline-flex min-h-11 items-center gap-1.5 rounded-full px-2.5 text-callout font-semibold text-ink-3"
-                >
-                  <Minus className="size-4" aria-hidden="true" />
-                  Remove set
-                </button>
-              ) : null}
+              <p className="pr-2 text-caption text-ink-3">Swipe a set left to remove it</p>
             </div>
           </section>
         );
@@ -1105,6 +1147,14 @@ export function SessionScreen() {
             onRemove={() => void removeExercise(options.name)}
           />
         ) : null}
+      </Sheet>
+
+      <Sheet
+        open={sheet?.kind === "history"}
+        onClose={() => setSheet(null)}
+        title={sheet?.kind === "history" ? sheet.name : "History"}
+      >
+        {sheet?.kind === "history" ? <ExerciseHistory key={sheet.name} name={sheet.name} inSheet /> : null}
       </Sheet>
 
       <Sheet open={sheet?.kind === "add"} onClose={() => setSheet(null)} title="Add exercise">

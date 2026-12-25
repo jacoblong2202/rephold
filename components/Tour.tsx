@@ -52,7 +52,7 @@ function stopsFor({ day, firstDay, hasHabits, hasWorkouts }: About): Stop[] {
       at: "day",
       icon: Target,
       hue: "day",
-      title: "Your day, in one line",
+      title: "Your day, as one number",
       body: `Training, protein and habits fill it up. At ${DAY_COUNTS_AT * 100}% the day counts.${
         firstDay ? " Today, one thing is enough." : ""
       }`,
@@ -82,9 +82,9 @@ function stopsFor({ day, firstDay, hasHabits, hasWorkouts }: About): Stop[] {
       hue: "train",
       title: !hasWorkouts ? "Your workouts go here" : day.restDay ? "Rest day today" : "Your workout is ready",
       body: !hasWorkouts
-        ? "Add one and it shows up on its day. Your weight lives beside it."
+        ? "Add one and it shows up on its day."
         : day.restDay
-          ? "The next one shows up here on its day. Your weight lives beside it."
+          ? "The next one shows up here on its day."
           : "Press play and log each set. No time? Move it or skip it on Training.",
     },
     ...(hasWorkouts

@@ -2,9 +2,32 @@
 
 import { AnimatePresence, motion, useDragControls } from "framer-motion";
 import { X } from "lucide-react";
-import { useEffect, useId, useRef, type ReactNode } from "react";
+import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { IconButton } from "./Button";
 import { holdPage } from "@/lib/scrollLock";
+
+/**
+ * How much of the bottom of the screen the on-screen keyboard is covering, in pixels. A phone
+ * lays the keyboard over the page without resizing it, so anything pinned to the bottom edge
+ * has to be lifted by this much to stay in view.
+ */
+function useKeyboardInset(active: boolean) {
+  const [inset, setInset] = useState(0);
+  useEffect(() => {
+    const view = window.visualViewport;
+    if (!active || !view) return;
+    const measure = () => setInset(Math.max(0, Math.round(window.innerHeight - view.height - view.offsetTop)));
+    measure();
+    view.addEventListener("resize", measure);
+    view.addEventListener("scroll", measure);
+    return () => {
+      view.removeEventListener("resize", measure);
+      view.removeEventListener("scroll", measure);
+      setInset(0);
+    };
+  }, [active]);
+  return inset;
+}
 
 /** Bottom sheet. Glass tier: it floats above content, so its contents use fills. */
 export function Sheet({
@@ -21,6 +44,24 @@ export function Sheet({
   const titleId = useId();
   const panelRef = useRef<HTMLDivElement>(null);
   const drag = useDragControls();
+  const keyboard = useKeyboardInset(open);
+
+  // The field being typed in is brought to the middle of what is left of the sheet, once the
+  // keyboard has finished coming up.
+  useEffect(() => {
+    if (!open) return;
+    const reveal = () => {
+      const field = document.activeElement;
+      if (field instanceof HTMLElement && panelRef.current?.contains(field) && field.matches("input, textarea, select")) {
+        field.scrollIntoView({ block: "center", behavior: "smooth" });
+      }
+    };
+    const onFocus = () => window.setTimeout(reveal, 320);
+    const panel = panelRef.current;
+    panel?.addEventListener("focusin", onFocus);
+    if (keyboard > 0) reveal();
+    return () => panel?.removeEventListener("focusin", onFocus);
+  }, [open, keyboard]);
 
   useEffect(() => {
     if (!open) return;
@@ -41,7 +82,10 @@ export function Sheet({
   return (
     <AnimatePresence>
       {open ? (
-        <div className="fixed inset-0 z-50 flex items-end justify-center">
+        <div
+          className="fixed inset-0 z-50 flex items-end justify-center transition-[padding] duration-200"
+          style={{ paddingBottom: keyboard }}
+        >
           <motion.div
             className="absolute inset-0 bg-black/60"
             initial={{ opacity: 0 }}
@@ -57,8 +101,12 @@ export function Sheet({
             aria-modal="true"
             aria-labelledby={titleId}
             tabIndex={-1}
-            className="glass-sheet relative max-h-[88dvh] w-full max-w-[430px] overflow-y-auto rounded-t-sheet px-5 pt-3 !outline-none"
-            style={{ paddingBottom: "calc(env(safe-area-inset-bottom) + 20px)" }}
+            className="glass-sheet relative w-full max-w-[430px] overflow-y-auto rounded-t-sheet px-5 pt-3 !outline-none"
+            style={{
+              // With the keyboard up, the sheet fills what is left above it and no more.
+              maxHeight: keyboard > 0 ? `calc(100dvh - ${keyboard}px - env(safe-area-inset-top) - 8px)` : "88dvh",
+              paddingBottom: keyboard > 0 ? 16 : "calc(env(safe-area-inset-bottom) + 20px)",
+            }}
             initial={{ y: "100%", opacity: 0.6 }}
             animate={{ y: 0, opacity: 1 }}
             exit={{ y: "100%", opacity: 0 }}

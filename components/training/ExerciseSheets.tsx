@@ -8,10 +8,8 @@ import {
   ArrowUpDown,
   ChevronRight,
   GripVertical,
-  History,
   Trash2,
 } from "lucide-react";
-import Link from "next/link";
 import { useRef, useState } from "react";
 import { Button } from "@/components/ui/Button";
 import { Chip, ToggleRow } from "@/components/ui/controls";
@@ -82,14 +80,6 @@ export function ExerciseOptions({
             <ChevronRight className="size-5 text-ink-3" aria-hidden="true" />
           </button>
         ) : null}
-        <Link
-          href={`/training/exercise?name=${encodeURIComponent(item.name)}`}
-          className="pressable flex min-h-[56px] items-center gap-3 border-t border-line px-4 active:bg-fill-strong"
-        >
-          <History className="size-5 text-ink-2" aria-hidden="true" />
-          <span className="flex-1 text-body font-semibold">History and records</span>
-          <ChevronRight className="size-5 text-ink-3" aria-hidden="true" />
-        </Link>
       </div>
 
       {confirmRemove ? (

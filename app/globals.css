@@ -110,11 +110,46 @@ body {
   --pool: var(--area);
   --pool-strength: 17%;
 }
-/* Today wears the food colour behind its calories, You the training colour behind its workouts. */
-:root:not([data-area]),
-:root[data-area=""] {
+/*
+ * Inside the app: a blue-black base, warm white ink and one vermilion for training and food,
+ * set in the tighter cut of Inter. The landing page and sign-in sit outside it and keep theirs.
+ */
+:root[data-area] {
+  --color-base: #07090d;
+  --color-raised: #11141a;
+  --color-raised-2: #191d25;
+  --color-sheet: #1a1e26;
+  --color-ink: #f5f5f2;
+  --color-ink-2: rgb(245 245 242 / 0.72);
+  --color-ink-3: rgb(245 245 242 / 0.56);
+  --color-line: rgb(245 245 242 / 0.1);
+  --color-line-strong: rgb(245 245 242 / 0.16);
+  --color-cta: #f5f5f2;
+  --color-on-cta: #07090d;
+  --color-day: #f5f5f2;
+  --color-streak: #f5f5f2;
+  --color-signal: #ff6a3d;
+  --color-train: var(--color-signal);
+  --color-food: var(--color-signal);
+  --color-on-hue: #1c0803;
+  /* A record stays the one thing in training that is not vermilion. */
+  --color-record: #ffd166;
+  --color-record-dim: rgb(255 209 102 / 0.2);
+  /* Macros are three shades beside the food colour. */
+  --color-protein: #ffb39a;
+  --color-carbs: #f3e3d8;
+  --color-fat: #c98268;
+  --font-sans: var(--font-tight), var(--font-inter), ui-sans-serif, system-ui, -apple-system, "SF Pro Text",
+    "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --pool-strength: 12%;
+}
+/* Outside the app the light is the old food colour. Today has a photo behind it and needs none. */
+:root:not([data-area]) {
   --pool: var(--color-food);
   --pool-strength: 13%;
+}
+:root[data-area=""] {
+  --pool-strength: 0%;
 }
 :root[data-area="progress"],
 :root[data-area="settings"] {
@@ -256,6 +291,58 @@ input[type="number"] {
 .steps .material {
   -webkit-backdrop-filter: none;
   backdrop-filter: none;
+}
+
+/*
+ * Today. A photo of a ridge at first light runs behind the top of the page and melts into the
+ * base colour; the cards over it are dark glass. One scale throughout: 16px margins and card
+ * padding, 12px between cards, 24px corners, 44px controls, 20px icons.
+ */
+.today-sky {
+  position: absolute;
+  inset: 0 0 auto;
+  z-index: -1;
+  height: 524px;
+  background-size: cover;
+  background-position: center top;
+  pointer-events: none;
+}
+.today-sky::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(to bottom, rgb(7 9 13 / 0.35), rgb(7 9 13 / 0.15) 40%, var(--color-base) 96%);
+}
+.pane {
+  border-radius: 24px;
+  padding: 16px;
+  background: rgb(12 15 21 / 0.66);
+  box-shadow: inset 0 0 0 1px rgb(245 245 242 / 0.14);
+  -webkit-backdrop-filter: blur(18px);
+  backdrop-filter: blur(18px);
+}
+/* The small capital label at the top of a card. */
+.eyebrow {
+  font-size: 0.75rem;
+  font-weight: 600;
+  line-height: 1rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--color-ink-2);
+}
+/* Round controls on Today sit on glass or on the photo, so they carry a little more fill. */
+.today .round {
+  background: rgb(245 245 242 / 0.12);
+  box-shadow: inset 0 0 0 1px rgb(245 245 242 / 0.14);
+}
+
+:root[data-area] .glass {
+  background: rgb(12 15 21 / 0.8);
+  box-shadow:
+    inset 0 0 0 1px rgb(245 245 242 / 0.14),
+    0 16px 40px rgb(0 0 0 / 0.5);
+  -webkit-backdrop-filter: blur(18px);
+  backdrop-filter: blur(18px);
 }
 
 .glass {
@@ -458,6 +545,30 @@ input[type="number"] {
   .row-in {
     animation: row-in 420ms var(--ease-out-quint) backwards;
   }
+  /* A tick landing: it overshoots, then settles. */
+  .tick-pop {
+    animation: tick-pop 420ms cubic-bezier(0.34, 1.7, 0.64, 1) backwards;
+  }
+  /* Eight sparks thrown out from the middle of whatever was just ticked. */
+  .burst::after {
+    content: "";
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: 5px;
+    height: 5px;
+    margin: -2.5px;
+    border-radius: 50%;
+    color: var(--color-accent);
+    opacity: 0;
+    pointer-events: none;
+    animation: burst 640ms var(--ease-out-quint);
+  }
+  /* A number that has just gone up. */
+  .bump {
+    display: inline-block;
+    animation: bump 460ms cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
   /* The filled circle of a habit that was just done. */
   .done-pulse {
     animation: done-pulse 520ms var(--ease-out-quint);
@@ -510,6 +621,35 @@ html[data-tally] .toasts {
   from {
     opacity: 0;
     transform: translateX(-10px);
+  }
+}
+@keyframes tick-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.3) rotate(-18deg);
+  }
+}
+@keyframes bump {
+  35% {
+    transform: scale(1.22);
+  }
+}
+@keyframes burst {
+  0% {
+    opacity: 1;
+    box-shadow:
+      0 0 0 0 currentColor, 0 0 0 0 currentColor, 0 0 0 0 currentColor, 0 0 0 0 currentColor,
+      0 0 0 0 currentColor, 0 0 0 0 currentColor, 0 0 0 0 currentColor, 0 0 0 0 currentColor;
+  }
+  70% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    box-shadow:
+      0 -44px 0 -1px currentColor, 31px -31px 0 -1px currentColor, 44px 0 0 -1px currentColor,
+      31px 31px 0 -1px currentColor, 0 44px 0 -1px currentColor, -31px 31px 0 -1px currentColor,
+      -44px 0 0 -1px currentColor, -31px -31px 0 -1px currentColor;
   }
 }
 @keyframes done-pulse {
@@ -624,6 +764,12 @@ html[data-tally] .toasts {
   .material {
     background: var(--color-raised);
   }
+  .pane {
+    background: var(--color-raised);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+  :root[data-area] .glass,
   .glass,
   .glass-sheet {
     background: var(--color-raised-2);
@@ -633,6 +779,9 @@ html[data-tally] .toasts {
 }
 
 @media (prefers-contrast: more) {
+  .pane {
+    box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.4);
+  }
   .material,
   .glass,
   .field {

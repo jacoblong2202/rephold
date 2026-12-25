@@ -1,16 +1,22 @@
-import type { PlanItem } from "./plan";
-import { bandLabel, estimate1rm, formatNumber, formatSet, fromKg, WEIGHT_STEP, type Unit } from "./units";
+import { estimate1rm, formatSet, type Unit } from "./units";
 
 export type SetLike = { set_number: number; reps: number; weight_kg: number; band?: number | null };
 
 /** A user's best lifts for one exercise before the session being logged. */
-export type Bests = { maxWeight: number; best1rm: number; maxReps: number };
+export type Bests = {
+  maxWeight: number;
+  best1rm: number;
+  maxReps: number;
+  /** The most reps done at each weight before, as [kg, reps]. Left out when it couldn't be fetched. */
+  repsAt?: [number, number][];
+};
 
-export type RecordKind = "weight" | "1rm" | "reps";
+export type RecordKind = "weight" | "1rm" | "reps" | "volume";
 
 export const RECORD_LABEL: Record<RecordKind, string> = {
   weight: "Heaviest yet",
   "1rm": "Best estimated 1RM",
+  volume: "Most reps at this weight",
   reps: "Most reps yet",
 };
 
@@ -37,6 +43,21 @@ export function findRecord(
   const heaviest = first((s) => Number(s.weight_kg));
   if (Number(heaviest.weight_kg) > best.maxWeight) return { set: heaviest.set_number, kind: "weight" };
 
+  // A set counts against every set done before at that weight or heavier: more reps than any
+  // of them is a record, and of several the one that moved the most (weight × reps) is shown.
+  if (!timed && best.repsAt) {
+    const before = (kg: number) =>
+      best.repsAt!.reduce((most, [w, reps]) => (w >= kg - 0.001 ? Math.max(most, reps) : most), 0);
+    const beaten = sets.filter((s) => Number(s.weight_kg) > 0 && s.reps > before(Number(s.weight_kg)));
+    if (beaten.length > 0) {
+      const top = [...beaten].sort(
+        (a, b) => Number(b.weight_kg) * b.reps - Number(a.weight_kg) * a.reps || a.set_number - b.set_number,
+      )[0];
+      return { set: top.set_number, kind: "volume" };
+    }
+    if (best.maxWeight > 0) return null;
+  }
+
   const strongest = first((s) => estimate1rm(s.weight_kg, s.reps));
   // A one-rep max means nothing for a hold, where the "reps" are seconds.
   if (!timed && best.best1rm > 0 && round1(estimate1rm(strongest.weight_kg, strongest.reps)) > best.best1rm) {
@@ -50,40 +71,9 @@ export function findRecord(
   return null;
 }
 
-/** A fixed rule, not coaching: hit every target last time → add weight; otherwise add a rep. */
-export function nextStepHint(prev: SetLike[] | undefined, item: PlanItem, unit: Unit, timed = false): string | null {
-  if (!prev?.length) return null;
-  const weightless = prev.every((s) => Number(s.weight_kg) === 0);
-  if (timed) {
-    return `Last time ${prev.map((s) => `${s.reps} s`).join(", ")}. Hold a few seconds longer where you can.`;
-  }
-  if (item.bodyweight && prev.some((s) => s.band)) {
-    const sameBand = prev.every((s) => s.band === prev[0].band);
-    const last = sameBand
-      ? `${bandLabel(prev[0].band)} band × ${prev.map((s) => s.reps).join(", ")}`
-      : prev.map((s) => formatSet(0, s.reps, unit, false, s.band)).join(", ");
-    return `Last time ${last}. Add a rep, or go up a band once these feel easy.`;
-  }
-  if (item.bodyweight) {
-    return `Last time × ${prev.map((s) => s.reps).join(", ")}. Add a rep where you can.`;
-  }
-  if (weightless) return null;
-
-  const top = Math.max(...prev.map((s) => Number(s.weight_kg)));
-  const topSets = prev.filter((s) => Number(s.weight_kg) === top);
-  const shown = fromKg(top, unit);
-  const hitEverySet =
-    item.target_reps > 0 &&
-    topSets.length === prev.length &&
-    prev.length >= item.target_sets &&
-    prev.every((s) => s.reps >= item.target_reps);
-
-  if (hitEverySet) {
-    const reps = Math.min(...prev.map((s) => s.reps));
-    return `Last time ${formatNumber(shown)} × ${reps} on all sets. Try ${formatNumber(shown + WEIGHT_STEP[unit])}.`;
-  }
-  return `Last time ${formatNumber(shown)} × ${topSets.map((s) => s.reps).join(", ")}. Match it, then add a rep.`;
-}
+/** Last time's sets, one short label each: "91 × 10", "× 12", "45 s", "Heavy × 8". */
+export const lastTimeSets = (prev: SetLike[] | undefined, unit: Unit, timed = false): string[] =>
+  (prev ?? []).map((s) => formatSet(s.weight_kg, s.reps, unit, timed, s.band));
 
 /** A running clock: "4:07", "48:12", "1:02:30". */
 export function formatClock(seconds: number): string {
