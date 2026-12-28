@@ -76,18 +76,20 @@ export function TodayScreen() {
 
         <NutritionCard day={day} profile={data.profile} />
 
-        {/* Only when there are none at all: a day with nothing due is not an empty list. */}
-        {data.habits.length === 0 ? <HabitsEmpty /> : null}
-        {day.activeHabits.length > 0 ? (
-          <HabitTiles
-            habits={day.activeHabits}
-            ticked={day.tickedHabitIds}
-            amounts={day.amounts}
-            done={day.habitsDone}
-          />
-        ) : null}
-
-        <TodayWeight />
+        {/* The list sits beside the weight. With nothing due today the weight has the row to itself;
+            the empty card shows only when there are no non-negotiables at all. */}
+        <div className={data.habits.length === 0 || day.activeHabits.length > 0 ? "grid grid-cols-[1.2fr_1fr] gap-3" : undefined}>
+          {data.habits.length === 0 ? <HabitsEmpty /> : null}
+          {day.activeHabits.length > 0 ? (
+            <HabitTiles
+              habits={day.activeHabits}
+              ticked={day.tickedHabitIds}
+              amounts={day.amounts}
+              done={day.habitsDone}
+            />
+          ) : null}
+          <TodayWeight />
+        </div>
       </Screen>
     </>
   );
@@ -123,9 +125,11 @@ function TodaySkeleton() {
           <Skeleton className="h-[122px] w-full !rounded-[24px]" />
           <Skeleton className="h-[122px] w-full !rounded-[24px]" />
         </div>
-        <Skeleton className="h-[214px] w-full !rounded-[24px]" />
-        <Skeleton className="h-[136px] w-full !rounded-[24px]" />
-        <Skeleton className="h-[70px] w-full !rounded-[24px]" />
+        <Skeleton className="h-[322px] w-full !rounded-[24px]" />
+        <div className="grid grid-cols-[1.2fr_1fr] gap-3">
+          <Skeleton className="h-[226px] w-full !rounded-[24px]" />
+          <Skeleton className="h-[226px] w-full !rounded-[24px]" />
+        </div>
       </Screen>
     </>
   );
