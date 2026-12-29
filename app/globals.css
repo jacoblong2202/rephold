@@ -294,7 +294,7 @@ input[type="number"] {
 }
 
 /*
- * Today. A photo of a ridge at first light runs behind the top of the page and melts into the
+ * Today. A warm glow in the signal orange runs behind the top of the page and melts into the
  * base colour; the cards over it are dark glass. One scale throughout: 16px margins and card
  * padding, 12px between cards, 24px corners, 44px controls, 20px icons.
  */
@@ -303,15 +303,17 @@ input[type="number"] {
   inset: 0 0 auto;
   z-index: -1;
   height: 524px;
-  background-size: cover;
-  background-position: center top;
+  background:
+    radial-gradient(125% 78% at 90% -8%, rgb(255 106 61 / 0.6), transparent 66%),
+    radial-gradient(95% 64% at -6% -4%, rgb(232 174 114 / 0.26), transparent 70%),
+    linear-gradient(to bottom, #150d0b, var(--color-base) 80%);
   pointer-events: none;
 }
 .today-sky::after {
   content: "";
   position: absolute;
   inset: 0;
-  background: linear-gradient(to bottom, rgb(7 9 13 / 0.35), rgb(7 9 13 / 0.15) 40%, var(--color-base) 96%);
+  background: linear-gradient(to bottom, transparent 55%, var(--color-base) 100%);
 }
 .pane {
   border-radius: 24px;
@@ -330,7 +332,7 @@ input[type="number"] {
   text-transform: uppercase;
   color: var(--color-ink-2);
 }
-/* Round controls on Today sit on glass or on the photo, so they carry a little more fill. */
+/* Round controls on Today sit on glass or on the glow, so they carry a little more fill. */
 .today .round {
   background: rgb(245 245 242 / 0.12);
   box-shadow: inset 0 0 0 1px rgb(245 245 242 / 0.14);

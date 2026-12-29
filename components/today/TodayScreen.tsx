@@ -11,7 +11,6 @@ import { useStore } from "@/lib/store";
 import { TodayWeight } from "@/components/weight/TodayWeight";
 import { DayHero } from "./DayHero";
 import { DayCard, FreezeOffer, HabitsEmpty, HabitTiles, NutritionCard, SessionCard } from "./cards";
-import ridge from "./ridge.jpg";
 
 const FREEZE_DISMISSED_KEY = "rephold:freeze-dismissed";
 
@@ -98,9 +97,9 @@ export function TodayScreen() {
 /** Today's own margins: 16px at the sides and 12px between cards. */
 const PAGE = "today !px-4";
 
-/** The ridge at first light, behind the top of the page. It scrolls away with it. */
+/** A warm glow in the app's orange, behind the top of the page. It scrolls away with it. */
 function Sky() {
-  return <div aria-hidden="true" className="today-sky fade-in" style={{ backgroundImage: `url(${ridge.src})` }} />;
+  return <div aria-hidden="true" className="today-sky fade-in" />;
 }
 
 function Header({ children }: { children: ReactNode }) {
