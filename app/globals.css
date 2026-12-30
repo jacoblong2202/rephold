@@ -141,7 +141,7 @@ body {
   --color-fat: #c98268;
   --font-sans: var(--font-tight), var(--font-inter), ui-sans-serif, system-ui, -apple-system, "SF Pro Text",
     "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-  --pool-strength: 12%;
+  --pool-strength: 11%;
 }
 /* Outside the app the light is the old food colour. Today has a photo behind it and needs none. */
 :root:not([data-area]) {
@@ -156,22 +156,53 @@ body {
   --pool: var(--color-train);
   --pool-strength: 10%;
 }
+/* Onboarding is the Rebuild: the one vermilion for its ticks, bars and ring, and photos for its light. */
 :root[data-area="onboarding"] {
-  --pool: var(--color-glow);
+  --area: var(--color-signal);
+  --color-on-accent: var(--color-on-hue);
+  --pool: var(--color-signal);
+  --pool-strength: 7%;
 }
-/* One soft pool of light, high and centred, behind the top of the page. */
+/*
+ * The light behind every page, in the page's own colour. It runs evenly across the whole top
+ * edge, like a horizon, and favours no corner: a wash straight down from the top, and under it
+ * a very wide, shallow arc that carries the colour toward indigo as it thins. Each falls away
+ * along an eased curve, not a straight one, so there is no edge to find, and a fine grain over
+ * the top stops the dark end from banding.
+ */
 .ambient {
+  --pool-far: color-mix(in oklab, var(--pool) 52%, #3f349c);
   position: fixed;
   inset: 0;
   z-index: -1;
   pointer-events: none;
   background:
+    linear-gradient(
+      to bottom,
+      color-mix(in oklab, var(--pool) calc(var(--pool-strength) * 1.5), transparent) 0,
+      color-mix(in oklab, var(--pool) calc(var(--pool-strength) * 1.02), transparent) 70px,
+      color-mix(in oklab, var(--pool) calc(var(--pool-strength) * 0.6), transparent) 150px,
+      color-mix(in oklab, var(--pool) calc(var(--pool-strength) * 0.28), transparent) 240px,
+      color-mix(in oklab, var(--pool) calc(var(--pool-strength) * 0.09), transparent) 340px,
+      transparent 440px
+    ),
     radial-gradient(
-      min(440px, 115vw) 340px at 50% 260px,
-      color-mix(in oklab, var(--pool) var(--pool-strength), transparent),
-      transparent 70%
+      max(900px, 220vw) 620px at 50% -80px,
+      color-mix(in oklab, var(--pool-far) calc(var(--pool-strength) * 0.9), transparent) 0%,
+      color-mix(in oklab, var(--pool-far) calc(var(--pool-strength) * 0.6), transparent) 30%,
+      color-mix(in oklab, var(--pool-far) calc(var(--pool-strength) * 0.27), transparent) 56%,
+      color-mix(in oklab, var(--pool-far) calc(var(--pool-strength) * 0.08), transparent) 80%,
+      transparent 100%
     ),
     var(--color-base);
+}
+.ambient::after,
+.today-sky::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  opacity: 0.035;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 0.9 0'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)'/%3E%3C/svg%3E");
 }
 
 /*
@@ -257,14 +288,40 @@ input[type="number"] {
    Two tiers. Material is for content (cards). Glass is for the functional
    layer that floats above content (tab bar, sheets, floating buttons).
    Anything placed on either uses a plain fill, never a second blur. */
+/*
+ * Liquid Glass, in CSS. A pane of glass is four things: it lets the light behind it through, it
+ * catches light along its upper-left edge and a little along the opposite one, it is slightly
+ * brighter where the light enters, and it lifts off the page. `--lg-sheen` is the light across
+ * the face, `--lg-rim` the edges, shared by every surface below so they read as one material.
+ *
+ * Cards get the optics without a backdrop blur. What sits behind a card is the page's own smooth
+ * glow, which looks the same blurred or not, and a blur on every card of a long list is what
+ * makes a phone drop frames while scrolling. Blur is kept for what content really passes under:
+ * the tab bar, the bars and the sheets.
+ */
+:root {
+  --lg-sheen: linear-gradient(
+    140deg,
+    rgb(255 255 255 / 0.14) 0%,
+    rgb(255 255 255 / 0.05) 26%,
+    rgb(255 255 255 / 0.02) 58%,
+    rgb(255 255 255 / 0.07) 100%
+  );
+  --lg-rim:
+    inset 1px 1px 0 rgb(255 255 255 / 0.26),
+    inset -1px -1px 0 rgb(255 255 255 / 0.09),
+    inset 0 0 0 1px rgb(255 255 255 / 0.06),
+    inset 0 0 22px rgb(255 255 255 / 0.035);
+  --lg-lift: 0 10px 28px rgb(0 0 0 / 0.26);
+}
+
 .material {
-  background-color: rgb(255 255 255 / 0.04);
+  background-color: rgb(255 255 255 / 0.035);
+  background-image: var(--lg-sheen);
   /* Kept, and clear, so anything that colours a card's edge still can. */
   border: 1px solid transparent;
   border-radius: var(--radius-card);
-  box-shadow:
-    inset 0 0 0 1px rgb(255 255 255 / 0.07),
-    inset 0 1px 0 rgb(255 255 255 / 0.09);
+  box-shadow: var(--lg-rim), var(--lg-lift);
 }
 
 /* A card washed from the top in `--tint`. Text on it stays in the ink colours. */
@@ -274,16 +331,16 @@ input[type="number"] {
     170deg,
     color-mix(in oklab, var(--tint) 20%, transparent),
     color-mix(in oklab, var(--tint) 5%, transparent) 55%,
-    rgb(255 255 255 / 0.03)
+    rgb(255 255 255 / 0.05)
   );
 }
 
 /* A round control drawn on the page itself: 7% white, a hairline ring and a lit top edge. */
 .round {
-  background: rgb(255 255 255 / 0.07);
+  background: linear-gradient(160deg, rgb(255 255 255 / 0.15), rgb(255 255 255 / 0.06));
   box-shadow:
-    inset 0 0 0 1px rgb(255 255 255 / 0.09),
-    inset 0 1px 0 rgb(255 255 255 / 0.08);
+    inset 1px 1px 0 rgb(255 255 255 / 0.24),
+    inset -1px -1px 0 rgb(255 255 255 / 0.08);
 }
 
 /* Onboarding's sliding steps. A blur switches on and off as a card starts and stops moving,
@@ -299,29 +356,68 @@ input[type="number"] {
  * padding, 12px between cards, 24px corners, 44px controls, 20px icons.
  */
 .today-sky {
-  position: absolute;
+  /* Pinned to the screen, like the light behind every other page: the cards travel over it. */
+  position: fixed;
   inset: 0 0 auto;
   z-index: -1;
-  height: 524px;
+  height: 580px;
   background:
-    radial-gradient(125% 78% at 90% -8%, rgb(255 106 61 / 0.6), transparent 66%),
-    radial-gradient(95% 64% at -6% -4%, rgb(232 174 114 / 0.26), transparent 70%),
-    linear-gradient(to bottom, #150d0b, var(--color-base) 80%);
+    /* The hot core, high on the right. */
+    radial-gradient(
+      78% 44% at 94% -6%,
+      rgb(255 142 88 / 0.72) 0%,
+      rgb(255 112 64 / 0.46) 30%,
+      rgb(255 100 58 / 0.2) 58%,
+      rgb(255 100 58 / 0.06) 82%,
+      transparent 100%
+    ),
+    /* The same light further out: it reddens, then cools to plum, as a low sun does. */
+    radial-gradient(
+      135% 84% at 86% -12%,
+      rgb(232 78 46 / 0.5) 0%,
+      rgb(190 54 54 / 0.34) 32%,
+      rgb(128 40 78 / 0.2) 58%,
+      rgb(72 34 96 / 0.08) 80%,
+      transparent 100%
+    ),
+    /* A paler warmth from the other corner, thinning to violet. */
+    radial-gradient(
+      100% 66% at -8% -4%,
+      rgb(236 178 120 / 0.24) 0%,
+      rgb(190 132 136 / 0.13) 36%,
+      rgb(110 92 170 / 0.06) 64%,
+      transparent 86%
+    ),
+    linear-gradient(to bottom, #150d10, var(--color-base) 82%);
+  /* It leaves along an eased curve, so the page under it has no seam. */
+  -webkit-mask-image: linear-gradient(
+    to bottom,
+    #000 38%,
+    rgb(0 0 0 / 0.78) 54%,
+    rgb(0 0 0 / 0.46) 68%,
+    rgb(0 0 0 / 0.2) 81%,
+    rgb(0 0 0 / 0.06) 92%,
+    transparent 100%
+  );
+  mask-image: linear-gradient(
+    to bottom,
+    #000 38%,
+    rgb(0 0 0 / 0.78) 54%,
+    rgb(0 0 0 / 0.46) 68%,
+    rgb(0 0 0 / 0.2) 81%,
+    rgb(0 0 0 / 0.06) 92%,
+    transparent 100%
+  );
   pointer-events: none;
-}
-.today-sky::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(to bottom, transparent 55%, var(--color-base) 100%);
 }
 .pane {
   border-radius: 24px;
   padding: 16px;
-  background: rgb(12 15 21 / 0.66);
-  box-shadow: inset 0 0 0 1px rgb(245 245 242 / 0.14);
-  -webkit-backdrop-filter: blur(18px);
-  backdrop-filter: blur(18px);
+  /* Over the glow: clear enough for its colour to come through, dark enough for white text. */
+  background: var(--lg-sheen), rgb(16 18 25 / 0.38);
+  box-shadow: var(--lg-rim), var(--lg-lift);
+  -webkit-backdrop-filter: blur(20px) saturate(170%);
+  backdrop-filter: blur(20px) saturate(170%);
 }
 /* The small capital label at the top of a card. */
 .eyebrow {
@@ -334,39 +430,34 @@ input[type="number"] {
 }
 /* Round controls on Today sit on glass or on the glow, so they carry a little more fill. */
 .today .round {
-  background: rgb(245 245 242 / 0.12);
-  box-shadow: inset 0 0 0 1px rgb(245 245 242 / 0.14);
-}
-
-:root[data-area] .glass {
-  background: rgb(12 15 21 / 0.8);
+  background: linear-gradient(160deg, rgb(245 245 242 / 0.2), rgb(245 245 242 / 0.09));
   box-shadow:
-    inset 0 0 0 1px rgb(245 245 242 / 0.14),
-    0 16px 40px rgb(0 0 0 / 0.5);
-  -webkit-backdrop-filter: blur(18px);
-  backdrop-filter: blur(18px);
+    inset 1px 1px 0 rgb(245 245 242 / 0.28),
+    inset -1px -1px 0 rgb(245 245 242 / 0.1);
 }
 
+/* The floating layer: the tab bar, the bars, toasts. Content scrolls under it, so this one blurs. */
+:root[data-area] .glass,
 .glass {
-  background: rgb(44 45 52 / 0.62);
+  background: var(--lg-sheen), rgb(18 20 27 / 0.58);
   border: 1px solid transparent;
   box-shadow:
-    inset 0 0 0 1px rgb(255 255 255 / 0.1),
-    inset 0 1px 0 rgb(255 255 255 / 0.12),
-    0 16px 40px rgb(0 0 0 / 0.5);
-  -webkit-backdrop-filter: blur(28px) saturate(150%);
-  backdrop-filter: blur(28px) saturate(150%);
+    var(--lg-rim),
+    0 16px 40px rgb(0 0 0 / 0.45);
+  -webkit-backdrop-filter: blur(26px) saturate(180%);
+  backdrop-filter: blur(26px) saturate(180%);
 }
 
 /* Sheets carry forms, so they sit on a denser base than the tab bar. */
 .glass-sheet {
   background:
-    linear-gradient(180deg, rgb(255 255 255 / 0.1), rgb(255 255 255 / 0.03) 38%),
-    rgb(17 21 28 / 0.9);
+    linear-gradient(180deg, rgb(255 255 255 / 0.12), rgb(255 255 255 / 0.03) 38%),
+    rgb(17 21 28 / 0.84);
   border: 1px solid var(--color-line-strong);
   border-bottom: 0;
   box-shadow:
-    inset 0 1px 0 rgb(255 255 255 / 0.26),
+    inset 1px 1px 0 rgb(255 255 255 / 0.3),
+    inset -1px 0 0 rgb(255 255 255 / 0.08),
     0 -18px 48px rgb(0 0 0 / 0.55);
   -webkit-backdrop-filter: blur(32px) saturate(180%);
   backdrop-filter: blur(32px) saturate(180%);
@@ -765,6 +856,7 @@ html[data-tally] .toasts {
 @media (prefers-reduced-transparency: reduce) {
   .material {
     background: var(--color-raised);
+    box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.1);
   }
   .pane {
     background: var(--color-raised);

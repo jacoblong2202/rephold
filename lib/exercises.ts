@@ -408,6 +408,108 @@ const ENTRIES: Entry[] = [
   ["Woodchop", "obliques", "abs", "cable"],
   ["Band Pallof press", "obliques", "abs", "band"],
   ["Band woodchop", "obliques", "abs", "band"],
+  // ── Added with the 3D demos ─────────────────────────────────────────
+  // Legs
+  ["Pause squat", "quads", "glutes hamstrings lower_back", "barbell", "2"],
+  ["Box squat", "quads", "glutes hamstrings", "barbell", "2"],
+  ["Zercher squat", "quads", "glutes abs", "barbell", "2"],
+  ["Belt squat", "quads", "glutes", "machine"],
+  ["Pendulum squat", "quads", "glutes", "machine"],
+  ["Dumbbell squat", "quads", "glutes", "dumbbell"],
+  ["Sumo squat", "glutes", "quads adductors", "dumbbell"],
+  ["Sissy squat", "quads", "", "bodyweight", "2"],
+  ["Barbell thruster", "quads", "front_delts glutes triceps", "barbell", "2"],
+  ["Dumbbell thruster", "quads", "front_delts glutes triceps", "dumbbell"],
+  ["Single-leg press", "quads", "glutes", "machine"],
+  ["Barbell lunge", "quads", "glutes hamstrings", "barbell", "2"],
+  ["Barbell Bulgarian split squat", "quads", "glutes hamstrings", "barbell", "2"],
+  ["Curtsy lunge", "glutes", "quads adductors", "dumbbell"],
+  ["Lateral lunge", "quads", "adductors glutes", "dumbbell"],
+  ["Bodyweight lateral lunge", "quads", "adductors glutes", "bodyweight"],
+  ["Step-down", "quads", "glutes", "bodyweight"],
+  ["Deficit deadlift", "lower_back", "glutes hamstrings traps", "barbell", "2"],
+  ["Snatch-grip deadlift", "lower_back", "traps glutes hamstrings", "barbell", "2"],
+  ["Dumbbell deadlift", "hamstrings", "glutes lower_back", "dumbbell"],
+  ["Kickstand Romanian deadlift", "hamstrings", "glutes", "dumbbell"],
+  ["Jefferson curl", "lower_back", "hamstrings", "barbell", "2"],
+  ["Reverse hyperextension", "glutes", "hamstrings lower_back", "machine"],
+  ["B-stance hip thrust", "glutes", "hamstrings", "barbell", "b"],
+  ["Single-leg hip thrust", "glutes", "hamstrings", "bodyweight", "b"],
+  ["Machine hip thrust", "glutes", "hamstrings", "machine"],
+  ["Frog pump", "glutes", "adductors", "bodyweight"],
+  ["Fire hydrant", "glutes", "", "bodyweight"],
+  ["Cable hip abduction", "glutes", "", "cable"],
+  ["Glute kickback machine", "glutes", "hamstrings", "machine"],
+  // Chest and triceps
+  ["Decline dumbbell press", "chest", "triceps", "dumbbell", "b"],
+  ["Incline dumbbell fly", "chest", "front_delts", "dumbbell", "b"],
+  ["Incline machine press", "chest", "front_delts triceps", "machine"],
+  ["Smith machine incline press", "chest", "front_delts triceps", "machine"],
+  ["Low-to-high cable fly", "chest", "front_delts", "cable"],
+  ["High-to-low cable fly", "chest", "", "cable"],
+  ["Machine dip", "triceps", "chest front_delts", "machine"],
+  ["JM press", "triceps", "chest", "barbell", "b2"],
+  ["Tate press", "triceps", "", "dumbbell", "b"],
+  ["Dumbbell skull crusher", "triceps", "", "dumbbell", "b"],
+  ["Rope pushdown", "triceps", "", "cable"],
+  // Shoulders
+  ["Z press", "front_delts", "triceps abs", "barbell", "2"],
+  ["Seated dumbbell press", "front_delts", "triceps side_delts", "dumbbell", "b"],
+  ["Smith machine shoulder press", "front_delts", "triceps side_delts", "machine"],
+  ["Machine lateral raise", "side_delts", "", "machine"],
+  ["Dumbbell upright row", "side_delts", "traps biceps", "dumbbell"],
+  ["Cable rear delt fly", "rear_delts", "upper_back", "cable"],
+  ["Cuban press", "rear_delts", "side_delts traps", "barbell", "2"],
+  ["Cable external rotation", "rear_delts", "", "cable"],
+  ["Band external rotation", "rear_delts", "", "band"],
+  ["Prone Y-T raise", "rear_delts", "traps upper_back", "bodyweight"],
+  // Arms
+  ["Drag curl", "biceps", "", "barbell"],
+  ["Spider curl", "biceps", "", "barbell", "b"],
+  ["EZ-bar preacher curl", "biceps", "", "barbell", "b"],
+  ["Zottman curl", "biceps", "forearms", "dumbbell"],
+  ["Bayesian curl", "biceps", "", "cable"],
+  ["Cable hammer curl", "biceps", "forearms", "cable"],
+  ["Wrist extension", "forearms", "", "dumbbell"],
+  // Back
+  ["Seal row", "upper_back", "lats biceps", "barbell", "b"],
+  ["Meadows row", "upper_back", "lats biceps", "barbell"],
+  ["Gorilla row", "upper_back", "lats biceps", "kettlebell"],
+  ["Chest-supported T-bar row", "upper_back", "lats biceps", "machine"],
+  ["Single-arm cable row", "upper_back", "lats biceps", "cable"],
+  ["Machine high row", "upper_back", "lats biceps", "machine"],
+  ["Wide-grip pull-up", "lats", "upper_back biceps", "bar", "2"],
+  ["Scapular pull-up", "traps", "lats", "bar"],
+  ["L-sit pull-up", "lats", "abs biceps", "bar", "3"],
+  ["Wide-grip lat pulldown", "lats", "upper_back biceps", "cable"],
+  ["Neutral-grip lat pulldown", "lats", "biceps upper_back", "cable"],
+  ["Single-arm lat pulldown", "lats", "biceps", "cable"],
+  ["Machine lat pullover", "lats", "", "machine"],
+  // Core
+  ["Reverse crunch", "abs", "", "bodyweight"],
+  ["Decline sit-up", "abs", "", "bodyweight", "b"],
+  ["Machine crunch", "abs", "", "machine"],
+  ["Captain's chair knee raise", "abs", "", "machine", "w"],
+  ["Body saw", "abs", "front_delts", "bodyweight", "2"],
+  ["Dumbbell side bend", "obliques", "", "dumbbell"],
+  ["Torso rotation machine", "obliques", "abs", "machine"],
+  // Olympic lifts and jumps
+  ["Power clean", "hamstrings", "glutes traps quads", "barbell", "3"],
+  ["Hang clean", "hamstrings", "glutes traps quads", "barbell", "3"],
+  ["Clean and press", "front_delts", "glutes triceps traps", "barbell", "3"],
+  ["Clean and jerk", "quads", "glutes front_delts traps", "barbell", "3"],
+  ["Push jerk", "front_delts", "triceps quads", "barbell", "3"],
+  ["Split jerk", "front_delts", "triceps quads", "barbell", "3"],
+  ["Snatch", "hamstrings", "glutes front_delts traps", "barbell", "3"],
+  ["Power snatch", "hamstrings", "glutes front_delts traps", "barbell", "3"],
+  ["Hang snatch", "hamstrings", "glutes front_delts traps", "barbell", "3"],
+  ["Dumbbell snatch", "hamstrings", "glutes front_delts", "dumbbell", "2"],
+  ["Devil press", "front_delts", "chest glutes quads", "dumbbell", "2"],
+  ["Man maker", "front_delts", "chest upper_back quads", "dumbbell", "2"],
+  ["Broad jump", "quads", "glutes calves", "bodyweight"],
+  ["Tuck jump", "quads", "glutes calves", "bodyweight"],
+  ["Skater bound", "glutes", "quads calves", "bodyweight"],
+  ["Pogo hop", "calves", "", "bodyweight"],
 ];
 
 export const CATALOG: Exercise[] = ENTRIES.map(([name, muscle, also, equipment, flags = ""]) => ({
@@ -448,6 +550,195 @@ export function fromCustom(row: CustomExerciseRow): Exercise {
     level: 1,
     customId: row.id,
   };
+}
+
+/**
+ * How much of the lifter's own weight one rep moves, from 0 to 1. A pull-up lifts all of it,
+ * a push-up about two thirds, an incline push-up under half. These are round estimates, used
+ * only to count bodyweight work towards the weight lifted. Anything not named here counts
+ * as none, which is right for barbells, machines and bands.
+ */
+const BODY_SHARE: [share: number, names: string][] = [
+  [
+    1,
+    "Pull-up|Chin-up|Neutral-grip pull-up|Wide-grip pull-up|L-sit pull-up|Negative pull-up|Scapular pull-up|Muscle-up|Ring pull-up|Ring chin-up|Ring muscle-up|Chest dip|Triceps dip|Ring dip|Bodyweight calf raise|Single-leg calf raise|Box jump|Jump squat|Broad jump|Tuck jump|Skater bound|Pogo hop|Burpee",
+  ],
+  [0.95, "Pistol squat"],
+  [0.9, "Handstand push-up|Bodyweight step-up|Step-down"],
+  [
+    0.85,
+    "Bodyweight squat|Split squat|Bodyweight lunge|Bodyweight Bulgarian split squat|Cossack squat|Bodyweight lateral lunge|Sissy squat",
+  ],
+  [0.75, "Band-assisted pull-up"],
+  [0.7, "Decline push-up|Pike push-up|Archer push-up|Wall walk|Ring-assisted pistol squat"],
+  [0.65, "Push-up|Wide push-up|Diamond push-up|Ring push-up|Band push-up"],
+  [0.6, "Inverted row|Ring row|Nordic curl|Dragon flag|V-up"],
+  [
+    0.5,
+    "Knee push-up|Bench dip|Ring fly|Ab wheel rollout|Ring rollout|Body saw|Back extension|Sit-up|Decline sit-up|Single-leg glute bridge|Single-leg hip thrust",
+  ],
+  [0.45, "Incline push-up"],
+  [
+    0.4,
+    "Ring face pull|Ring reverse fly|Ring curl|Ring triceps extension|Glute bridge|Frog pump|Ring hamstring curl|Hamstring walkout|Toes-to-bar",
+  ],
+  [0.35, "Lying leg raise|Hanging leg raise|Ring knee tuck"],
+  [0.3, "Crunch|Bicycle crunch|Reverse crunch|Russian twist|Flutter kick|Superman|Mountain climber"],
+  [0.25, "Hanging knee raise|Captain's chair knee raise"],
+  [0.2, "Dead bug|Bird dog"],
+  [0.15, "Donkey kick|Fire hydrant"],
+];
+
+const SHARE_BY_NAME = new Map(
+  BODY_SHARE.flatMap(([share, names]) => names.split("|").map((n): [string, number] => [n.toLowerCase(), share])),
+);
+
+/** What the user's own bodyweight exercise is taken to move, when all that's known is its kit. */
+const OWN_SHARE: Partial<Record<Equipment, number>> = { bar: 1, rings: 0.6, bodyweight: 0.6 };
+
+export function bodyShare(e: Exercise | null): number {
+  if (!e || e.timed) return 0;
+  if (e.customId) return e.bodyweight ? (OWN_SHARE[e.equipment] ?? 0) : 0;
+  return SHARE_BY_NAME.get(e.name.toLowerCase()) ?? 0;
+}
+
+// ── search ──────────────────────────────────────────────────────────────
+
+/** Other things people call an exercise. Searched along with its name, muscle and kit. */
+const ALSO_CALLED: Record<string, string> = {
+  "Pec deck": "chest fly machine fly butterfly pec dec",
+  "Reverse pec deck": "rear delt machine reverse fly",
+  "Rear delt fly": "reverse fly bent over fly",
+  "Cable fly": "chest fly crossover",
+  "Dumbbell fly": "chest fly",
+  "Ring fly": "chest fly",
+  "Band fly": "chest fly",
+  "Bench press": "barbell bench flat bench",
+  "Incline dumbbell press": "incline bench",
+  "Chest dip": "dips",
+  "Triceps dip": "dips",
+  "Overhead press": "ohp military press shoulder press strict press",
+  "Dumbbell shoulder press": "overhead press ohp",
+  "Machine shoulder press": "overhead press",
+  "Lateral raise": "side raise lat raise",
+  "Back squat": "barbell squat",
+  "Biceps curl": "barbell curl",
+  "Skull crusher": "skullcrusher lying triceps extension",
+  "Triceps pushdown": "pressdown cable pushdown",
+  "Barbell row": "bent over row",
+  "Dumbbell row": "one arm row single arm row",
+  "Seated cable row": "low row",
+  "Machine row": "seated row",
+  "Straight-arm pulldown": "cable pullover",
+  "Deadlift": "conventional deadlift",
+  "Trap-bar deadlift": "hex bar",
+  "Hip thrust": "glute thrust",
+  "Glute bridge": "hip bridge",
+  "Leg curl": "hamstring curl lying leg curl",
+  "Seated leg curl": "hamstring curl",
+  "Nordic curl": "nordic hamstring curl",
+  "Calf raise": "standing calf raise",
+  "Hip abduction": "abductor outer thigh",
+  "Hip adduction": "adductor inner thigh",
+  "Back extension": "hyperextension",
+  "Reverse hyperextension": "reverse hyper",
+  "Bulgarian split squat": "rear foot elevated split squat",
+  "Lunge": "forward lunge",
+  "Farmer's carry": "farmers walk",
+  "Kettlebell farmer's carry": "farmers walk",
+  "Plank": "front plank",
+  "Woodchop": "wood chop chopper",
+  "Band woodchop": "wood chop chopper",
+  "Ab wheel rollout": "ab roller",
+  "Pallof press": "anti rotation",
+  "Copenhagen plank": "adductor plank",
+  "Dead hang": "bar hang",
+  "Crunch": "ab crunch",
+  "Face pull": "rope face pull",
+  "Pull-up": "overhand pull up",
+  "Chin-up": "underhand pull up",
+};
+
+/** Lower case, no punctuation, no plural s: "Pull-ups" and "pull up" come out the same. */
+const plain = (text: string) =>
+  text
+    .toLowerCase()
+    .replace(/['’]/g, "")
+    .replace(/[^a-z0-9]+/g, " ")
+    .trim()
+    .split(" ")
+    .filter(Boolean)
+    .map((word) => (word.length > 2 && word.endsWith("s") && !word.endsWith("ss") ? word.slice(0, -1) : word));
+
+/** One letter wrong, missing, extra or swapped with its neighbour. */
+function nearly(a: string, b: string) {
+  if (Math.abs(a.length - b.length) > 1) return false;
+  let i = 0;
+  while (i < a.length && i < b.length && a[i] === b[i]) i++;
+  let x = a.length - 1;
+  let y = b.length - 1;
+  while (x >= i && y >= i && a[x] === b[y]) {
+    x--;
+    y--;
+  }
+  if (x - i < 1 && y - i < 1) return true;
+  // Two neighbouring letters the wrong way round: "crul".
+  return x - i === 1 && y - i === 1 && a[i] === b[i + 1] && a[i + 1] === b[i];
+}
+
+type Searchable = { name: string[]; more: string[] };
+const SEARCHABLE = new Map<string, Searchable>();
+
+function searchable(e: Exercise): Searchable {
+  const key = `${e.customId ?? ""}:${e.name}:${e.muscle}:${e.equipment}`;
+  let kept = SEARCHABLE.get(key);
+  if (!kept) {
+    const name = plain(e.name);
+    const short = e.name.replace(/kettlebell/i, "kb").replace(/dumbbell/i, "db").replace(/Romanian deadlift/i, "rdl");
+    kept = {
+      name,
+      more: plain(
+        [
+          ALSO_CALLED[e.name] ?? "",
+          short,
+          e.name.replace(/push-up/i, "press up"),
+          MUSCLE_LABEL[e.muscle],
+          GROUP_LABEL[MUSCLE_GROUP[e.muscle]],
+          EQUIPMENT_LABEL[e.equipment],
+          e.equipment,
+        ].join(" "),
+      ),
+    };
+    SEARCHABLE.set(key, kept);
+  }
+  return kept;
+}
+
+/**
+ * How well an exercise answers a search, lower being better, or null when it doesn't.
+ * Every word typed has to be found, in any order: in the name (0), in its other names, muscle
+ * or kit (1), or as a near miss of one of those (2). Hyphens, spaces and plurals don't matter:
+ * "pullups" finds "Pull-up", "chest fly" finds "Pec deck", "bicep crul" finds "Biceps curl".
+ */
+export function searchRank(e: Exercise, query: string): number | null {
+  const words = plain(query);
+  if (words.length === 0) return 0;
+  const { name, more } = searchable(e);
+  const joined = name.join("");
+  // "pullup", "situp", "skullcrusher": typed as one word, written as two.
+  if (joined.includes(words.join(""))) return 0;
+  let worst = 0;
+  for (const word of words) {
+    let rank: number;
+    // A word of a letter or two has to start one: "ab" is abs, not every cable.
+    const holds = (w: string) => (word.length < 3 ? w.startsWith(word) : w.includes(word));
+    if (name.some(holds) || (word.length > 3 && joined.includes(word))) rank = 0;
+    else if (more.some(holds)) rank = 1;
+    else if (word.length > 3 && [...name, ...more].some((w) => nearly(w.slice(0, word.length + 1), word) || nearly(w, word))) rank = 2;
+    else return null;
+    worst = Math.max(worst, rank);
+  }
+  return worst;
 }
 
 export const inCatalog = (name: string) => BY_NAME.has(name.trim().toLowerCase());

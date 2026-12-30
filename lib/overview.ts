@@ -1,8 +1,8 @@
 import { addDays, fromISO, toISO, WEEKDAY_LETTER, WEEKDAY_LONG, weekStart, weekdayOf } from "./dates";
-import type { Exercise } from "./exercises";
 import type { Habit } from "./day";
 import { scheduledOn } from "./habits";
 import type { ProgressSession, RecordEvent } from "./progress";
+import type { VolumeOf } from "./session";
 import type { WeighIn } from "./weight";
 
 /**
@@ -126,17 +126,16 @@ export type TrainingOverview = TrainingTally & {
 export function trainingOverview(
   sessions: ProgressSession[],
   records: RecordEvent[],
-  info: (name: string) => Exercise | null,
+  volumeOf: VolumeOf,
   period: Period,
 ): TrainingOverview {
   const done = sessions.filter((s) => s.completed_at && s.date >= period.from && s.date <= period.to);
   const tally = (list: ProgressSession[]): TrainingTally => {
-    const logs = list.flatMap((s) => s.set_logs);
     return {
       workouts: list.length,
-      sets: logs.length,
-      // Holds are logged in seconds, so they have no weight × reps volume.
-      volumeKg: logs.reduce((sum, l) => sum + (info(l.exercise_name)?.timed ? 0 : l.reps * Number(l.weight_kg)), 0),
+      sets: list.reduce((n, s) => n + s.set_logs.length, 0),
+      // Each workout is counted at what the lifter weighed that day.
+      volumeKg: list.reduce((sum, s) => sum + volumeOf(s.set_logs, s.date), 0),
     };
   };
   return {

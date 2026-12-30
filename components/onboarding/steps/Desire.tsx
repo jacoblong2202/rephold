@@ -1,12 +1,13 @@
 "use client";
 
 import { motion } from "framer-motion";
-import { ArrowRight, Camera, Flame } from "lucide-react";
+import { ArrowRight, Camera, Flame, Percent, Snowflake, Timer, type LucideIcon } from "lucide-react";
 import type { ReactNode } from "react";
 import { Bar } from "@/components/diet/MacroGoals";
 import { cn } from "@/lib/cn";
 import { addDays } from "@/lib/dates";
-import { DESIRES, goalDateLabel, HORIZON_DAYS, STRUGGLES, type Struggle } from "@/lib/onboarding";
+import { DAY_COUNTS_AT, FREEZES_A_WEEK } from "@/lib/day";
+import { DESIRES, goalDateLabel, HORIZON_DAYS, LASTS, STRUGGLES, type Lasts, type Struggle } from "@/lib/onboarding";
 import { ChoiceTile, EASE, Heading, Rise, useBeats, WeekPills } from "../parts";
 import type { StepProps } from "./Intro";
 
@@ -14,7 +15,7 @@ import type { StepProps } from "./Intro";
 export function StruggleStep({ answers, set }: StepProps) {
   return (
     <>
-      <Heading title="So why does it fall apart?" />
+      <Heading title="Where does it break?" body="The exact point. You know it." />
       <div className="space-y-2.5" role="radiogroup" aria-label="Why it falls apart">
         {STRUGGLES.map((s, i) => (
           <ChoiceTile
@@ -30,45 +31,76 @@ export function StruggleStep({ answers, set }: StepProps) {
   );
 }
 
-/**
- * The answer to that, straight away: take the blame off it, then show the one part
- * of RepHold that deals with it. Every example is marked as one.
- */
-const TURNS: Record<Struggle, { title: string; body: string; demo: ReactNode }> = {
-  fade: {
-    title: "You're not lazy. Every plan you tried was built to be quit.",
-    body: "Three days you'll do beats five you won't.",
-    demo: <RepeatDemo />,
-  },
-  slip: {
-    title: "One bad day doesn't ruin anything.",
-    body: "Miss one here and your streak survives.",
-    demo: <FreezeDemo />,
-  },
-  progress: {
-    title: "You've been guessing. That stops now.",
-    body: "See what you lifted last time. Beat it.",
-    demo: <SetDemo />,
-  },
-  food: {
-    title: "You don't have to live on chicken and rice.",
-    body: "Take a photo. Get the numbers. Carry on.",
-    demo: <FoodDemo />,
-  },
-  busy: {
-    title: "Some days you've got nothing left. Fine.",
-    body: "Move the workout. Keep the streak.",
-    demo: <MoveDemo />,
-  },
+/** The part of RepHold that answers each struggle, shown as an example under the turn. */
+const DEMOS: Record<Struggle, { line: string; demo: ReactNode }> = {
+  fade: { line: "Three days you'll do beats five you won't.", demo: <RepeatDemo /> },
+  slip: { line: "Miss a day here and the run survives.", demo: <FreezeDemo /> },
+  progress: { line: "See what you lifted last time. Beat it.", demo: <SetDemo /> },
+  food: { line: "Take a photo. Get the numbers. Carry on.", demo: <FoodDemo /> },
+  busy: { line: "Move the workout. Keep the run.", demo: <MoveDemo /> },
 };
 
+/** Roughly when their usual attempt ends, in the words they would use. */
+const QUITS: Record<Lasts, string> = {
+  fortnight: "around week two",
+  month: "around week four",
+  months: "a couple of months in",
+  longer: "a few months in",
+};
+
+const words = ["No", "One", "Two", "Three", "Four", "Five"];
+
+/** Why this go is different: three rules of the app, each one a fact about how it counts a day. */
+const HOLDS: { solves: Struggle[]; icon: LucideIcon; title: string; body: string }[] = [
+  { solves: ["busy", "fade"], icon: Timer, title: "30 seconds a day", body: "One screen. Tick it and get on with your life." },
+  {
+    solves: ["food", "progress"],
+    icon: Percent,
+    title: `A day counts at ${Math.round(DAY_COUNTS_AT * 100)}%`,
+    body: "A day that isn't perfect still counts.",
+  },
+  {
+    solves: ["slip"],
+    icon: Snowflake,
+    title: `${words[FREEZES_A_WEEK] ?? FREEZES_A_WEEK} freezes a week`,
+    body: "Miss a day and the run survives.",
+  },
+];
+
+/**
+ * The turn: take the blame off them, name what was missing, then show what holds them here.
+ * The rule that answers their struggle goes first, with its example under it.
+ */
 export function TurnStep({ answers }: StepProps) {
-  const turn = TURNS[answers.struggle ?? "fade"];
+  const struggle = answers.struggle ?? "fade";
+  const lasts = LASTS.find((l) => l.value === answers.lasts);
+  const holds = [...HOLDS.filter((h) => h.solves.includes(struggle)), ...HOLDS.filter((h) => !h.solves.includes(struggle))];
+  const { line, demo } = DEMOS[struggle];
   return (
-    <>
-      <Heading title={turn.title} body={turn.body} />
-      <Rise index={3}>{turn.demo}</Rise>
-    </>
+    <div className="space-y-5 pt-[26dvh]">
+      <Heading
+        eyebrow="Here's the turn"
+        title={<span className="block text-[2.5rem] leading-[1.04]">It was never discipline.</span>}
+        body={`You ${lasts ? `quit ${QUITS[lasts.value]}` : "stop"} because nothing was holding you there. A plan on paper doesn't notice when you've gone. This one does.`}
+      />
+      <ul className="pane divide-y divide-line !py-1">
+        {holds.map(({ icon: Icon, title, body }, i) => (
+          <li key={title}>
+            <Rise index={i} className="flex items-center gap-3.5 py-3">
+              <Icon className="size-5 shrink-0 text-accent" aria-hidden="true" />
+              <span className="min-w-0">
+                <span className="block text-headline font-semibold">{title}</span>
+                <span className="block text-callout text-ink-2">{body}</span>
+              </span>
+            </Rise>
+          </li>
+        ))}
+      </ul>
+      <Rise index={3} className="space-y-2.5">
+        <p className="text-headline font-semibold">{line}</p>
+        {demo}
+      </Rise>
+    </div>
   );
 }
 
@@ -78,7 +110,11 @@ export function DesireStep({ answers, set, today }: StepProps & { today: string 
   const on = addDays(today, HORIZON_DAYS);
   return (
     <>
-      <Heading title={`Where do you want to be on ${goalDateLabel(on, on)}?`} body={`That's ${HORIZON_DAYS} days from today.`} />
+      <Heading
+        eyebrow={`${HORIZON_DAYS} days from today`}
+        title={`${goalDateLabel(on, on)}. What's different?`}
+        body="Pick the one you'd actually feel."
+      />
       <div className="space-y-2.5" role="radiogroup" aria-label={`Where you want to be in ${HORIZON_DAYS} days`}>
         {DESIRES.map((d, i) => (
           <ChoiceTile

@@ -5,7 +5,7 @@ import { Chip, Segmented } from "@/components/ui/controls";
 import { cn } from "@/lib/cn";
 import { WEEK_ORDER, WEEKDAY_LETTER, WEEKDAY_LONG } from "@/lib/dates";
 import { haptic } from "@/lib/haptics";
-import { planAnswersOf } from "@/lib/onboarding";
+import { goalDateLabel, HORIZON_DAYS, outlookAt, planAnswersOf } from "@/lib/onboarding";
 import {
   buildPlan,
   estimateMinutes,
@@ -26,12 +26,13 @@ const LENGTHS: { value: `${Minutes}`; label: string }[] = [
   { value: "75", label: "75 min" },
 ];
 
-export function DaysStep({ answers, set }: StepProps) {
+export function DaysStep({ answers, set, today }: StepProps & { today: string }) {
   const count = answers.days.length;
+  const end = outlookAt(answers, null, today, HORIZON_DAYS);
   const full = count >= MAX_DAYS;
   return (
     <>
-      <Heading title="Which days can you actually train?" />
+      <Heading title="Which days do you train?" body="Be realistic. Four you keep beats six you don't." />
       <div className="grid grid-cols-7 gap-1.5" role="group" aria-label="Training days">
         {WEEK_ORDER.map((d, i) => {
           const on = answers.days.includes(d);
@@ -64,14 +65,14 @@ export function DaysStep({ answers, set }: StepProps) {
       <Rise index={5}>
         <section className="material px-5 pb-5 pt-6 text-center" aria-live="polite">
           <CountUp
-            value={count * 52}
-            from={count * 52}
+            value={end.sessions}
+            from={end.sessions}
             className={cn("num block text-[7rem] font-bold leading-[0.85]", count > 0 ? "text-accent" : "text-ink-3")}
           />
-          <p className="pt-3 text-headline font-semibold">workouts this year</p>
+          <p className="pt-3 text-headline font-semibold">workouts by {goalDateLabel(end.date, end.date)}</p>
           <YearGrid days={answers.days} />
           <p className="pt-4 text-callout text-ink-2">
-            {count === 0 ? "Pick a day to start" : `${count} ${count === 1 ? "day" : "days"} a week · ${splitOf(count)}`}
+            {count === 0 ? "Pick a day to start" : `${count} ${count === 1 ? "day" : "days"} a week, starting today · ${splitOf(count)}`}
           </p>
         </section>
       </Rise>
@@ -81,17 +82,20 @@ export function DaysStep({ answers, set }: StepProps) {
 
 const splitOf = (days: number) => (days <= 3 ? "full body" : days === 4 ? "upper and lower" : "push, pull, legs");
 
+/** Weeks in the 90 days, to the nearest whole one. */
+const WEEKS = Math.round(HORIZON_DAYS / 7);
+
 const dots = (colour: string) => ({
-  backgroundImage: `radial-gradient(circle, ${colour} 0 1.9px, transparent 2.2px)`,
-  backgroundSize: `${100 / 52}% 100%`,
+  backgroundImage: `radial-gradient(circle, ${colour} 0 2.5px, transparent 2.9px)`,
+  backgroundSize: `${100 / WEEKS}% 100%`,
 });
 
-/** The year ahead as dots, a row for each weekday. Choosing a day runs a line of light through it. */
+/** The 90 days as dots, a column a week and a row for each weekday. Choosing a day runs a line of light through it. */
 function YearGrid({ days }: { days: number[] }) {
   return (
     <div className="space-y-[3px] pt-5" aria-hidden="true">
       {WEEK_ORDER.map((d) => (
-        <div key={d} className="relative h-[5px]" style={dots("rgb(255 255 255 / 0.16)")}>
+        <div key={d} className="relative h-[7px]" style={dots("rgb(255 255 255 / 0.16)")}>
           <motion.div
             className="absolute inset-0"
             style={dots("var(--color-accent)")}
@@ -158,7 +162,7 @@ export function WeekStep({ answers }: StepProps) {
   useBeats(training, "light", "success");
   return (
     <>
-      <Heading title={name ? `That's your week, ${name}.` : "That's your week."} />
+      <Heading eyebrow="Thirteen of these" title={name ? `That's your week, ${name}.` : "That's your week."} />
 
       <ul className="space-y-2">
         {WEEK_ORDER.map((d, i) => {

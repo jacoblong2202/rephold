@@ -126,6 +126,7 @@ export function SettingsScreen() {
         {[
           { href: "/privacy", label: "Privacy Policy" },
           { href: "/terms", label: "Terms" },
+          { href: "/credits", label: "Credits" },
         ].map((page) => (
           <Link key={page.href} href={page.href} className="pressable flex min-h-[56px] items-center gap-3 px-4">
             <span className="flex-1 text-body font-semibold">{page.label}</span>

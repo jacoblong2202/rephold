@@ -168,7 +168,7 @@ export function WeightStep({ answers, set }: StepProps) {
   const unit = answers.unit;
   return (
     <>
-      <Heading title="What do you weigh right now?" body="No judgement. It's just where you start." />
+      <Heading title="What do you weigh today?" body="Slide it. This is only where you start." />
       <UnitSwitch answers={answers} set={set} />
       <Rise index={1} className="py-2">
         <Ruler
@@ -272,10 +272,11 @@ export function NumbersStep({ answers, today }: StepProps & { today: string }) {
     <>
       {dated ? (
         <Heading
+          eyebrow="Your numbers for the 90"
           title={
             <>
               <span className="num block text-[5.5rem] font-bold leading-[0.9]">{weightLabel(goalKg, unit)}</span>
-              <span className="block pt-4 text-title2 font-semibold text-accent">
+              <span className="block pt-4 text-title2 font-semibold text-ink-2">
                 by {goalDateLabel(targets.goalDate!, today)}
               </span>
             </>
@@ -283,6 +284,7 @@ export function NumbersStep({ answers, today }: StepProps & { today: string }) {
         />
       ) : (
         <Heading
+          eyebrow="Your numbers for the 90"
           title={`Hold at ${weightLabel(body.weightKg, unit)}.`}
           body={
             young
@@ -299,7 +301,7 @@ export function NumbersStep({ answers, today }: StepProps & { today: string }) {
       ) : null}
 
       <section className="material p-4" aria-label="Your daily targets">
-        <h2 className="text-callout font-semibold text-ink-2">Eat this every day</h2>
+        <h2 className="eyebrow">Every day of the 90</h2>
         <div className="flex items-end justify-between gap-3 pt-2">
           <p>
             <CountUp value={targets.calories} className="num block text-display font-bold" />

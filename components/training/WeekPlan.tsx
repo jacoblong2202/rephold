@@ -21,7 +21,8 @@ import { nextWorkout, plannedDays, whenLabel } from "@/lib/plan";
 import { estimateMinutes } from "@/lib/planBuilder";
 import { tint } from "@/lib/habitLook";
 import { scheduledFor, type WorkoutMove } from "@/lib/schedule";
-import { totalVolumeKg } from "@/lib/session";
+import type { VolumeOf } from "@/lib/session";
+import { useStore } from "@/lib/store";
 import { formatWeight, fromKg, type Unit } from "@/lib/units";
 
 type Session = Row<"workout_sessions">;
@@ -36,8 +37,8 @@ const PREVIEW = 5;
 const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
 
 /** "25 sets · 6,405 kg". Volume is left off when nothing carried weight. */
-function setsLine(last: LastTime, unit: Unit, isTimed: (name: string) => boolean) {
-  const volume = totalVolumeKg(last.sets, isTimed);
+function setsLine(last: LastTime, unit: Unit, volumeOf: VolumeOf) {
+  const volume = volumeOf(last.sets, last.date);
   return `${plural(last.sets.length, "set")}${
     volume > 0 ? ` · ${Math.round(fromKg(volume, unit)).toLocaleString("en-GB")} ${unit}` : ""
   }`;
@@ -271,6 +272,7 @@ export function DayCard({
   /** Returns a moved or skipped workout to the day the plan has it on. */
   onPutBack: (workout: Workout, date: string) => void;
 }) {
+  const { volumeOf } = useStore();
   const dow = weekdayOf(date);
   const isToday = date === today;
   const dayName = WEEKDAY_LONG[dow];
@@ -329,7 +331,7 @@ export function DayCard({
                   <Check className="size-3.5" strokeWidth={3.5} aria-hidden="true" />
                 </span>
                 <span className="num font-medium">
-                  Done{last?.date === date ? ` · ${setsLine(last, unit, isTimed)}` : ""}
+                  Done{last?.date === date ? ` · ${setsLine(last, unit, volumeOf)}` : ""}
                 </span>
               </p>
               <Button className="mt-5 w-full" href={`/training/session?id=${session.id}`}>

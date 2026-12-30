@@ -97,7 +97,7 @@ export function TodayScreen() {
 /** Today's own margins: 16px at the sides and 12px between cards. */
 const PAGE = "today !px-4";
 
-/** A warm glow in the app's orange, behind the top of the page. It scrolls away with it. */
+/** A warm glow in the app's orange, behind the top of the page. It stays put; the cards scroll over it. */
 function Sky() {
   return <div aria-hidden="true" className="today-sky fade-in" />;
 }

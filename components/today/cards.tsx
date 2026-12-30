@@ -4,7 +4,7 @@ import { RollingNumber } from "@/components/ui/motion";
 import { Camera, Check, ChevronRight, Droplet, Drumstick, Flame, Minus, Play, Plus, Snowflake, Wheat } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Button, IconButton, Spinner } from "@/components/ui/Button";
 import { FlameMark } from "@/components/ui/FlameMark";
 import { ProgressRing } from "@/components/ui/ProgressRing";
@@ -125,6 +125,9 @@ export function SessionCard({ day, hasWorkouts }: { day: DayInfo; hasWorkouts: b
   const router = useRouter();
   const { startSession } = useStore();
   const [starting, setStarting] = useState(false);
+  // The screen is kept, hidden, while the session is open, and its state with it. Left set,
+  // this would still be spinning on the way back, and a discarded workout couldn't be restarted.
+  useEffect(() => () => setStarting(false), []);
 
   if (!hasWorkouts) {
     return (

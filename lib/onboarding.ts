@@ -12,10 +12,10 @@ import { bodyWeightIn, bodyWeightToKg, GOAL_STEP, WEIGHT_LIMITS } from "./weight
 export type MainGoal = "lose" | "muscle" | "strength" | "consistent";
 
 export const MAIN_GOALS: { value: MainGoal; label: string }[] = [
-  { value: "lose", label: "Lose fat" },
-  { value: "muscle", label: "Build muscle" },
-  { value: "strength", label: "Get stronger" },
-  { value: "consistent", label: "Finally stay consistent" },
+  { value: "lose", label: "Lose the weight for good" },
+  { value: "muscle", label: "Build muscle I can see" },
+  { value: "strength", label: "Get properly strong" },
+  { value: "consistent", label: "Just stop quitting" },
 ];
 
 /** How each reason for being here shapes the workouts. */
@@ -26,10 +26,10 @@ export type Struggle = "fade" | "slip" | "progress" | "food" | "busy";
 
 export const STRUGGLES: { value: Struggle; label: string }[] = [
   { value: "fade", label: "I always quit after a few weeks" },
-  { value: "slip", label: "One bad day and I give up" },
+  { value: "slip", label: "One bad day and I bin the lot" },
   { value: "progress", label: "I work hard and look the same" },
   { value: "food", label: "I train, then ruin it with food" },
-  { value: "busy", label: "I'm too knackered after work" },
+  { value: "busy", label: "I'm knackered after work" },
 ];
 
 /** Who they want to be in 90 days. `you` hands the answer back as
@@ -55,27 +55,27 @@ export const DESIRES: { value: Desire; label: string; you: string; done: string;
   },
   {
     value: "clothes",
-    label: "Back in my old clothes",
-    you: "Get back in your old clothes",
-    done: "You're back in your old clothes",
-    to: "getting back in your old clothes",
+    label: "Clothes that fit how I want",
+    you: "Wear clothes that fit how you want",
+    done: "Your clothes fit how you want",
+    to: "clothes that fit how you want",
     same: "Same clothes that don't fit",
   },
   {
     value: "energy",
-    label: "Waking up with energy for once",
-    you: "Wake up with energy for once",
-    done: "You wake up with energy",
-    to: "waking up with energy",
-    same: "Same tired mornings",
+    label: "Energy left at the end of the day",
+    you: "Have energy left at the end of the day",
+    done: "You've got energy left at the end of the day",
+    to: "energy left at the end of the day",
+    same: "Same flat evenings",
   },
   {
     value: "finish",
-    label: "Not being the one who quits",
-    you: "Stop being the one who quits",
-    done: "You're not the one who quits any more",
-    to: "not being the one who quits",
-    same: "Still the one who quits",
+    label: "Finishing something, for once",
+    you: "Finish something, for once",
+    done: "You finished something",
+    to: "finishing something, for once",
+    same: "Another thing left unfinished",
   },
 ];
 
@@ -84,17 +84,6 @@ export const desireOf = (a: Answers) => DESIRES.find((d) => d.value === a.desire
 // ── what it has cost so far ─────────────────────────────────────────────
 // Asked in ranges, so every sum below uses one number for each range and the screens say "about".
 // None of it is saved to the account.
-
-/** Other things they keep starting and dropping, with the habit each one suggests later. */
-export const ALSO: { label: string; habit: string | null }[] = [
-  { label: "Eating properly", habit: null },
-  { label: "Bed at a decent hour", habit: "In bed by 11" },
-  { label: "Getting my steps in", habit: "10,000 steps" },
-  { label: "Drinking enough water", habit: "2 litres of water" },
-  { label: "Taking my supplements", habit: "Creatine" },
-  { label: "Stretching", habit: "Stretch 10 min" },
-  { label: "Phone off at night", habit: "No phone in bed" },
-];
 
 export type Years = "under1" | "1to2" | "3to5" | "5to10" | "over10";
 export const YEARS: { value: Years; label: string; years: number; said: string }[] = [
@@ -140,15 +129,16 @@ export const SAYS: { value: Says; label: string; said: string; flip: string }[] 
   { value: "point", label: "“What's the point”", said: "What's the point.", flip: "You're looking at the point." },
 ];
 
-export type Cost = "trust" | "telling" | "photos" | "older" | "kids" | "tired";
+export type Cost = "trust" | "telling" | "photos" | "older" | "kids" | "tired" | "identity";
 export const MAX_COSTS = 3;
 export const COSTS: { value: Cost; label: string; flip: string }[] = [
-  { value: "trust", label: "I don't trust myself to finish things", flip: "You said 90 days. You did 90 days." },
-  { value: "telling", label: "I've stopped telling people I've started", flip: "You told people. Then you did it." },
-  { value: "photos", label: "I dodge photos", flip: "You're in the photo." },
+  { value: "trust", label: "My word means nothing to me any more", flip: "You said 90 days. You did 90 days." },
+  { value: "telling", label: "I've stopped telling people when I start", flip: "You told people. Then you did it." },
+  { value: "photos", label: "I avoid mirrors, photos and the beach", flip: "You're in the photo." },
   { value: "older", label: "I feel older than I am", flip: "You move like you used to." },
-  { value: "kids", label: "I'm not the example I want to be for my kids", flip: "Your kids watched you not quit." },
-  { value: "tired", label: "I'm tired all the time", flip: "You wake up with something left in the tank." },
+  { value: "kids", label: "My kids are learning this from me", flip: "Your kids watched you not quit." },
+  { value: "tired", label: "I'm tired before the day has started", flip: "You wake up with something left in the tank." },
+  { value: "identity", label: "I've started to think this is just who I am", flip: "It was never who you are. It was a pattern, and you broke it." },
 ];
 
 export type NextYear = "fine" | "annoyed" | "gutted" | "cant";
@@ -156,7 +146,7 @@ export const NEXT_YEAR: { value: NextYear; label: string }[] = [
   { value: "fine", label: "I'd be fine with it" },
   { value: "annoyed", label: "I'd be annoyed" },
   { value: "gutted", label: "I'd be gutted" },
-  { value: "cant", label: "I can't do another year of this" },
+  { value: "cant", label: "I can't do another year" },
 ];
 
 /** `line` goes under the headline on the plan and the paywall. */
@@ -189,7 +179,6 @@ export type Answers = {
   struggle: Struggle | null;
   desire: Desire | null;
   /** How it has gone so far. Like the two above, these shape the words and are never saved to the account. */
-  also: string[];
   years: Years | null;
   restarts: Restarts | null;
   lasts: Lasts | null;
@@ -227,7 +216,6 @@ export const DEFAULT_ANSWERS: Answers = {
   goal: "muscle",
   struggle: null,
   desire: null,
-  also: [],
   years: null,
   restarts: null,
   lasts: null,
@@ -277,7 +265,7 @@ export type StepId =
   | "name"
   | "goal"
   | "about"
-  | "also"
+  | "truth"
   | "years"
   | "restarts"
   | "lasts"
@@ -291,46 +279,61 @@ export type StepId =
   | "nextYear"
   | "struggle"
   | "turn"
+  | "stretches"
+  | "record"
   | "desire"
   | "notices"
+  | "day90"
   | "days"
   | "kit"
   | "week"
   | "height"
   | "weight"
   | "goalWeight"
-  | "numbers"
   | "habits"
+  | "building"
+  | "numbers"
   | "versions"
   | "commit"
   | "plan"
-  | "paywall";
+  | "paywall"
+  | "dayOne";
 
-/** The four parts the progress bar shows. Welcome and everything from the two versions on sit outside it. */
+/** What the programme is called, everywhere it is named. */
+export const PROGRAMME = "The 90-Day Rebuild";
+
+/** The five parts the progress bar shows. Welcome and everything from the two versions on sit outside it. */
 export const CHAPTERS: { label: string; steps: StepId[] }[] = [
-  { label: "You", steps: ["name", "goal", "about", "also"] },
+  { label: "You", steps: ["name", "goal", "about"] },
   {
     label: "So far",
-    steps: ["years", "restarts", "lasts", "cost", "gym", "gymPrice", "money", "says", "costs", "playback", "nextYear", "struggle", "turn"],
+    steps: ["truth", "years", "restarts", "lasts", "cost", "gym", "gymPrice", "money", "says", "costs", "playback", "nextYear"],
   },
-  { label: "Day 90", steps: ["desire", "notices"] },
-  { label: "Plan", steps: ["days", "kit", "week", "height", "weight", "goalWeight", "numbers", "habits"] },
+  { label: "The turn", steps: ["struggle", "turn", "stretches", "record"] },
+  { label: "Day 90", steps: ["desire", "notices", "day90"] },
+  { label: "Your plan", steps: ["days", "kit", "week", "height", "weight", "goalWeight", "habits", "building", "numbers"] },
 ];
 
-/** Screens that show the person their outcome rather than ask a question. */
-export const REVEALS: StepId[] = ["cost", "money", "playback", "turn", "week", "numbers", "versions", "commit", "plan", "paywall"];
-
-const ORDER: StepId[] = [
-  "welcome",
-  ...CHAPTERS[0].steps,
-  ...CHAPTERS[1].steps,
-  ...CHAPTERS[2].steps,
-  ...CHAPTERS[3].steps,
+/** Screens that show the person something rather than ask a question. */
+export const REVEALS: StepId[] = [
+  "cost",
+  "money",
+  "playback",
+  "turn",
+  "stretches",
+  "record",
+  "day90",
+  "week",
+  "building",
+  "numbers",
   "versions",
   "commit",
   "plan",
   "paywall",
+  "dayOne",
 ];
+
+const ORDER: StepId[] = ["welcome", ...CHAPTERS.flatMap((c) => c.steps), "versions", "commit", "plan", "paywall", "dayOne"];
 
 /** The screens this person sees, in order. */
 export function stepsFor(a: Answers): StepId[] {
@@ -339,6 +342,8 @@ export function stepsFor(a: Answers): StepId[] {
   // The gym questions are for adults with a cost to add up, and the sum for those who kept paying.
   if (historyOf(a) === null || !isAdult(a)) for (const s of ["gym", "gymPrice", "money"] as const) skip.add(s);
   else if (!paidForGym(a)) for (const s of ["gymPrice", "money"] as const) skip.add(s);
+  // The record chart needs a record, and one short enough to sit inside the 90 days.
+  if (recordDayOf(a) === null) skip.add("record");
   return ORDER.filter((s) => !skip.has(s));
 }
 
@@ -591,6 +596,21 @@ export function historyOf(a: Answers): History | null {
   return { weeks, trained, lost: weeks - trained, restarts: times.times, recordDays: Math.round(lasts.weeks * 7), years, times, lasts, ahead };
 }
 
+/** The first day past their usual attempt, when that falls inside the 90. Null when there is no record to beat. */
+export function recordDayOf(a: Answers): number | null {
+  const history = historyOf(a);
+  return history && history.recordDays < HORIZON_DAYS - 10 ? history.recordDays + 1 : null;
+}
+
+/** What the same pattern does to the next twelve months: restarts, and pounds to a gym they are not in. */
+export function yearAheadOf(a: Answers): { restarts: number; pounds: number | null } | null {
+  const history = historyOf(a);
+  if (!history) return null;
+  const share = GYMS.find((g) => g.value === a.gym)?.share ?? 0;
+  const pounds = isAdult(a) && share > 0 ? Math.round((a.gymPrice * 12 * share * (history.lost / history.weeks)) / 10) * 10 : 0;
+  return { restarts: Math.max(1, Math.round(history.times.times / history.years.years)), pounds: pounds > 0 ? pounds : null };
+}
+
 const paidForGym = (a: Answers) => (GYMS.find((g) => g.value === a.gym)?.share ?? 0) > 0;
 
 /** Pounds spent on a gym while not going, to the nearest 50. Null when there is nothing to add up. */
@@ -614,12 +634,6 @@ export function outlookAt(a: Answers, targets: Targets | null, today: string, da
   }
   return { day, date: addDays(today, day), sessions: sessionsBy(a.days, today, day), weightKg };
 }
-
-/** The habits their "what else do you drop" answers suggest, for someone who has picked none yet. */
-export const suggestedHabits = (a: Answers) =>
-  ALSO.filter((x) => x.habit !== null && a.also.includes(x.label))
-    .map((x) => x.habit as string)
-    .slice(0, MAX_HABITS);
 
 // ── keeping answers through a reload ────────────────────────────────────
 

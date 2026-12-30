@@ -1,9 +1,14 @@
 // Service worker: lets the app open with no signal. It keeps the app's own pages and
 // files, never anyone's data. The pages are the same for everyone; what someone has
 // logged is kept separately by the app itself and removed when they sign out.
-const VERSION = "v3";
+const VERSION = "v4";
 const PAGES = `rephold-pages-${VERSION}`;
 const FILES = `rephold-files-${VERSION}`;
+// The 3D exercise demos someone has opened, and the player that draws them. Neither is named
+// in a page, so they are kept as they are used. Not tied to VERSION: the demo files never change.
+const DEMOS = "rephold-demos-v1";
+const LAZY = "rephold-lazy";
+const LAZY_LIMIT = 24;
 const OFFLINE_URL = "/offline.html";
 /** The screens worth having in a gym with no signal. */
 const ROUTES = ["/", "/training", "/training/session", "/diet", "/habits", "/weight", "/progress", "/settings"];
@@ -17,7 +22,7 @@ self.addEventListener("activate", (event) => {
   event.waitUntil(
     caches
       .keys()
-      .then((keys) => Promise.all(keys.filter((k) => k !== PAGES && k !== FILES).map((k) => caches.delete(k))))
+      .then((keys) => Promise.all(keys.filter((k) => k !== PAGES && k !== FILES && k !== DEMOS && k !== LAZY).map((k) => caches.delete(k))))
       .then(() => self.clients.claim()),
   );
 });
@@ -68,6 +73,27 @@ async function keepApp() {
   }
 }
 
+/** The kept copy, else the network, keeping what comes back. */
+async function keptOrFetched(request, cacheName, limit) {
+  const kept = await caches.match(request, { ignoreVary: true });
+  if (kept) return kept;
+  const response = await fetch(request);
+  if (response.ok && response.status === 200) {
+    const copy = response.clone();
+    caches
+      .open(cacheName)
+      .then(async (cache) => {
+        await cache.put(request, copy);
+        if (!limit) return;
+        // Code from older builds is dropped, oldest first.
+        const keys = await cache.keys();
+        await Promise.all(keys.slice(0, Math.max(0, keys.length - limit)).map((k) => cache.delete(k)));
+      })
+      .catch(() => {});
+  }
+  return response;
+}
+
 self.addEventListener("message", (event) => {
   if (event.data === "keep-app") event.waitUntil(keepApp());
 });
@@ -78,7 +104,13 @@ self.addEventListener("fetch", (event) => {
   const url = new URL(request.url);
 
   if (isBuiltFile(url)) {
-    event.respondWith(caches.match(request, { ignoreVary: true }).then((kept) => kept || fetch(request)));
+    // Code that loads later, such as the demo player, is kept the first time it is used.
+    event.respondWith(keptOrFetched(request, LAZY, LAZY_LIMIT));
+    return;
+  }
+
+  if (url.origin === self.location.origin && url.pathname.startsWith("/demos/v1/")) {
+    event.respondWith(keptOrFetched(request, DEMOS));
     return;
   }
 

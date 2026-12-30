@@ -45,6 +45,13 @@ export function Sheet({
   const panelRef = useRef<HTMLDivElement>(null);
   const drag = useDragControls();
   const keyboard = useKeyboardInset(open);
+  // The latest onClose, without making the effect below depend on it. Most callers pass a new
+  // function on every render, and a screen that redraws each second (a running workout's clock)
+  // would otherwise re-run that effect each second and pull focus out of the field being typed in.
+  const close = useRef(onClose);
+  useEffect(() => {
+    close.current = onClose;
+  });
 
   // The field being typed in is brought to the middle of what is left of the sheet, once the
   // keyboard has finished coming up.
@@ -67,7 +74,7 @@ export function Sheet({
     if (!open) return;
     const previous = document.activeElement as HTMLElement | null;
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose();
+      if (e.key === "Escape") close.current();
     };
     document.addEventListener("keydown", onKey);
     const letGo = holdPage();
@@ -77,7 +84,7 @@ export function Sheet({
       letGo();
       if (previous?.isConnected) previous.focus?.();
     };
-  }, [open, onClose]);
+  }, [open]);
 
   return (
     <AnimatePresence>

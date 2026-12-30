@@ -207,15 +207,12 @@ const compact = (n: number) => (n < 10_000 ? whole(n) : `${(n / 1000).toFixed(n 
 
 /** One workout, set by set. */
 export function WorkoutSets({ session, onLift }: { session: ProgressSession; onLift: (name: string) => void }) {
-  const { unit, exerciseInfo } = useStore();
+  const { unit, exerciseInfo, volumeOf } = useStore();
   const timed = (name: string) => exerciseInfo(name)?.timed ?? false;
   const byExercise = new Map<string, ProgressSession["set_logs"]>();
   for (const log of session.set_logs)
     byExercise.set(log.exercise_name, [...(byExercise.get(log.exercise_name) ?? []), log]);
-  const volume = session.set_logs.reduce(
-    (sum, l) => sum + (timed(l.exercise_name) ? 0 : l.reps * Number(l.weight_kg)),
-    0,
-  );
+  const volume = volumeOf(session.set_logs, session.date);
   return (
     <div className="space-y-3">
       <p className="-mt-1 text-callout text-ink-2">{formatShort(session.date)}</p>

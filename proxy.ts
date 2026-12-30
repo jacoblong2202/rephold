@@ -9,9 +9,9 @@ export async function proxy(request: NextRequest) {
 export const config = {
   matcher: [
     {
-      // Everything except Next internals, the PWA files and static images.
+      // Everything except Next internals, the PWA files static images, the onboarding clips and the 3D demos.
       source:
-        "/((?!_next/static|_next/image|favicon.ico|manifest.webmanifest|sw.js|offline.html|icons/|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico)$).*)",
+        "/((?!_next/static|_next/image|favicon.ico|manifest.webmanifest|sw.js|offline.html|icons/|demos/|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico|mp4)$).*)",
       // Background prefetches of the static page shells skip the session check.
       // The shells hold no user data; every row is fetched client-side under RLS.
       missing: [

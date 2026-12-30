@@ -2,7 +2,7 @@ import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 
 /** Routes a signed-out visitor may see. Everything else redirects to /login. */
-const PUBLIC_PATHS = ["/login", "/signup", "/forgot", "/auth", "/privacy", "/terms"];
+const PUBLIC_PATHS = ["/login", "/signup", "/forgot", "/auth", "/privacy", "/terms", "/credits"];
 
 export async function updateSession(request: NextRequest) {
   let response = NextResponse.next({ request });

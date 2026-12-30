@@ -1,18 +1,11 @@
 "use client";
 
 import { Reorder, useDragControls } from "framer-motion";
-import {
-  ArrowDown,
-  ArrowLeftRight,
-  ArrowUp,
-  ArrowUpDown,
-  ChevronRight,
-  GripVertical,
-  Trash2,
-} from "lucide-react";
+import { ArrowLeftRight, ArrowUpDown, ChevronRight, GripVertical, Trash2 } from "lucide-react";
 import { useRef, useState } from "react";
 import { Button } from "@/components/ui/Button";
 import { Chip, ToggleRow } from "@/components/ui/controls";
+import { cn } from "@/lib/cn";
 import { haptic } from "@/lib/haptics";
 import { formatRest, REST_OPTIONS, type PlanItem } from "@/lib/plan";
 
@@ -76,7 +69,7 @@ export function ExerciseOptions({
             className="pressable flex min-h-[56px] w-full items-center gap-3 border-t border-line px-4 text-left active:bg-fill-strong"
           >
             <ArrowUpDown className="size-5 text-ink-2" aria-hidden="true" />
-            <span className="flex-1 text-body font-semibold">Move up or down</span>
+            <span className="flex-1 text-body font-semibold">Change the order</span>
             <ChevronRight className="size-5 text-ink-3" aria-hidden="true" />
           </button>
         ) : null}
@@ -108,9 +101,13 @@ export function ExerciseOptions({
   );
 }
 
+/** Up to this many rows fit a phone's sheet without scrolling, so the whole row can be the handle. */
+const DRAG_ANYWHERE_UP_TO = 8;
+
 /**
- * The order of a live session's exercises. Drag a row by its handle, or step it with the
- * arrows. Each change is saved as it is made, so closing the sheet is all there is to do.
+ * The order of a live session's exercises. Press a row and slide it to where it belongs; the
+ * others step out of the way. A longer list drags by the handle only, so the sheet can still
+ * scroll. Each drop is saved as it lands, so closing the sheet is all there is to do.
  */
 export function ReorderExercises({
   items,
@@ -122,7 +119,10 @@ export function ReorderExercises({
   const [order, setOrder] = useState(() => items.map((i) => i.name));
   // A drag ends after its last reorder, so the drop reads the order from here.
   const latest = useRef(order);
+  const anywhere = items.length <= DRAG_ANYWHERE_UP_TO;
   const place = (next: string[]) => {
+    // A tick in the hand each time a row changes places.
+    if (next.some((name, i) => name !== latest.current[i])) haptic("selection");
     latest.current = next;
     setOrder(next);
   };
@@ -131,20 +131,23 @@ export function ReorderExercises({
     if (to < 0 || to >= order.length) return;
     const next = [...order];
     [next[index], next[to]] = [next[to], next[index]];
-    haptic("selection");
     place(next);
     onChange(next);
   };
   return (
     <div className="space-y-3">
-      <Reorder.Group axis="y" values={order} onReorder={place} className="space-y-2">
+      <p className="px-1 text-callout text-ink-2">
+        {anywhere ? "Press a row and slide it up or down." : "Slide a row up or down by its handle."}
+      </p>
+      <Reorder.Group axis="y" values={order} onReorder={place} className="space-y-1.5">
         {order.map((name, index) => (
           <ReorderItem
             key={name}
             name={name}
             detail={items.find((i) => i.name === name)?.detail ?? ""}
-            first={index === 0}
-            last={index === order.length - 1}
+            position={index + 1}
+            count={order.length}
+            anywhere={anywhere}
             onUp={() => step(index, -1)}
             onDown={() => step(index, 1)}
             onDrop={() => onChange(latest.current)}
@@ -159,53 +162,73 @@ export function ReorderExercises({
 function ReorderItem({
   name,
   detail,
-  first,
-  last,
+  position,
+  count,
+  anywhere,
   onUp,
   onDown,
   onDrop,
 }: {
   name: string;
   detail: string;
-  first: boolean;
-  last: boolean;
+  position: number;
+  count: number;
+  /** The whole row drags, not only its handle. */
+  anywhere: boolean;
   onUp: () => void;
   onDown: () => void;
   onDrop: () => void;
 }) {
   const controls = useDragControls();
-  const arrow =
-    "pressable grid size-11 shrink-0 place-items-center rounded-full bg-fill-strong text-ink disabled:opacity-30";
   return (
     <Reorder.Item
       value={name}
-      dragListener={false}
+      dragListener={anywhere}
       dragControls={controls}
-      onDragEnd={onDrop}
-      className="flex min-h-[60px] items-center gap-1.5 rounded-tile border border-line bg-fill py-1.5 pl-1 pr-2"
-      whileDrag={{ scale: 1.02, backgroundColor: "rgb(52 52 56)", boxShadow: "0 12px 28px rgb(0 0 0 / 0.5)" }}
+      onDragStart={() => haptic("light")}
+      onDragEnd={() => {
+        haptic("medium");
+        onDrop();
+      }}
+      // With a keyboard, the arrow keys move the row.
+      tabIndex={0}
+      onKeyDown={(e) => {
+        if (e.key !== "ArrowUp" && e.key !== "ArrowDown") return;
+        e.preventDefault();
+        if (e.key === "ArrowUp") onUp();
+        else onDown();
+      }}
+      aria-label={`${name}, ${position} of ${count}`}
+      className={cn(
+        "relative flex min-h-[58px] select-none items-center gap-3 rounded-tile border border-line bg-fill pl-4",
+        anywhere && "cursor-grab touch-none active:cursor-grabbing",
+      )}
+      whileDrag={{ scale: 1.03, backgroundColor: "rgb(56 56 60)", boxShadow: "0 14px 32px rgb(0 0 0 / 0.55)", zIndex: 1 }}
+      transition={{ type: "spring", stiffness: 520, damping: 42 }}
     >
-      <span
-        role="img"
-        aria-label={`Drag to reorder ${name}`}
-        onPointerDown={(e) => {
-          haptic("selection");
-          controls.start(e);
-        }}
-        className="grid h-12 w-9 shrink-0 cursor-grab touch-none place-items-center text-ink-3 active:cursor-grabbing"
-      >
-        <GripVertical className="size-5" aria-hidden="true" />
+      <span className="num w-4 shrink-0 text-center text-callout font-semibold text-ink-3" aria-hidden="true">
+        {position}
       </span>
-      <span className="min-w-0 flex-1">
+      <span className="min-w-0 flex-1 py-2">
         <span className="block truncate text-body font-semibold">{name}</span>
         <span className="block truncate text-caption text-ink-3">{detail}</span>
       </span>
-      <button type="button" className={arrow} onClick={onUp} disabled={first} aria-label={`Move ${name} up`}>
-        <ArrowUp className="size-[18px]" aria-hidden="true" />
-      </button>
-      <button type="button" className={arrow} onClick={onDown} disabled={last} aria-label={`Move ${name} down`}>
-        <ArrowDown className="size-[18px]" aria-hidden="true" />
-      </button>
+      {/* For a screen reader, which can't drag: the same moves as buttons. */}
+      <span className="sr-only">
+        <button type="button" onClick={onUp} disabled={position === 1}>
+          Move {name} up
+        </button>
+        <button type="button" onClick={onDown} disabled={position === count}>
+          Move {name} down
+        </button>
+      </span>
+      <span
+        aria-hidden="true"
+        onPointerDown={anywhere ? undefined : (e) => controls.start(e)}
+        className="grid w-14 shrink-0 cursor-grab touch-none place-items-center self-stretch text-ink-3 active:cursor-grabbing"
+      >
+        <GripVertical className="size-6" />
+      </span>
     </Reorder.Item>
   );
 }

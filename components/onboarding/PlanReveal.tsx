@@ -122,7 +122,7 @@ function planOf(a: Answers, today: string) {
   const stages: Stage[] = [
     {
       days: "Days 1 to 7",
-      title: "Start small",
+      title: "Show up",
       body: `${plural(at(7).sessions, "workout")}. On day one, a single tick is enough.`,
       chips: [workoutsAt(7), ...(habits > 0 ? [{ hue: HABIT, text: `${habits * 7} habits` }] : [])],
     },
@@ -141,13 +141,13 @@ function planOf(a: Answers, today: string) {
         },
     {
       days: `Days ${turn + 1} to 60`,
-      title: "Watch it work",
+      title: "Build",
       body: "Last time's numbers sit beside every set, so you can see yourself getting stronger.",
       chips: [workoutsAt(60), ...weightAt(60)],
     },
     {
       days: `Days 61 to ${HORIZON_DAYS}`,
-      title: "Become it",
+      title: "Hold",
       body: `${formatLong(end.date)}. ${desire ? desire.done : "You didn't quit this time"}.${notices ? ` ${notices.line}` : ""}`,
       chips: [
         workoutsAt(HORIZON_DAYS),
@@ -393,7 +393,7 @@ export function PlanRevealStep({ answers, today, onReady }: { answers: Answers; 
     <>
       <Show on={shown}>
         <div className="space-y-2">
-          <p className="text-callout font-semibold text-ink-2">{plan.name ? `${plan.name}, this is your plan` : "This is your plan"}</p>
+          <p className="eyebrow !text-accent">{plan.name ? `${plan.name}, this is your Rebuild` : "This is your Rebuild"}</p>
           <h1 data-step-heading tabIndex={-1} className="text-balance text-title1 font-bold tracking-tight !outline-none">
             {plan.title}
           </h1>
@@ -526,7 +526,7 @@ export function PlanRevealStep({ answers, today, onReady }: { answers: Answers; 
                   style={{ top: phase === "stats" ? "23%" : "44%" }}
                 >
                   <p ref={hello} className="text-body font-semibold text-ink-2 opacity-0">
-                    {plan.name ? `${plan.name}, this is your plan` : "This is your plan"}
+                    {plan.name ? `${plan.name}, this is your Rebuild` : "This is your Rebuild"}
                   </p>
                   <div ref={big} className="num text-[9.25rem] font-bold leading-[0.9] opacity-0 will-change-transform">
                     <span ref={bigN} />

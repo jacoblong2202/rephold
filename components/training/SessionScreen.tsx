@@ -39,12 +39,12 @@ import {
 import { holdDayMoment } from "@/lib/moments";
 import {
   findRecord,
+  findRecords,
   formatClock,
   keyOf,
   lastTimeSets,
   recordLabel,
   sessionSeconds,
-  totalVolumeKg,
   type Bests,
 } from "@/lib/session";
 import { useStore } from "@/lib/store";
@@ -105,6 +105,7 @@ export function SessionScreen() {
     toast,
     unit,
     exerciseInfo,
+    volumeOf,
     completeSession,
     discardSession,
     updateExerciseDefaults,
@@ -133,6 +134,8 @@ export function SessionScreen() {
   const [openRow, setOpenRow] = useState<string | null>(null);
   const [editing, setEditing] = useState(false);
   const [confirmDiscard, setConfirmDiscard] = useState(false);
+  // This screen is kept, hidden, after it is left. The next session shouldn't open already asking.
+  useEffect(() => () => setConfirmDiscard(false), []);
   const [sheet, setSheet] = useState<SheetState>(null);
   const timer = useRestTimer(id);
   const hold = useHoldTimer();
@@ -360,8 +363,8 @@ export function SessionScreen() {
     // Ticking a row by hand while its stopwatch runs keeps the typed number.
     if (hold.active === key) hold.cancel();
     const next = new Map(current).set(key, row);
-    const before = findRecord(setsOf(p.name, current), bests.get(p.name), timed);
-    const after = findRecord(setsOf(p.name, next), bests.get(p.name), timed);
+    const before = findRecords(setsOf(p.name, current), bests.get(p.name), timed).get(set);
+    const after = findRecords(setsOf(p.name, next), bests.get(p.name), timed).get(set);
     commitLogs(next);
     setDrafts((m) => {
       const copy = new Map(m);
@@ -369,14 +372,15 @@ export function SessionScreen() {
       return copy;
     });
 
-    const newRecord = after && after.set === set && (!before || before.set !== set || before.kind !== after.kind);
+    // Each set that beats everything before it gets its moment, not only the first.
+    const newRecord = after && before !== after;
     if (newRecord) {
       haptic("success");
       toast({
         title:
-          after.kind === "reps"
+          after === "reps"
             ? `New record: ${p.name}, ${reps} ${timed ? "s" : "reps"}`
-            : `New record: ${p.name}, ${after.kind === "weight" ? formatWeight(row.weight_kg, unit) : formatSet(row.weight_kg, reps, unit)}`,
+            : `New record: ${p.name}, ${after === "weight" ? formatWeight(row.weight_kg, unit) : formatSet(row.weight_kg, reps, unit)}`,
       });
     } else if (!existing) {
       haptic("medium");
@@ -642,7 +646,7 @@ export function SessionScreen() {
   const totalRows = plan.reduce((n, p) => n + rowsFor(p), 0);
   const loggedCount = logs.size;
 
-  const lifted = Math.round(fromKg(totalVolumeKg([...logs.values()], isTimed), unit));
+  const lifted = Math.round(fromKg(volumeOf([...logs.values()], session.date), unit));
   const elapsed = sessionSeconds(session.started_at, done ? session.completed_at : now);
 
   async function finish() {
@@ -666,7 +670,7 @@ export function SessionScreen() {
 
   // ── finished: a read-only summary until the user asks to edit ────────
   if (done && !editing) {
-    const stats = sessionStats({ session, plan, logs: [...logs.values()], bests, previous, unit, exerciseInfo });
+    const stats = sessionStats({ session, plan, logs: [...logs.values()], bests, previous, unit, exerciseInfo, volumeOf });
     return (
       <>
         <Screen tabbed={false} className="!pb-[calc(var(--float-bottom)+110px)]">
@@ -799,6 +803,21 @@ export function SessionScreen() {
         </p>
       ) : null}
 
+      {plan.length > 1 ? (
+        // The order is changed from here, before the first exercise, where it can be seen.
+        <div className="flex items-center justify-between pl-2">
+          <p className="text-callout font-semibold text-ink-2">{plan.length} exercises</p>
+          <button
+            type="button"
+            onClick={() => setSheet({ kind: "reorder" })}
+            className="pressable inline-flex min-h-11 items-center gap-1.5 rounded-full px-3 text-callout font-semibold text-ink"
+          >
+            <ArrowUpDown className="size-[18px]" aria-hidden="true" />
+            Reorder
+          </button>
+        </div>
+      ) : null}
+
       {plan.map((p) => {
         const rows = rowsFor(p);
         const timed = isTimed(p.name);
@@ -806,6 +825,7 @@ export function SessionScreen() {
         const last = lastTimeSets(previous.get(p.name), unit, timed);
         const sameLast = last.length > 1 && last.every((text) => text === last[0]);
         const record = findRecord(setsOf(p.name), bests.get(p.name), timed);
+        const recordSets = findRecords(setsOf(p.name), bests.get(p.name), timed);
         return (
           <section key={p.name} className="material px-3 pb-3 pt-3" aria-label={p.name}>
             <div className="flex items-start justify-between gap-2 pb-3 pl-1">
@@ -890,7 +910,7 @@ export function SessionScreen() {
                       />
                     ) : null;
                   const holdInCell = p.bodyweight && !band;
-                  const isRecord = logged && record?.set === set;
+                  const isRecord = logged && recordSets.has(set);
                   return (
                     <SetRow
                       key={set}
@@ -1040,12 +1060,6 @@ export function SessionScreen() {
           <Plus className="size-[18px]" aria-hidden="true" />
           Add exercise
         </Button>
-        {plan.length > 1 ? (
-          <Button className="min-w-0 flex-1" onClick={() => setSheet({ kind: "reorder" })}>
-            <ArrowUpDown className="size-[18px]" aria-hidden="true" />
-            Reorder
-          </Button>
-        ) : null}
       </div>
 
       {!done ? (

@@ -71,7 +71,7 @@ const BACK: Record<string, string> = { training: "/training", diet: "/diet", hab
  */
 export function ProgressScreen() {
   const params = useSearchParams();
-  const { status, data, example, today, unit, streak, supabase, exerciseInfo, reload } = useStore();
+  const { status, data, example, today, unit, streak, supabase, exerciseInfo, volumeOf, reload } = useStore();
   const [loaded, setSessions] = useState<ProgressSession[] | null>(null);
   // The tutorial's example history never reaches the database, so it is read from the store.
   const sessions: ProgressSession[] | null = example ? example.sessions : loaded;
@@ -146,8 +146,8 @@ export function ProgressScreen() {
 
   const records = useMemo(() => (sessions ? recordEvents(sessions, exerciseInfo) : []), [sessions, exerciseInfo]);
   const training = useMemo(
-    () => (sessions && period ? trainingOverview(sessions, records, exerciseInfo, period) : null),
-    [sessions, records, exerciseInfo, period],
+    () => (sessions && period ? trainingOverview(sessions, records, volumeOf, period) : null),
+    [sessions, records, volumeOf, period],
   );
 
   const habits = data?.habits;

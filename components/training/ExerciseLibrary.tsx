@@ -1,10 +1,11 @@
 "use client";
 
-import { Check, ChevronLeft, Pencil, Plus, Search } from "lucide-react";
-import { useMemo, useState } from "react";
+import { Check, ChevronLeft, Pencil, Play, Plus, Search } from "lucide-react";
+import { useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
 import { Button, IconButton } from "@/components/ui/Button";
 import { Chip, FieldLabel, ToggleRow } from "@/components/ui/controls";
 import { cn } from "@/lib/cn";
+import { demoFor } from "@/lib/demos";
 import {
   CATALOG,
   describeExercise,
@@ -15,6 +16,7 @@ import {
   MUSCLE_GROUP,
   MUSCLE_LABEL,
   musclesIn,
+  searchRank,
   type Equipment,
   type Exercise,
   type Group,
@@ -22,21 +24,12 @@ import {
 } from "@/lib/exercises";
 import { haptic } from "@/lib/haptics";
 import { useStore, type CustomExerciseDraft } from "@/lib/store";
+import { ExerciseDemo } from "./ExerciseDemo";
 
 /** Filter order: the way people think about a session, not the chart's order. */
 const FILTER_GROUPS: Group[] = ["chest", "back", "shoulders", "arms", "legs", "core"];
 
 type Editing = { id?: string; name: string } | null;
-
-/** Every word typed has to appear in the name, in any order: "press leg" finds "Leg press". */
-const matches = (name: string, query: string) => {
-  const hay = name.toLowerCase().replace(/[^a-z0-9]+/g, " ");
-  return query
-    .replace(/[^a-z0-9]+/g, " ")
-    .split(" ")
-    .filter(Boolean)
-    .every((word) => hay.includes(word));
-};
 
 /**
  * The exercise list: search, filter by muscle and kit, tick one or several.
@@ -65,6 +58,17 @@ export function ExerciseLibrary({
   const [equipment, setEquipment] = useState<Equipment | null>(null);
   const [picked, setPicked] = useState<string[]>([]);
   const [editing, setEditing] = useState<Editing>(null);
+  /** The exercise whose demo is open. The list stays as it was underneath. */
+  const [preview, setPreview] = useState<Exercise | null>(null);
+  const listRef = useRef<HTMLDivElement>(null);
+  const scrolled = useRef(0);
+  const scroller = () => listRef.current?.closest<HTMLElement>('[role="dialog"]') ?? null;
+
+  // Back from a demo: the list is where it was left.
+  useEffect(() => {
+    const el = listRef.current?.closest<HTMLElement>('[role="dialog"]');
+    if (el) el.scrollTop = preview ? 0 : scrolled.current;
+  }, [preview]);
 
   const custom = data?.customExercises;
   const all = useMemo(
@@ -74,13 +78,21 @@ export function ExerciseLibrary({
   const takenSet = useMemo(() => new Set(taken.map((t) => t.toLowerCase())), [taken]);
 
   const q = query.trim().toLowerCase();
+  // The list follows the typing a beat behind, so a letter never waits for 300 rows to redraw.
+  const sought = useDeferredValue(q);
   const filtering = Boolean(q || group || equipment);
-  const results = all.filter(
-    (e) =>
-      (!group || MUSCLE_GROUP[e.muscle] === group) &&
-      (!equipment || e.equipment === equipment) &&
-      (!q || matches(e.name, q)),
-  );
+  const results = useMemo(() => {
+    const found = all.flatMap((e) => {
+      if ((group && MUSCLE_GROUP[e.muscle] !== group) || (equipment && e.equipment !== equipment)) return [];
+      const rank = sought ? searchRank(e, sought) : 0;
+      return rank === null ? [] : [{ e, rank }];
+    });
+    // Names that hold the words come first, then other names for it, then near misses.
+    // Within each, the shortest name: "pull up" wants Pull-up before Band-assisted pull-up.
+    return found
+      .sort((a, b) => a.rank - b.rank || (sought ? a.e.name.length - b.e.name.length : 0))
+      .map((f) => f.e);
+  }, [all, group, equipment, sought]);
 
   /** What the user already trains, first, so the usual picks are one tap away. */
   const recent = useMemo(() => {
@@ -130,11 +142,38 @@ export function ExerciseLibrary({
       multiple={multiple}
       onChoose={() => choose(e.name)}
       onEdit={e.customId ? () => setEditing({ id: e.customId, name: e.name }) : undefined}
+      onPreview={
+        demoFor(e.name)
+          ? () => {
+              scrolled.current = scroller()?.scrollTop ?? 0;
+              setPreview(e);
+            }
+          : undefined
+      }
     />
   );
 
   return (
-    <div className="space-y-3">
+    // With a demo open, everything but the demo is hidden, not removed: the search, the filters
+    // and what has been ticked are all still there on the way back.
+    <div ref={listRef} className={cn("space-y-3", preview && "[&>*:not([data-preview])]:hidden")}>
+      {preview ? (
+        <div className="space-y-3" data-preview>
+          <button
+            type="button"
+            onClick={() => setPreview(null)}
+            className="pressable -ml-2 inline-flex min-h-11 items-center gap-1 rounded-full px-2 text-callout font-semibold text-ink-2"
+          >
+            <ChevronLeft className="size-5" aria-hidden="true" />
+            All exercises
+          </button>
+          <div className="px-1">
+            <h3 className="text-headline font-semibold">{preview.name}</h3>
+            <p className="text-caption text-ink-2">{describeExercise(preview)}</p>
+          </div>
+          <ExerciseDemo key={preview.name} name={preview.name} inSheet />
+        </div>
+      ) : null}
       {note ? <p className="text-callout text-ink-2">{note}</p> : null}
 
       <div className="relative">
@@ -232,6 +271,7 @@ function ExerciseRow({
   multiple,
   onChoose,
   onEdit,
+  onPreview,
 }: {
   exercise: Exercise;
   added: boolean;
@@ -239,6 +279,8 @@ function ExerciseRow({
   multiple: boolean;
   onChoose: () => void;
   onEdit?: () => void;
+  /** Left out when the exercise has no demo. */
+  onPreview?: () => void;
 }) {
   return (
     <li className="flex items-center border-t border-line first:border-t-0">
@@ -271,6 +313,15 @@ function ExerciseRow({
           </span>
         ) : null}
       </button>
+      {onPreview ? (
+        <IconButton
+          label={`See how to do ${exercise.name}`}
+          onClick={onPreview}
+          className="mr-2 border-transparent bg-transparent text-ink-2"
+        >
+          <Play className="size-[18px]" aria-hidden="true" />
+        </IconButton>
+      ) : null}
       {onEdit ? (
         <IconButton
           label={`Edit ${exercise.name}`}

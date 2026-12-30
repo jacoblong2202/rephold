@@ -37,6 +37,7 @@ import { findExercise, inCatalog, type Equipment, type Exercise, type Muscle } f
 import { haptic } from "./haptics";
 import { planFromWorkout } from "./plan";
 import { originOf, type WorkoutMove } from "./schedule";
+import { totalVolumeKg, type VolumeOf } from "./session";
 import { clearSessionCopies } from "./sessionCache";
 import { clearSnapshot, readSnapshot, saveSnapshot } from "./snapshot";
 import { useTourDue } from "./tour";
@@ -179,6 +180,11 @@ type Store = {
 
   /** Library entry for a name: built-in first, then the user's own. Null when untagged. */
   exerciseInfo: (name: string) => Exercise | null;
+  /**
+   * The weight moved over some sets, in kg. Bodyweight exercises count their share of what the
+   * user weighed on `date` (today when left out); they count nothing until there is a weigh-in.
+   */
+  volumeOf: VolumeOf;
   /** Log a weigh-in for a day. A second one on the same day replaces the first. */
   logWeight: (date: string, weightKg: number) => Promise<boolean>;
   deleteWeight: (id: string) => void;
@@ -964,6 +970,18 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     [customExercises],
   );
 
+  const weighIns = data?.bodyWeights;
+  const volumeOf = useCallback<VolumeOf>(
+    (sets, date) => {
+      // The weigh-in on or before the day, else the first one after it.
+      const list = weighIns ?? [];
+      const before = date ? list.filter((w) => w.date <= date) : list;
+      const at = before.length > 0 ? before[before.length - 1] : list[0];
+      return totalVolumeKg(sets, exerciseInfo, at ? Number(at.weight_kg) : 0);
+    },
+    [weighIns, exerciseInfo],
+  );
+
   // ── body weight ───────────────────────────────────────────────────────
   const logWeight = useCallback<Store["logWeight"]>(
     async (date, weightKg) => {
@@ -1373,6 +1391,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     addMeal,
     deleteMeal,
     exerciseInfo,
+    volumeOf,
     logWeight,
     deleteWeight,
     saveCustomExercise,

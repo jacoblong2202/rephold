@@ -70,6 +70,9 @@ export function TrainingScreen() {
     exerciseInfo,
   } = useStore();
   const [starting, setStarting] = useState<string | null>(null);
+  // The screen is kept, hidden, while the session is open, and its state with it. Left set,
+  // this would still be spinning on the way back, and a discarded workout couldn't be restarted.
+  useEffect(() => () => setStarting(null), []);
   const [reordering, setReordering] = useState(false);
   const [managing, setManaging] = useState(false);
   const [moving, setMoving] = useState<Workout | null>(null);

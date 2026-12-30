@@ -27,7 +27,7 @@ import {
   liftedLike,
   recordLabel,
   sessionSeconds,
-  totalVolumeKg,
+  type VolumeOf,
   type Bests,
   type RecordKind,
 } from "@/lib/session";
@@ -69,7 +69,7 @@ export type SessionStats = {
     timed: boolean;
     record: { set: SetLog; kind: RecordKind } | null;
     improved: boolean;
-    /** Weight × reps over its sets. Nought for holds and bodyweight. */
+    /** Weight × reps over its sets, with bodyweight moves counting their share of the lifter. Nought for holds. */
     volumeKg: number;
     /** The same for the last session it was in. Null when there wasn't one. */
     lastVolumeKg: number | null;
@@ -96,6 +96,7 @@ export function sessionStats({
   previous,
   unit,
   exerciseInfo,
+  volumeOf,
 }: {
   session: Row<"workout_sessions">;
   plan: PlanItem[];
@@ -104,6 +105,7 @@ export function sessionStats({
   previous: Map<string, SetLog[]>;
   unit: Unit;
   exerciseInfo: (name: string) => Exercise | null;
+  volumeOf: VolumeOf;
 }): SessionStats {
   const isTimed = (name: string) => exerciseInfo(name)?.timed ?? false;
   const exercises = plan
@@ -113,7 +115,8 @@ export function sessionStats({
       const found = findRecord(sets, bests.get(item.name), timed);
       const set = found ? sets.find((s) => s.set_number === found.set) : undefined;
       const last = previous.get(item.name) ?? [];
-      const volume = (list: SetLog[]) => (timed ? 0 : list.reduce((sum, l) => sum + l.reps * Number(l.weight_kg), 0));
+      // Last time is counted at today's bodyweight too, so the two compare like for like.
+      const volume = (list: SetLog[]) => volumeOf(list, session.date);
       return {
         item,
         sets,
@@ -140,7 +143,7 @@ export function sessionStats({
     }
   }
 
-  const liftedKg = totalVolumeKg(logs, isTimed);
+  const liftedKg = volumeOf(logs, session.date);
   const both = exercises.filter((e) => e.lastVolumeKg !== null && (e.volumeKg > 0 || e.lastVolumeKg > 0));
   const weighted = exercises.flatMap((e) => (e.timed ? [] : e.sets.filter((l) => Number(l.weight_kg) > 0)));
   const top = (score: (l: SetLog) => number) =>

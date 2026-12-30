@@ -1,3 +1,4 @@
+import { bodyShare, type Exercise } from "./exercises";
 import { estimate1rm, formatSet, type Unit } from "./units";
 
 export type SetLike = { set_number: number; reps: number; weight_kg: number; band?: number | null };
@@ -40,7 +41,10 @@ export function findRecord(
   const first = (score: (s: SetLike) => number) =>
     [...sets].sort((a, b) => score(b) - score(a) || a.set_number - b.set_number)[0];
 
-  const heaviest = first((s) => Number(s.weight_kg));
+  // Of several sets at the new top weight, the one with the most reps is the record.
+  const heaviest = [...sets].sort(
+    (a, b) => Number(b.weight_kg) - Number(a.weight_kg) || b.reps - a.reps || a.set_number - b.set_number,
+  )[0];
   if (Number(heaviest.weight_kg) > best.maxWeight) return { set: heaviest.set_number, kind: "weight" };
 
   // A set counts against every set done before at that weight or heavier: more reps than any
@@ -69,6 +73,29 @@ export function findRecord(
     if (most.reps > best.maxReps) return { set: most.set_number, kind: "reps" };
   }
   return null;
+}
+
+/**
+ * Every set that was a record at the moment it was done: it beat the history and the sets
+ * before it in this session. 45 × 9 and then 45 × 10 are both records; 45 × 10 and then
+ * 45 × 9 is one. Keyed by set number.
+ */
+export function findRecords(sets: SetLike[], best: Bests | undefined, timed = false): Map<number, RecordKind> {
+  const found = new Map<number, RecordKind>();
+  if (!best) return found;
+  let so: Bests = { ...best, repsAt: best.repsAt ? [...best.repsAt] : undefined };
+  for (const set of [...sets].sort((a, b) => a.set_number - b.set_number)) {
+    const record = findRecord([set], so, timed);
+    if (record) found.set(set.set_number, record.kind);
+    const kg = Number(set.weight_kg);
+    so = {
+      maxWeight: Math.max(so.maxWeight, kg),
+      best1rm: Math.max(so.best1rm, round1(estimate1rm(kg, set.reps))),
+      maxReps: Math.max(so.maxReps, set.reps),
+      repsAt: so.repsAt ? [...so.repsAt, [kg, set.reps]] : undefined,
+    };
+  }
+  return found;
 }
 
 /** Last time's sets, one short label each: "91 × 10", "× 12", "45 s", "Heavy × 8". */
@@ -118,12 +145,22 @@ export function formatDuration(startedAt: string, completedAt: string | null): s
   return minutes < 60 ? `${minutes} min` : `${Math.floor(minutes / 60)} h ${minutes % 60} min`;
 }
 
-/** Weight × reps across sets. Timed holds are left out: their "reps" are seconds. */
-export const totalVolumeKg = (
-  sets: { reps: number; weight_kg: number; exercise_name?: string }[],
-  isTimed?: (name: string) => boolean,
-) =>
-  sets.reduce(
-    (sum, s) => (isTimed && s.exercise_name && isTimed(s.exercise_name) ? sum : sum + s.reps * Number(s.weight_kg)),
-    0,
-  );
+export type VolumeSet = { reps: number; weight_kg: number; exercise_name: string };
+
+/**
+ * The weight moved over some sets, in kg. `date` is the day they were done, which picks the
+ * weigh-in a bodyweight exercise is counted at. The store's `volumeOf` is the one to use.
+ */
+export type VolumeOf = (sets: VolumeSet[], date?: string) => number;
+
+/**
+ * Weight × reps across sets. Timed holds are left out: their "reps" are seconds. A bodyweight
+ * exercise adds its share of the lifter's own weight to each rep: `bodyKg` is what they weighed,
+ * nought when they have never weighed in.
+ */
+export const totalVolumeKg = (sets: VolumeSet[], info: (name: string) => Exercise | null, bodyKg = 0) =>
+  sets.reduce((sum, s) => {
+    const exercise = info(s.exercise_name);
+    if (exercise?.timed) return sum;
+    return sum + s.reps * (Number(s.weight_kg) + bodyShare(exercise) * bodyKg);
+  }, 0);

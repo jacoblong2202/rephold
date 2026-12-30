@@ -7,16 +7,26 @@ import { cn } from "@/lib/cn";
 import type { Row } from "@/lib/database.types";
 import { formatDayMonth } from "@/lib/dates";
 import { useStore } from "@/lib/store";
+import { ExerciseDemo } from "./ExerciseDemo";
 import { bandLabel, estimate1rm, formatNumber, formatSet, formatWeight, fromKg } from "@/lib/units";
 
 type LogWithDate = Row<"set_logs"> & { session: { date: string } | null };
 type SessionGroup = { sessionId: string; date: string; sets: LogWithDate[]; top: number };
 
 /**
- * One exercise's bests, its top set over time and every session it was logged in.
+ * How the exercise is done, then its bests, its top set over time and every session it was logged in.
  * On its own page the blocks are cards; inside a pop-up they sit flat on the sheet.
  */
 export function ExerciseHistory({ name, inSheet = false }: { name: string; inSheet?: boolean }) {
+  return (
+    <div className="space-y-3">
+      <ExerciseDemo name={name} inSheet={inSheet} />
+      <History name={name} inSheet={inSheet} />
+    </div>
+  );
+}
+
+function History({ name, inSheet }: { name: string; inSheet: boolean }) {
   const { supabase, data, unit, exerciseInfo } = useStore();
   const [groups, setGroups] = useState<SessionGroup[] | null>(null);
   const [failed, setFailed] = useState(false);

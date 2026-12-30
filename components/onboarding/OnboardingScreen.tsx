@@ -24,7 +24,6 @@ import {
   settleRuler,
   stepsFor,
   storeSaved,
-  suggestedHabits,
   SUPPLEMENTS,
   targetsOf,
   type Answers,
@@ -36,6 +35,7 @@ import { purchase } from "@/lib/purchases";
 import { useStore } from "@/lib/store";
 import { setTourDue } from "@/lib/tour";
 import { asUnit } from "@/lib/units";
+import { ART, Backdrop } from "./Backdrop";
 import { StepDirection } from "./parts";
 import { Paywall, PlanDock } from "./Paywall";
 import { PlanRevealStep } from "./PlanReveal";
@@ -43,7 +43,6 @@ import { CommitStep, NoticesStep, VersionsStep } from "./steps/Close";
 import { DesireStep, StruggleStep, TurnStep } from "./steps/Desire";
 import { HabitsStep } from "./steps/Finish";
 import {
-  AlsoStep,
   CostsStep,
   CostStep,
   GymPriceStep,
@@ -57,6 +56,7 @@ import {
   YearsStep,
 } from "./steps/History";
 import { GoalStep, NameStep, WelcomeStep } from "./steps/Intro";
+import { BuildingStep, Day90Step, DayOneStep, RecordStep, StretchesStep, TruthStep } from "./steps/Rebuild";
 import { DaysStep, KitStep, WeekStep } from "./steps/Training";
 import { AboutStep, GoalWeightStep, HeightStep, NumbersStep, WeightStep } from "./steps/Weight";
 
@@ -71,37 +71,41 @@ const SLIDE = {
 };
 
 /** What the one button says on each screen. Each names what comes next. */
-const NEXT_LABEL: Record<Exclude<StepId, "paywall" | "commit">, string> = {
-  welcome: "I'm ready",
-  name: "Continue",
+const NEXT_LABEL: Record<Exclude<StepId, "paywall" | "commit" | "building">, string> = {
+  welcome: "Start my 90 days",
+  name: "Let's go",
   goal: "Continue",
   about: "Continue",
-  also: "Continue",
+  truth: "I'll be honest",
   years: "Continue",
   restarts: "Continue",
   lasts: "Show me",
-  cost: "What else has it cost?",
+  cost: "Keep going",
   gym: "Continue",
   gymPrice: "Add it up",
   money: "Keep going",
   says: "Continue",
   costs: "Continue",
-  playback: "I'm done with that",
+  playback: "And if I change nothing?",
   nextYear: "Continue",
   struggle: "Continue",
-  turn: "I can do that",
+  turn: "Show me the 90 days",
+  stretches: "Continue",
+  record: "I'm going past it",
   desire: "Continue",
-  notices: "Build my plan",
+  notices: "Show me day 90",
+  day90: "Build my 90 days",
   days: "Continue",
   kit: "Build my week",
   week: "I'm in",
   height: "Continue",
   weight: "Continue",
-  goalWeight: "Show me how",
-  numbers: "Let's go",
-  habits: "Continue",
-  versions: "I want the second one",
-  plan: "I want this",
+  goalWeight: "Continue",
+  habits: "Build my Rebuild",
+  numbers: "Looks right",
+  versions: "I know which one",
+  plan: "Start the Rebuild",
+  dayOne: "Open today",
 };
 
 /** Questions that need an answer before the button works. */
@@ -202,6 +206,8 @@ function Flow({ userId, preview }: { userId: string; preview: boolean }) {
 
   const go = (to: StepId, dir: number) => {
     if (to === "plan") setPlanReady(false);
+    // The building screen moves on by itself, so going back never stops on it.
+    if (to === "building" && dir < 0) to = steps[steps.indexOf(to) - 1];
     setDirection(dir);
     setMoved(true);
     setStep(to);
@@ -269,7 +275,8 @@ function Flow({ userId, preview }: { userId: string; preview: boolean }) {
     setChoosing(billing);
     set({ billing });
     try {
-      if (preview || (await purchase(billing))) await finish();
+      // Paid, so day one has started. Its button saves the plan and opens the app.
+      if (preview || (await purchase(billing))) go("dayOne", 1);
     } finally {
       setChoosing(null);
     }
@@ -284,15 +291,14 @@ function Flow({ userId, preview }: { userId: string; preview: boolean }) {
       // Settle the goal weight now, so the next screens all read the same number.
       settled.goalKg = settledGoalKg(settled, settledBody);
     }
-    // What they said they keep dropping becomes the habits they are offered, unless they have picked some.
-    if (step === "also" && settled.habits.length === 0) settled.habits = suggestedHabits(settled);
     setAnswers(settled);
     haptic("medium");
+    if (step === "dayOne") return void finish();
     go(steps[index + 1], 1);
   };
 
   const chapter = CHAPTERS.findIndex((c) => c.steps.includes(step));
-  const reveal = REVEALS.includes(step);
+  const reveal = REVEALS.includes(step) && !ART[step];
 
   return (
     <MotionConfig reducedMotion="user">
@@ -303,8 +309,10 @@ function Flow({ userId, preview }: { userId: string; preview: boolean }) {
           "pointer-events-none fixed inset-0 -z-[1] transition-opacity duration-700 motion-reduce:transition-none",
           reveal ? "opacity-100" : "opacity-0",
         )}
-        style={{ background: "radial-gradient(95% 44% at 50% -8%, color-mix(in oklab, var(--color-glow) 22%, transparent), transparent 70%)" }}
+        style={{ background: "radial-gradient(95% 44% at 50% -8%, color-mix(in oklab, var(--color-signal) 13%, transparent), transparent 70%)" }}
       />
+
+      <Backdrop step={step} />
 
       <Screen
         tabbed={false}
@@ -313,7 +321,7 @@ function Flow({ userId, preview }: { userId: string; preview: boolean }) {
         }
       >
         <header className="flex min-h-11 items-center gap-3 pb-4 pt-1">
-          {index > 0 ? (
+          {index > 0 && step !== "dayOne" ? (
             <IconButton
               label="Back"
               onClick={() => {
@@ -349,7 +357,7 @@ function Flow({ userId, preview }: { userId: string; preview: boolean }) {
                   );
                 })}
               </div>
-              <span className="min-w-[68px] text-right text-callout font-medium text-ink-2" aria-hidden="true">
+              <span className="min-w-[72px] whitespace-nowrap text-right text-callout font-medium text-ink-2" aria-hidden="true">
                 {CHAPTERS[chapter].label}
               </span>
             </>
@@ -379,11 +387,11 @@ function Flow({ userId, preview }: { userId: string; preview: boolean }) {
                 className="relative space-y-6 [grid-area:1/1]"
               >
                 <FocusHeading enabled={moved} />
-                {step === "welcome" ? <WelcomeStep /> : null}
-                {step === "name" ? <NameStep answers={answers} set={set} onEnter={next} /> : null}
+                {step === "welcome" ? <WelcomeStep today={today} /> : null}
+                {step === "name" ? <NameStep answers={answers} set={set} today={today} onEnter={next} /> : null}
                 {step === "goal" ? <GoalStep answers={answers} set={set} /> : null}
                 {step === "about" ? <AboutStep answers={answers} set={set} /> : null}
-                {step === "also" ? <AlsoStep answers={answers} set={set} /> : null}
+                {step === "truth" ? <TruthStep /> : null}
                 {step === "years" ? <YearsStep answers={answers} set={set} /> : null}
                 {step === "restarts" ? <RestartsStep answers={answers} set={set} /> : null}
                 {step === "lasts" ? <LastsStep answers={answers} set={set} /> : null}
@@ -397,20 +405,25 @@ function Flow({ userId, preview }: { userId: string; preview: boolean }) {
                 {step === "nextYear" ? <NextYearStep answers={answers} set={set} today={today} /> : null}
                 {step === "struggle" ? <StruggleStep answers={answers} set={set} /> : null}
                 {step === "turn" ? <TurnStep answers={answers} set={set} /> : null}
+                {step === "stretches" ? <StretchesStep answers={answers} set={set} /> : null}
+                {step === "record" ? <RecordStep answers={answers} set={set} /> : null}
                 {step === "desire" ? <DesireStep answers={answers} set={set} today={today} /> : null}
                 {step === "notices" ? <NoticesStep answers={answers} set={set} /> : null}
-                {step === "days" ? <DaysStep answers={answers} set={set} /> : null}
+                {step === "day90" ? <Day90Step answers={answers} set={set} today={today} /> : null}
+                {step === "days" ? <DaysStep answers={answers} set={set} today={today} /> : null}
                 {step === "kit" ? <KitStep answers={answers} set={set} /> : null}
                 {step === "week" ? <WeekStep answers={answers} set={set} /> : null}
                 {step === "height" ? <HeightStep answers={answers} set={set} /> : null}
                 {step === "weight" ? <WeightStep answers={answers} set={set} /> : null}
                 {step === "goalWeight" ? <GoalWeightStep answers={answers} set={set} today={today} /> : null}
-                {step === "numbers" ? <NumbersStep answers={answers} set={set} today={today} /> : null}
                 {step === "habits" ? <HabitsStep answers={answers} set={set} /> : null}
+                {step === "building" ? <BuildingStep answers={answers} today={today} onDone={next} /> : null}
+                {step === "numbers" ? <NumbersStep answers={answers} set={set} today={today} /> : null}
                 {step === "versions" ? <VersionsStep answers={answers} today={today} /> : null}
                 {step === "commit" ? <CommitStep answers={answers} onDone={next} /> : null}
                 {step === "plan" ? <PlanRevealStep answers={answers} today={today} onReady={() => setPlanReady(true)} /> : null}
-                {step === "paywall" ? <Paywall answers={answers} today={today} onRestored={() => void finish()} /> : null}
+                {step === "paywall" ? <Paywall answers={answers} today={today} onRestored={() => go("dayOne", 1)} /> : null}
+                {step === "dayOne" ? <DayOneStep answers={answers} /> : null}
               </motion.div>
             </AnimatePresence>
           </div>
@@ -419,9 +432,9 @@ function Flow({ userId, preview }: { userId: string; preview: boolean }) {
 
       {step === "paywall" ? (
         <PlanDock choosing={choosing} onChoose={choose} />
-      ) : step === "commit" || (step === "plan" && !planReady) ? null : (
+      ) : step === "commit" || step === "building" || (step === "plan" && !planReady) ? null : (
         <BottomBar>
-          <Button variant="primary" size="lg" className="flex-1" onClick={next} disabled={!canContinue}>
+          <Button variant="primary" size="lg" className="flex-1" onClick={next} disabled={!canContinue || saving}>
             {NEXT_LABEL[step]}
           </Button>
         </BottomBar>

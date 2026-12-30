@@ -14,6 +14,15 @@ const nextConfig: NextConfig = {
     // was stalled had to wait for its page again and looked dead. In seconds.
     staleTimes: { static: 24 * 60 * 60 },
   },
+  async headers() {
+    return [
+      {
+        // The 3D exercise demos. The folder name carries a version, so a file never changes.
+        source: "/demos/v1/:path*",
+        headers: [{ key: "Cache-Control", value: "public, max-age=31536000, immutable" }],
+      },
+    ];
+  },
   turbopack: {
     rules: {
       "*.css": {

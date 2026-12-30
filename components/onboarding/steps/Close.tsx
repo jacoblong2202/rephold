@@ -18,6 +18,8 @@ import {
 } from "@/lib/onboarding";
 import type { Unit } from "@/lib/units";
 import { bodyWeightIn } from "@/lib/weight";
+import bedroom from "../art/bedroom.jpg";
+import summit from "../art/summit.jpg";
 import { Choices, Heading, Rise, useBeats } from "../parts";
 import type { StepProps } from "./Intro";
 
@@ -63,29 +65,50 @@ export function VersionsStep({ answers, today }: { answers: Answers; today: stri
     <>
       <Heading title={`${goalDateLabel(end.date, end.date)}. Two ways it goes.`} />
       <Rise index={1}>
-        <section className="material px-5 py-4" aria-label="Same as before">
-          <h2 className="pb-2 text-callout font-semibold text-ink-3">Same as before</h2>
-          <ul className="space-y-1 text-body text-ink-3">
-            {same.map((line) => (
-              <li key={line}>{line}</li>
-            ))}
-          </ul>
+        <section className="relative overflow-hidden rounded-[24px]" aria-label="Nothing changes">
+          <div
+            aria-hidden="true"
+            className="absolute inset-0 bg-cover bg-center grayscale"
+            style={{ backgroundImage: `url(${bedroom.src})` }}
+          />
+          <div
+            aria-hidden="true"
+            className="absolute inset-0 shadow-[inset_0_0_0_1px_rgb(245_245_242/0.1)]"
+            style={{ borderRadius: "inherit", background: "linear-gradient(90deg, rgb(7 9 13 / 0.94) 35%, rgb(7 9 13 / 0.7))" }}
+          />
+          <div className="relative px-5 py-4">
+            <h2 className="eyebrow pb-2 !text-ink-3">Nothing changes</h2>
+            <ul className="space-y-1 text-body text-ink-3">
+              {same.map((line) => (
+                <li key={line}>{line}</li>
+              ))}
+            </ul>
+          </div>
         </section>
       </Rise>
       <Rise index={3}>
-        <section className="rounded-card border border-accent bg-accent-dim px-5 py-4" aria-label="You hold">
-          <h2 className="pb-2 text-callout font-semibold">You hold</h2>
-          <ul className="space-y-1.5 text-headline font-bold leading-snug">
-            {held.map((line) => (
-              <li key={line.text}>
-                {line.n ? <span className="num pr-1.5 text-title2">{line.n}</span> : null}
-                {line.text}
-              </li>
-            ))}
-          </ul>
+        <section className="relative overflow-hidden rounded-[24px]" aria-label="Rebuilt">
+          <div aria-hidden="true" className="absolute inset-0 bg-cover bg-top" style={{ backgroundImage: `url(${summit.src})` }} />
+          <div
+            aria-hidden="true"
+            className="absolute inset-0 shadow-[inset_0_0_0_2px_var(--color-accent)]"
+            style={{ borderRadius: "inherit", background: "linear-gradient(90deg, rgb(7 9 13 / 0.9) 40%, rgb(7 9 13 / 0.45))" }}
+          />
+          <div className="relative px-5 py-4">
+            <h2 className="eyebrow pb-2 !text-accent">Rebuilt</h2>
+            <ul className="space-y-1.5 text-headline font-bold leading-snug">
+              {held.map((line) => (
+                <li key={line.text}>
+                  {line.n ? <span className="num pr-1.5 text-title2">{line.n}</span> : null}
+                  {line.text}
+                </li>
+              ))}
+            </ul>
+          </div>
         </section>
       </Rise>
-      <p className="text-center text-caption text-ink-3">An estimate, if you stick to it.</p>
+      <p className="text-balance text-headline font-semibold">The 90 days pass either way. The only thing you choose is which one.</p>
+      <p className="text-caption text-ink-3">An estimate, if you stick to it.</p>
     </>
   );
 }
@@ -144,10 +167,11 @@ export function CommitStep({ answers, onDone }: { answers: Answers; onDone: () =
   return (
     <div className="flex min-h-[62dvh] flex-col items-center justify-center gap-7 text-center">
       <div className="space-y-2">
-        <p className="text-callout font-semibold text-ink-2">{name ? `Last thing, ${name}` : "Last thing"}</p>
+        <p className="eyebrow !text-accent">{name ? `One promise, ${name}` : "One promise"}</p>
         <h1 data-step-heading tabIndex={-1} className="text-[2.75rem] font-bold leading-[1.02] tracking-[-0.03em] !outline-none">
           No more Mondays.
         </h1>
+        <p className="text-body text-ink-2">{HORIZON_DAYS} days, starting today. Not to us. To you.</p>
       </div>
 
       <button
@@ -166,7 +190,7 @@ export function CommitStep({ answers, onDone }: { answers: Answers; onDone: () =
         className="relative size-[216px] touch-none select-none rounded-full [-webkit-touch-callout:none]"
       >
         <svg viewBox="0 0 216 216" className="size-full -rotate-90" aria-hidden="true">
-          <circle cx="108" cy="108" r={RADIUS} fill="none" strokeWidth="10" stroke="rgb(255 255 255 / 0.1)" />
+          <circle cx="108" cy="108" r={RADIUS} fill="none" strokeWidth="10" stroke="rgb(245 245 242 / 0.12)" />
           <circle
             cx="108"
             cy="108"
@@ -185,17 +209,28 @@ export function CommitStep({ answers, onDone }: { answers: Answers; onDone: () =
         </svg>
         <span
           className={cn(
-            "absolute inset-[26px] grid place-items-center rounded-full text-title2 font-bold transition-[transform,background-color,color] duration-300",
+            "absolute inset-[26px] flex flex-col items-center justify-center rounded-full text-title2 font-bold transition-[transform,background-color,color] duration-300",
             state === "done" ? "scale-100 bg-accent text-on-accent" : "bg-fill-strong",
             state === "down" && "scale-[0.94]",
           )}
         >
-          {state === "done" ? "Done" : "Hold"}
+          {state === "done" ? (
+            "Done"
+          ) : (
+            <>
+              Hold
+              <span className="block text-caption font-semibold text-ink-2">to promise</span>
+            </>
+          )}
         </span>
       </button>
 
-      <p className="text-body text-ink-2" aria-live="polite">
-        {state === "done" ? "That's a promise." : "Press and hold to promise yourself."}
+      <p className="max-w-[30ch] text-balance text-body text-ink-2" aria-live="polite">
+        {state === "done"
+          ? "That's a promise."
+          : reduced
+            ? "Press the ring to promise yourself."
+            : "Keep your thumb down until the ring closes. Let go early and it empties."}
       </p>
     </div>
   );

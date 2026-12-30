@@ -57,39 +57,50 @@ state. No exclamation marks, no streak-shaming, no cheerleading beyond the day-c
 Operate. Every screen is a tool: scanability, one-tap actions and large targets outrank
 expression. Brand lives in the graphite and white, one colour per part of the app, the condensed numerals and the day-complete moment.
 
-One exception: onboarding and the paywall (`/onboarding`) are Persuade. They sell who the person
-becomes, not what the app does, in this order:
+One exception: onboarding and the paywall (`/onboarding`) are Persuade. They sell one thing with a
+name and an end date: **The 90-Day Rebuild** (`PROGRAMME`). Day 90 arrives whatever the person does,
+so every screen asks who meets it. The order:
 
-1. **You**: name, what they want, age and sex, and what else they keep starting and dropping
-   (sleep, steps, supplements). RepHold is for all of it, and those answers become the habits offered.
-2. **So far, and what it has cost.** How long they have been trying, how many restarts, how long a
-   go usually lasts. Then their own sum played back: weeks actually trained against weeks spent
-   starting again, and where that leaves them if nothing changes. Adults who paid for a gym see what
-   the unused months cost. Then the line they say when they stop, what it has cost them (up to
-   three), those lines read back, and the same day next year with nothing changed.
-3. **Why it falls apart**, asked straight out, and **the turn**: takes the blame off them, then shows
-   the one part of RepHold that deals with it.
-4. **Day 90**: where they want to be on that date, and who notices first.
-5. **Their week and numbers.** Age, height and weight are slid on a ruler, never typed into a form.
-6. **Two ways it goes**: the same date as before and held, side by side. Then they press and hold
-   to promise themselves: "No more Mondays."
-7. **The plan**, played like the end of a workout: 90 days to what they chose, every day filling in,
-   then what they will have done (workouts, weight, habits, protein), what they won't have (restarts,
-   weeks lost), what changes (each line they picked, struck through, with its opposite) and four
-   stages, one of them the day they pass their usual record.
-8. **The paywall**: the date, their wish as if it has happened, who noticed, what starting again has
-   cost against the price, every day between now and then, customer quotes, and what is different.
-   Both prices stay on screen, and tapping one is the choice.
+1. **Welcome**: "Day 90 is coming either way", with the date.
+2. **You**: the programme card with their name on it as they type, what they are here for, age and sex.
+3. **So far, and what it has cost.** "First, the truth" sets the terms: honest answers, kept on the
+   phone. Then how long they have been trying, how many restarts, how long a go lasts, and their own
+   sum played back: weeks spent starting again over a wall of weeks lit where they trained, and where
+   that leaves them if nothing changes. Adults who paid for a gym see what the unused months cost.
+   Then the line they say when they stop, what quitting has cost them (up to three), and the
+   diagnosis made of those answers: not a fitness problem, a finishing problem. Then the same day
+   next year with nothing changed, in their own numbers.
+4. **The turn**: where it breaks, asked straight out. Then the blame comes off them ("It was never
+   discipline") with three rules that hold them here: 30 seconds a day, a day counts at 80%, two
+   freezes a week, and an example of the part that answers their struggle. Then the three stretches
+   (Show up, Build, Hold) and, for anyone with a record inside the 90 days, a chart of their goes so
+   far against this one, with the day they usually stop marked.
+5. **Day 90**: what is different on that date, who notices first, and the day itself said as if it
+   has happened.
+6. **Your plan**: training days, kit, their week, then height, weight and goal weight slid on a
+   ruler, and the other things they keep dropping, which become daily habits. A short building
+   screen says what was made from which answer, then their numbers.
+7. **Two ways it goes**: the same date, unchanged and rebuilt. Then they press and hold to promise
+   themselves: "No more Mondays."
+8. **The plan**, played like the end of a workout: 90 days to what they chose, every day filling in,
+   then what they will have done, what they won't have, what changes (each line they picked, struck
+   through, with its opposite) and four stages, one of them the day they pass their record.
+9. **The paywall**: the date turns up either way, what starting again has cost against the price,
+   every day between now and then, quotes, and what is different. Both prices stay on screen.
+10. **Day 1 of 90**: it has started, and one thing logged today makes it count. This button saves
+    the plan and opens the app.
 
 Every number on these screens is worked out from the person's own answers or from their plan
 (`historyOf`, `moneyOf`, `outlookAt` in `lib/onboarding.ts`), rounded, and said as "about". None is
 a statistic about other people. Anyone under a year in, or who mostly kept going, skips the sums and
 is told they are early. Nobody under 18 is asked about money. No health scares.
 
-The voice here is blunter than in the app: one person talking to another, about what has gone wrong
-before and who they become. One short line a screen. The pain is always theirs to pick, never an
-accusation, and the next screen always answers it. No stock photos, no invented
-statistics, and no review passed off as real: until customers have written some, the quotes in
+The voice here is blunt, and harsher than anywhere else in the app: one person telling another what
+their own answers add up to. The pain is named plainly ("a gym you weren't in", "a finishing
+problem"), but it is always built from what they picked, the blame lands on the pattern and never on
+the person, and the turn always answers it. The photos are generated scenes with no recognisable
+person in them and carry no information. No invented statistics, no before-and-after stories, and no
+review passed off as real: until customers have written some, the quotes in
 `lib/testimonials.ts` are marked "Example", and they disappear once payments are on. Example screens are marked "Example". The struggle, the wish and every answer about the past stay on the device and
 are never saved to the account.
 Calorie targets there are an estimate from fixed rules (`lib/targets.ts`) with safety limits, and

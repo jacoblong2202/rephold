@@ -75,46 +75,40 @@ export function Paywall({
 
   return (
     <>
-      <div className="space-y-2.5">
-        <p className="text-headline font-semibold text-accent">
-          {goalDateLabel(day.date, today)}
-          {name ? `, ${name}` : ""}
-        </p>
-        {/* The headline is their own answer, not a claim of ours. */}
+      <div className="space-y-2.5 pt-[18dvh]">
+        <p className="eyebrow !text-accent">{name ? `${day.day} days from today, ${name}` : `${day.day} days from today`}</p>
         <h1
           data-step-heading
           tabIndex={-1}
-          className="text-balance text-[2.75rem] font-bold leading-[1.02] tracking-[-0.03em] !outline-none"
+          className="text-balance text-[2.5rem] font-bold leading-[1.04] tracking-[-0.03em] !outline-none"
         >
-          {desire ? `${desire.done}.` : "You didn't quit this time."}
+          {goalDateLabel(day.date, today)} turns up either way. Decide who meets it.
         </h1>
-        {notices ? <p className="text-body text-ink-2">{notices.line}</p> : null}
+        {/* Their own answer, not a claim of ours. */}
+        <p className="text-body text-ink-2">
+          {desire ? `${desire.done}.` : "You didn't quit this time."}
+          {notices ? ` ${notices.line}` : ""}
+        </p>
       </div>
 
       {/* What starting again has cost them, in their own numbers, against what stopping it costs. */}
       {history ? (
         <Rise index={1}>
-          <section className="material px-5" aria-label="The cost so far, and the price">
-            <dl className="divide-y divide-line">
-              <div className="flex items-baseline justify-between gap-3 py-3.5">
-                <dt className="text-callout text-ink-2">Starting again</dt>
-                <dd className="num whitespace-nowrap text-title2 font-bold text-ink-3 line-through decoration-2">
-                  {history.lost} weeks{money ? ` · £${money.pounds.toLocaleString("en-GB")}` : ""}
-                </dd>
-              </div>
-              <div className="flex items-baseline justify-between gap-3 py-3.5">
-                <dt className="text-callout text-ink-2">Not starting again</dt>
-                <dd className="num whitespace-nowrap text-title2 font-bold">
-                  {PLANS.yearly.price} {PLANS.yearly.per}
-                </dd>
-              </div>
-            </dl>
+          <section className="pane space-y-1" aria-label="The cost so far, and the price">
+            <p className="text-callout text-ink-3 line-through decoration-2">
+              <span className="sr-only">So far: </span>
+              {money ? `About £${money.pounds.toLocaleString("en-GB")} and ${history.lost} weeks` : `About ${history.lost} weeks`} spent starting
+              again
+            </p>
+            <p className="text-title2 font-bold">
+              <span className="num text-accent">{PLANS.yearly.price}</span> {PLANS.yearly.per} to finish.
+            </p>
           </section>
         </Rise>
       ) : null}
 
       <Rise index={2}>
-        <section className="material space-y-4 p-5" aria-label={`Your next ${day.day} days`}>
+        <section className="pane space-y-4" aria-label={`Your next ${day.day} days`}>
           <DayWall days={day.day} trainingDays={answers.days} today={today} />
           <dl className="flex justify-between gap-3">
             <Figure value={day.day} label="days done" />
@@ -153,8 +147,7 @@ export function Paywall({
       </section>
 
       <p className="text-balance pb-2 text-title2 font-bold">
-        {goalDateLabel(day.date, today)} is coming either way.{" "}
-        <span className="text-accent">Get there having done it.</span>
+        The 90 days pass either way. <span className="text-accent">Get to the end of them having done it.</span>
       </p>
 
       <SmallPrint onRestored={onRestored} />

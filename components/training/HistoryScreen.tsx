@@ -12,7 +12,6 @@ import { EmptyState, ErrorState, Screen, Skeleton, SubHeader } from "@/component
 import { cn } from "@/lib/cn";
 import type { Database, Row } from "@/lib/database.types";
 import { formatShort } from "@/lib/dates";
-import { totalVolumeKg } from "@/lib/session";
 import { useStore } from "@/lib/store";
 import { formatNumber, formatSet, formatWeight, fromKg } from "@/lib/units";
 import { SessionActions } from "./SessionActions";
@@ -27,7 +26,7 @@ export function HistoryScreen() {
   const params = useSearchParams();
   const initial = params.get("view") === "records" ? "records" : "sessions";
   const fromProgress = params.get("from") === "progress";
-  const { supabase, data, unit, exerciseInfo } = useStore();
+  const { supabase, data, unit, exerciseInfo, volumeOf } = useStore();
   const isTimed = (name: string) => exerciseInfo(name)?.timed ?? false;
   const [view, setView] = useState<View>(initial);
   const [sessions, setSessions] = useState<SessionWithSets[] | null>(null);
@@ -117,7 +116,7 @@ export function HistoryScreen() {
           ) : (
             <ul className="space-y-3">
               {sessions!.map((s) => {
-                const volume = totalVolumeKg(s.set_logs, isTimed);
+                const volume = volumeOf(s.set_logs, s.date);
                 const expanded = open === s.id;
                 const byExercise = new Map<string, typeof s.set_logs>();
                 for (const l of s.set_logs) {

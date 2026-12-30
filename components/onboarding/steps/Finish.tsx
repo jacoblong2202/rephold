@@ -11,8 +11,8 @@ export function HabitsStep({ answers, set }: StepProps) {
   return (
     <>
       <Heading
-        title="What will you do every single day?"
-        body="Small ones. Taking a supplement counts. Or skip it."
+        title="What else do you keep starting and dropping?"
+        body={`These become daily ticks inside your 90 days. Up to ${MAX_HABITS === 5 ? "five" : MAX_HABITS}, or none.`}
       />
       <ChoiceGroup
         title="Habits"

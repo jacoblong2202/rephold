@@ -28,8 +28,11 @@ Every figure on it is a rule of the app or an example on an example screen. No r
 
 | Tier | Class | Used for | Recipe |
 |---|---|---|---|
-| Content | `.material` | Cards, lists, tiles | White 4.5% fill, 12px blur, hairline border, inner top highlight, 28px radius |
-| Functional | `.glass`, `.glass-sheet` | Tab bar, bottom action bar, sheets, toasts | Stronger blur and saturation, brighter rim, drop shadow |
+| Content | `.material`, `.pane` | Cards, lists, tiles | Liquid Glass optics without blur: `--lg-sheen` across the face, `--lg-rim` lit upper-left edge, soft lift, 28px radius. `.pane` (Today, onboarding) sits over the glow and does blur |
+| Functional | `.glass`, `.glass-sheet` | Tab bar, bottom action bar, sheets, toasts | The same sheen and rim over a 26px blur with 180% saturation, and a drop shadow |
+
+Cards carry no backdrop blur on purpose: behind them is only the page's smooth glow, and a blur on
+every card of a long list costs frames on a phone.
 
 Glass is only for controls that float above content. Never put glass on glass: anything
 sitting on either tier uses plain fills (`bg-fill`, `bg-fill-strong`).
@@ -41,7 +44,7 @@ each part of the app. The rule is one colour, one job, on every page.
 
 | Token | Value | Use |
 |---|---|---|
-| `base` | `#09090B` | Page background, with one fixed pool of light at the top centre (`.ambient`) in the page's colour |
+| `base` | `#09090B` | Page background, with a fixed light behind the top of the page (`.ambient`) in the page's colour: an even wash across the whole top edge over a wide, shallow arc that cools toward indigo, both with eased falloff and a fine grain against banding. Today has its own (`.today-sky`), which scrolls away |
 | `raised` / `raised-2` / `sheet` | `#141415` / `#1E1E20` / `#202022` | Solid surfaces and pop-ups |
 | `ink` / `ink-2` / `ink-3` | `#F4F6F8` at 100 / 72 / 56% | Primary, secondary, tertiary text |
 | `cta` / `on-cta` | `#F0F0EA` / `#0B0B0C` | The one main button on a page, and its text |
@@ -50,7 +53,7 @@ each part of the app. The rule is one colour, one job, on every page.
 | `train` | `#93A4F0` | Workouts. The muscle map runs `#373C50`, `#454F86`, `#6C7BC9`, `#93A4F0`, `#D6DEFF` |
 | `habit` | `#88D4C3` | Habits, all of them |
 | `weight` | `#D46F9B` | Body weight |
-| `glow` | `#8C8F96` | The light behind onboarding |
+| `glow` | `#8C8F96` | A neutral light. Onboarding used it before it took `signal` |
 | `accent` / `accent-dim` | the page's own colour | Ticks, rings, bars, chosen answers |
 | `line` / `line-strong` | white hairlines | Borders |
 | `danger` | `#FF6B5E` | Destructive actions only, never for missed days |
@@ -70,7 +73,7 @@ Body text stays at 72% or above for contrast on the dark base.
 
 - `accent` is never written by hand. `data-area` on the document (set in `AppShell`) picks the
   page's colour, and `accent`, `accent-dim` and the light behind the page follow it. With no area
-  (sign-in, onboarding, settings) the accent is white.
+  (sign-in, settings) the accent is white. Onboarding takes the vermilion `signal`.
 - `lib/habitLook.ts`: `inHue(hue)` swaps the accent for everything inside a card, so its ticks, dots,
   bars and squares follow, and `tint(hue)` with `.tint` lights one corner. `habitLook(name)` gives a
   habit its icon. Habits share one colour, so the icon and the name tell them apart.
@@ -166,12 +169,22 @@ that swap blur for solid fills and strengthen borders).
 
 ## Onboarding and paywall
 
-The one Persuade surface, in the same materials. One question a screen, a four-part progress bar
-(You, So far, Day 90, Plan), and one white button in the glass action bar. Questions and choices sit on plain fills; a chosen
-answer takes the accent border and dim accent fill. Reveal screens (the cost so far, the money, the
-playback, the turn, Your week, Your numbers, two ways it goes) lift the light behind them with a soft
-neutral pool; the cost uses a 124px numeral over a wall of weeks, one square each, lit only where
-they trained. The promise is a 216px ring that fills over 1.5s while held and empties on letting
+The one Persuade surface, in the app's own theme: blue-black base, warm white ink, the vermilion
+`signal` as its accent and `.pane` dark glass for cards. One question a screen, a five-part progress
+bar (You, So far, The turn, Day 90, Your plan), and one white button in the glass action bar.
+Questions and choices sit on plain fills; a chosen answer takes the accent border and dim accent fill.
+Eight screens have a photo fixed behind them (`Backdrop`, art in `components/onboarding/art`): a
+figure on a ridge for the welcome and Day 1, fog for the truth, an empty gym for the money, a dim
+bedroom for next year, first light for the turn, a summit for Day 90 and a path for the paywall.
+Photos fade between screens while the steps slide, are shaded into the base so text keeps its
+contrast, and never carry meaning. Three have a five-second loop over the still
+(`public/onboarding`), which does not play with reduced motion. The programme card
+(`ProgrammeCard`) is the object the flow is about: "90 days / The Rebuild", 90 squares, both dates
+and their name. Reveal screens without a photo lift a soft vermilion pool behind them; the cost uses
+a 124px numeral over a wall of weeks, one square each, lit only where they trained. The record chart
+draws their goes so far as grey teeth, then this one as a single vermilion line through the marked
+day. The building screen fills a bar over 2.6s, ticks its lines and moves on by itself.
+The promise is a 216px ring that fills over 1.5s while held and empties on letting
 go; it has no button, and one press is enough from a keyboard, a screen reader or with reduced motion.
 The plan (`PlanReveal`) is the one screen that plays itself and the one place in onboarding where all
 four area colours appear, each on its own number: the date counts up on a full curtain, 90 squares
@@ -184,8 +197,8 @@ page. Its curtains and Skip are portalled to the body, since a step sits inside 
 under an accent needle and fades out at both edges. The number can also be tapped and typed. Blocks
 spring into place in turn (`Rise`), and the phone taps in time (`useBeats`): `selection` for each
 mark, `light` for long marks and timeline stops, `medium` for a choice or Continue, `success` when a
-reveal lands. With reduced motion nothing moves by itself and the timed taps are off. The paywall opens on
-a 44px headline, the cost of starting again struck through over the price, and a wall of days, one square each, with training days in full accent. Its action
+reveal lands. With reduced motion nothing moves by itself and the timed taps are off. The paywall opens under
+its photo on a 40px headline, the cost of starting again struck through over the price, and a wall of days, one square each, with training days in full accent. Its action
 bar is `PlanDock`: both prices on one glass panel, yearly in accent. Both are shown as a price a
 month so they compare at a glance; yearly says "Billed annually" and the full amount in small type
 beneath, so what is charged is always on the screen. Quotes slide on every 4.8s while they can be read and stop for good at
