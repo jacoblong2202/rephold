@@ -1,5 +1,6 @@
 "use client";
 
+import { ChevronDown } from "lucide-react";
 import { useState } from "react";
 import { RollingNumber } from "@/components/ui/motion";
 import { cn } from "@/lib/cn";
@@ -73,7 +74,10 @@ const BACK: [Region, string][] = [
 ];
 const sides = (x: number) => [`translate(${x} 0)`, `translate(${x + 160} 0) scale(-1 1)`];
 
-const SHADES = ["#373c50", "#454f86", "#6c7bc9", "#93a4f0", "#d6deff"];
+// Dim to bright in the training colour: brighter means more sets.
+const SHADES = ["#34363f", "#75483b", "#c25f3e", "#ff8a5c", "#ffd9c9"];
+/** How many muscles are listed before the rest fold away. */
+const LISTED = 6;
 
 const setsWord = (n: number) => `${formatSets(n)} ${formatSets(n) === "1" ? "set" : "sets"}`;
 const listOf = (words: string[]) =>
@@ -99,6 +103,28 @@ export function MuscleMap({
   const trained = REGIONS.filter((r) => sets[r] > 0).sort((a, b) => sets[b] - sets[a]);
   const untrained = REGIONS.filter((r) => sets[r] === 0);
   const [picked, setPicked] = useState<Region | null>(null);
+  const [all, setAll] = useState(false);
+  const listed = all ? trained : trained.slice(0, LISTED);
+  // Against the same stretch before this one. Halves are real: a helper muscle earns half a set.
+  const moved = (region: Region) => Math.round((sets[region] - setsIn("previous", region)) * 2) / 2;
+  // With nothing logged in the stretch before, every muscle would read as a gain, so the column is left off.
+  const hadBefore = REGIONS.some((region) => setsIn("previous", region) > 0);
+  const slipped = trained
+    .map((region) => ({ region, by: moved(region) }))
+    .filter((m) => m.by <= -1)
+    .sort((a, b) => a.by - b.by)[0];
+  const lower = (region: Region) => REGION_LABEL[region].toLowerCase();
+  const leads = trained.slice(0, 2).map(lower);
+  const summary = [
+    leads.length === 0
+      ? null
+      : `${leads[0][0].toUpperCase()}${leads[0].slice(1)}${leads[1] ? ` and ${leads[1]} lead` : " leads"}.`,
+    slipped
+      ? `${REGION_LABEL[slipped.region]} slipped, down ${setsWord(-slipped.by)} on the ${period.days} days before.`
+      : null,
+  ]
+    .filter(Boolean)
+    .join(" ");
   const sel = picked ?? trained[0] ?? "chest";
   const top = Math.max(...trained.map((r) => sets[r]), 1);
 
@@ -139,8 +165,12 @@ export function MuscleMap({
   const before = setsIn("previous", sel);
 
   return (
-    <section aria-label="Sets by muscle" className="pt-3">
-      <div aria-live="polite" className="flex flex-col items-center">
+    <section aria-label="Sets by muscle" className="rounded-[24px] bg-white/[0.05] p-4">
+      <div className="flex items-baseline justify-between gap-3">
+        <h3 className="eyebrow">Sets by muscle</h3>
+        <p className="text-caption text-ink-2">tap a muscle</p>
+      </div>
+      <div aria-live="polite" className="flex flex-col items-center pt-5">
         <span className="num hero-in text-[5.5rem] leading-[4.625rem]">
           <RollingNumber value={Math.round(sets[sel] * 10) / 10} />
         </span>
@@ -157,10 +187,10 @@ export function MuscleMap({
         className="mx-auto mt-5 block w-full max-w-[342px]"
       >
         {[...sides(3), ...sides(179)].map((transform) => (
-          <path key={transform} d={BODY} transform={transform} fill="#20222b" />
+          <path key={transform} d={BODY} transform={transform} fill="#23252e" />
         ))}
-        <ellipse cx="83" cy="19" rx="12.5" ry="16.5" fill="#2a2d38" />
-        <ellipse cx="259" cy="19" rx="12.5" ry="16.5" fill="#2a2d38" />
+        <ellipse cx="83" cy="19" rx="12.5" ry="16.5" fill="#2d3039" />
+        <ellipse cx="259" cy="19" rx="12.5" ry="16.5" fill="#2d3039" />
         {figure(FRONT, 3)}
         {figure(BACK, 179)}
       </svg>
@@ -176,16 +206,21 @@ export function MuscleMap({
       </div>
 
       {trained.length > 0 ? (
-        <ul className="mt-5 flex flex-col">
-          {trained.map((region, i) => {
+        <ul className="mt-4 flex flex-col border-t border-line pt-1">
+          {listed.map((region, i) => {
             const on = region === sel;
+            const by = moved(region);
             return (
               <li key={region} className="row-in" style={{ animationDelay: `${200 + i * 40}ms` }}>
                 <button
                   type="button"
                   onClick={() => pick(region)}
                   aria-pressed={on}
-                  aria-label={`${REGION_LABEL[region]}: ${setsWord(sets[region])}`}
+                  aria-label={`${REGION_LABEL[region]}: ${setsWord(sets[region])}${
+                    hadBefore
+                      ? `, ${by === 0 ? "level with" : `${by > 0 ? "up" : "down"} ${formatSets(Math.abs(by))} on`} the ${period.days} days before`
+                      : ""
+                  }`}
                   className="pressable flex h-12 w-full items-center gap-3.5 text-left"
                 >
                   <span
@@ -203,18 +238,47 @@ export function MuscleMap({
                     />
                   </span>
                   <span className="num w-9 shrink-0 text-right text-[1.1875rem]">{formatSets(sets[region])}</span>
+                  {hadBefore ? (
+                    <span
+                      className={cn(
+                        "w-10 shrink-0 text-right text-caption font-semibold",
+                        by > 0 ? "text-[#ffc7b6]" : "text-ink-2",
+                      )}
+                      aria-hidden="true"
+                    >
+                      {by === 0 ? "Level" : `${by > 0 ? "+" : "−"}${formatSets(Math.abs(by))}`}
+                    </span>
+                  ) : null}
                 </button>
               </li>
             );
           })}
+          {trained.length > LISTED ? (
+            <li className="border-t border-line">
+              <button
+                type="button"
+                onClick={() => setAll((v) => !v)}
+                aria-expanded={all}
+                className="pressable flex h-12 w-full items-center justify-between text-callout font-medium text-ink-2"
+              >
+                {all ? "Show fewer" : `${trained.length - LISTED} more`}
+                <ChevronDown
+                  className={cn("size-[19px] transition-transform duration-300 ease-out-quint", all && "rotate-180")}
+                  strokeWidth={1.9}
+                  aria-hidden="true"
+                />
+              </button>
+            </li>
+          ) : null}
         </ul>
       ) : (
         <p className="mt-5 text-center text-callout text-ink-2">No sets logged {period.phrase}.</p>
       )}
 
-      {trained.length > 0 && untrained.length > 0 ? (
+      {trained.length > 0 ? (
         <p className="mt-2.5 text-[0.875rem] leading-5 text-ink-2">
-          Not trained: {listOf(untrained.map((r) => REGION_LABEL[r].toLowerCase()))}
+          {summary}
+          {untrained.length > 0 ? ` Not trained: ${listOf(untrained.map(lower))}.` : ""}
         </p>
       ) : null}
       <p className="mt-2.5 text-caption text-ink-3">

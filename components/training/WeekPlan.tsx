@@ -3,6 +3,7 @@
 import { Check, ChevronDown, Pencil, Play } from "lucide-react";
 import { useState } from "react";
 import { Button, IconButton } from "@/components/ui/Button";
+import { Sparkline } from "@/components/ui/Sparkline";
 import { cn } from "@/lib/cn";
 import type { Row } from "@/lib/database.types";
 import {
@@ -19,11 +20,11 @@ import type { Workout } from "@/lib/day";
 import { haptic } from "@/lib/haptics";
 import { nextWorkout, plannedDays, whenLabel } from "@/lib/plan";
 import { estimateMinutes } from "@/lib/planBuilder";
-import { tint } from "@/lib/habitLook";
 import { scheduledFor, type WorkoutMove } from "@/lib/schedule";
+import type { RecentBest } from "@/lib/progress";
 import type { VolumeOf } from "@/lib/session";
 import { useStore } from "@/lib/store";
-import { formatWeight, fromKg, type Unit } from "@/lib/units";
+import { formatNumber, formatWeight, fromKg, type Unit } from "@/lib/units";
 
 type Session = Row<"workout_sessions">;
 type LoggedSet = { exercise_name: string; reps: number; weight_kg: number };
@@ -148,41 +149,92 @@ export function WeekStrip({
 
 // ── the picked day ──────────────────────────────────────────────────────
 
-/** A workout's exercises with what each did last time, cut to a preview until opened. */
+/** How far an exercise has moved across the workouts drawn in its line: "+5 kg", "−1 rep", or level. */
+function trendLabel(trend: RecentBest, unit: Unit, timed: boolean): { text: string; up: boolean } {
+  const change = trend.values[trend.values.length - 1] - trend.values[0];
+  // Weights round to the nearest half in the shown unit; reps and seconds are whole already.
+  const amount = trend.weighted ? Math.round(fromKg(Math.abs(change), unit) * 2) / 2 : Math.abs(change);
+  if (amount === 0) return { text: "Level", up: false };
+  const what = trend.weighted ? unit : timed ? "s" : amount === 1 ? "rep" : "reps";
+  return { text: `${change > 0 ? "+" : "−"}${formatNumber(amount)} ${what}`, up: change > 0 };
+}
+
+/**
+ * A workout's exercises, cut to a preview until opened. Each shows what it did last time and,
+ * once it has been done twice, a line of where its best set has been heading.
+ */
 function ExerciseList({
   workout,
   last,
+  trends,
   unit,
   isTimed,
 }: {
   workout: Workout;
   last: LastTime | undefined;
+  trends: Map<string, RecentBest>;
   unit: Unit;
   isTimed: (name: string) => boolean;
 }) {
   const [all, setAll] = useState(false);
   const more = workout.exercises.length - PREVIEW;
   const shown = all ? workout.exercises : workout.exercises.slice(0, PREVIEW);
+  const drawn = (name: string) => {
+    const trend = trends.get(name);
+    return trend && trend.values.length > 1 ? trend : null;
+  };
+  const longest = Math.max(0, ...workout.exercises.map((e) => drawn(e.name)?.values.length ?? 0));
   return (
-    <section className="material tint !rounded-hero px-[22px] py-1.5" style={tint("train")} aria-label="Exercises">
-      <ol>
+    <section className="pane !pb-1" aria-label="Exercises">
+      <div className="flex items-baseline justify-between gap-3">
+        <h2 className="eyebrow">Exercises</h2>
+        {longest > 1 ? <p className="text-caption text-ink-2">last {longest} workouts</p> : null}
+      </div>
+      <ol className="pt-1">
         {shown.map((e, i) => {
           const timed = isTimed(e.name);
           const before = last ? lastLine(last.sets.filter((s) => s.exercise_name === e.name), unit, timed) : null;
+          const target = `${e.target_sets} × ${e.target_reps}${timed ? " s" : ""}`;
+          const trend = drawn(e.name);
+          const moved = trend ? trendLabel(trend, unit, timed) : null;
           return (
             <li
               key={e.id}
-              className="row-in flex min-h-[60px] items-center justify-between gap-3 py-2"
+              className={cn("row-in flex min-h-[60px] items-center gap-3 py-2", i > 0 && "border-t border-line")}
               style={{ animationDelay: `${Math.min(i, PREVIEW) * 40 + 160}ms` }}
             >
-              <span className="min-w-0">
-                <span className="block truncate text-body font-medium">{e.name}</span>
-                {before ? <span className="num block truncate text-caption font-medium text-ink-3">Last time {before}</span> : null}
+              <span className="min-w-0 flex-1">
+                <span className="block truncate text-body font-semibold">{e.name}</span>
+                {trend ? (
+                  <span className="num block truncate text-caption font-medium text-ink-3">
+                    {target}
+                    {before ? ` · last ${before}` : ""}
+                  </span>
+                ) : before ? (
+                  <span className="num block truncate text-caption font-medium text-ink-3">Last time {before}</span>
+                ) : null}
               </span>
-              <span className="num shrink-0 text-[1.1875rem] text-[#ffc7b6]">
-                {e.target_sets} × {e.target_reps}
-                {timed ? " s" : ""}
-              </span>
+              {trend && moved ? (
+                <>
+                  <Sparkline
+                    values={trend.values}
+                    width={64}
+                    height={26}
+                    color={moved.up ? "#ffc7b6" : "rgb(245 245 242 / 0.56)"}
+                    dot={moved.up ? "#ffc7b6" : "rgb(245 245 242 / 0.74)"}
+                  />
+                  <span
+                    className={cn(
+                      "w-[62px] shrink-0 text-right text-caption font-semibold",
+                      moved.up ? "text-[#ffc7b6]" : "text-ink-2",
+                    )}
+                  >
+                    {moved.text}
+                  </span>
+                </>
+              ) : (
+                <span className="num shrink-0 text-[1.1875rem] text-[#ffc7b6]">{target}</span>
+              )}
             </li>
           );
         })}
@@ -192,7 +244,7 @@ function ExerciseList({
           type="button"
           onClick={() => setAll((v) => !v)}
           aria-expanded={all}
-          className="pressable flex min-h-[60px] w-full items-center justify-between text-body font-medium text-[#a9abb5]"
+          className="pressable flex min-h-[52px] w-full items-center justify-between border-t border-line text-callout font-medium text-ink-2"
         >
           {all ? "Show fewer" : `${more} more`}
           <ChevronDown
@@ -248,6 +300,7 @@ export function DayCard({
   sessions,
   today,
   lastTimes,
+  trends,
   unit,
   isTimed,
   starting,
@@ -261,6 +314,8 @@ export function DayCard({
   sessions: Session[];
   today: string;
   lastTimes: Map<string, LastTime>;
+  /** Each exercise's best over its last few workouts, for the line beside it. */
+  trends: Map<string, RecentBest>;
   unit: Unit;
   isTimed: (name: string) => boolean;
   /** The workout a session is being opened for, if any. */
@@ -398,7 +453,7 @@ export function DayCard({
           </div>
         </section>
         <div className="pt-3">
-          <ExerciseList key={due.id} workout={due} last={last} unit={unit} isTimed={isTimed} />
+          <ExerciseList key={due.id} workout={due} last={last} trends={trends} unit={unit} isTimed={isTimed} />
         </div>
       </>
     );
@@ -439,6 +494,55 @@ export function DayCard({
           <span className="truncate">Do {next.workout.name} today</span>
         </Button>
       ) : null}
+    </section>
+  );
+}
+
+/** The week so far in one card: workouts done out of those planned, and what they added up to. */
+export function WeekProgress({
+  done,
+  planned,
+  volumeKg,
+  sets,
+  bests,
+  unit,
+}: {
+  done: number;
+  planned: number;
+  volumeKg: number;
+  sets: number;
+  /** Personal bests set this week. */
+  bests: number;
+  unit: Unit;
+}) {
+  const total = Math.max(planned, done);
+  const figure = (value: string, label: string, lit = false) => (
+    <li className="flex items-baseline gap-1">
+      <span className={cn("num text-body", lit ? "text-[#ffc7b6]" : "text-ink")}>{value}</span>
+      {label}
+    </li>
+  );
+  return (
+    <section className="pane space-y-3" aria-label="This week">
+      <div className="flex items-baseline justify-between gap-3">
+        <h2 className="eyebrow">This week</h2>
+        <p className="text-caption text-ink-2">
+          <span className="num text-[1.375rem] leading-none text-ink">{done}</span>{" "}
+          {planned > 0 ? `of ${total} done` : done === 1 ? "workout" : "workouts"}
+        </p>
+      </div>
+      {total > 0 ? (
+        <div className="flex gap-1.5" aria-hidden="true">
+          {Array.from({ length: total }, (_, i) => (
+            <span key={i} className={cn("h-2 flex-1 rounded-full", i < done ? "bg-accent" : "bg-white/[0.13]")} />
+          ))}
+        </div>
+      ) : null}
+      <ul className="flex flex-wrap justify-between gap-x-4 gap-y-1 text-caption text-ink-2">
+        {figure(Math.round(fromKg(volumeKg, unit)).toLocaleString("en-GB"), `${unit} lifted`)}
+        {figure(sets.toLocaleString("en-GB"), sets === 1 ? "set" : "sets")}
+        {figure(String(bests), bests === 1 ? "personal best" : "personal bests", bests > 0)}
+      </ul>
     </section>
   );
 }

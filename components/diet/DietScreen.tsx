@@ -349,54 +349,6 @@ export function DietScreen() {
         />
       </section>
 
-      {again.length > 0 ? (
-        <section aria-label="Log again" className="pane !pb-1">
-          <h2 className="eyebrow">Log again</h2>
-          <ul key={date} className="pt-1">
-            <AnimatePresence initial={false}>
-              {again.slice(0, allAgain ? again.length : AGAIN_SHOWN).map((food) => (
-                <GrowRow key={food.key} className="flex min-h-[60px] items-center gap-3.5 border-line [&:not(:first-child)]:border-t">
-                  <span className="min-w-0 flex-1">
-                    <span className="block truncate text-body font-medium">{food.name}</span>
-                    {food.calories !== null ? (
-                      <span className="num block text-caption font-medium text-ink-3">P {food.protein} g</span>
-                    ) : null}
-                  </span>
-                  <span className="num shrink-0 text-[1.1875rem] text-[#ffc7b6]">
-                    {food.calories !== null ? food.calories : `${food.protein} g`}
-                  </span>
-                  <IconButton
-                    label={`Log ${food.name} again, ${
-                      food.calories !== null ? `${food.calories} kilocalories` : `${food.protein} grams of protein`
-                    }`}
-                    onClick={() => {
-                      if (food.calories !== null) addFood({ ...food, calories: food.calories }, date);
-                      else addProtein(food.protein, food.name, date);
-                    }}
-                  >
-                    <Plus className="size-[19px]" strokeWidth={1.9} aria-hidden="true" />
-                  </IconButton>
-                </GrowRow>
-              ))}
-            </AnimatePresence>
-          </ul>
-          {again.length > AGAIN_SHOWN ? (
-            <button
-              type="button"
-              onClick={() => setAllAgain((v) => !v)}
-              aria-expanded={allAgain}
-              className="pressable flex min-h-11 w-full items-center justify-between border-t border-line text-callout font-medium text-ink-2"
-            >
-              {allAgain ? "Show fewer" : `${again.length - AGAIN_SHOWN} more to log again`}
-              <ChevronRight
-                className={`size-[18px] transition-transform duration-300 ease-out-quint ${allAgain ? "-rotate-90" : "rotate-90"}`}
-                aria-hidden="true"
-              />
-            </button>
-          ) : null}
-        </section>
-      ) : null}
-
       <h2 className="eyebrow px-1 pt-3">{isToday ? "Today's log" : `${dayName}'s log`}</h2>
 
       {scan?.phase === "analysing" && !scanner ? (
@@ -533,6 +485,54 @@ export function DietScreen() {
           </AnimatePresence>
         </ul>
       )}
+
+      {again.length > 0 ? (
+        <section aria-label="Log again" className="pane !pb-1">
+          <h2 className="eyebrow">Log again</h2>
+          <ul key={date} className="pt-1">
+            <AnimatePresence initial={false}>
+              {again.slice(0, allAgain ? again.length : AGAIN_SHOWN).map((food) => (
+                <GrowRow key={food.key} className="flex min-h-[60px] items-center gap-3.5 border-line [&:not(:first-child)]:border-t">
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate text-body font-medium">{food.name}</span>
+                    {food.calories !== null ? (
+                      <span className="num block text-caption font-medium text-ink-3">P {food.protein} g</span>
+                    ) : null}
+                  </span>
+                  <span className="num shrink-0 text-[1.1875rem] text-[#ffc7b6]">
+                    {food.calories !== null ? food.calories : `${food.protein} g`}
+                  </span>
+                  <IconButton
+                    label={`Log ${food.name} again, ${
+                      food.calories !== null ? `${food.calories} kilocalories` : `${food.protein} grams of protein`
+                    }`}
+                    onClick={() => {
+                      if (food.calories !== null) addFood({ ...food, calories: food.calories }, date);
+                      else addProtein(food.protein, food.name, date);
+                    }}
+                  >
+                    <Plus className="size-[19px]" strokeWidth={1.9} aria-hidden="true" />
+                  </IconButton>
+                </GrowRow>
+              ))}
+            </AnimatePresence>
+          </ul>
+          {again.length > AGAIN_SHOWN ? (
+            <button
+              type="button"
+              onClick={() => setAllAgain((v) => !v)}
+              aria-expanded={allAgain}
+              className="pressable flex min-h-11 w-full items-center justify-between border-t border-line text-callout font-medium text-ink-2"
+            >
+              {allAgain ? "Show fewer" : `${again.length - AGAIN_SHOWN} more to log again`}
+              <ChevronRight
+                className={`size-[18px] transition-transform duration-300 ease-out-quint ${allAgain ? "-rotate-90" : "rotate-90"}`}
+                aria-hidden="true"
+              />
+            </button>
+          ) : null}
+        </section>
+      ) : null}
 
       <div className="flex min-h-11 items-center justify-between px-1 pt-1">
         <h2 className="eyebrow">Saved meals</h2>

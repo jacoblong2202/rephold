@@ -145,14 +145,19 @@ export type RecordEvent = {
   weightKg: number;
   reps: number;
   timed: boolean;
+  /** How far past the old best it went: kilograms for a weight record, reps or seconds otherwise. */
+  gain: number;
 };
+
+/** The least a session needs for records and trends: its day and what was lifted. */
+export type LoggedSession = { date: string; set_logs: { exercise_name: string; reps: number; weight_kg: number }[] };
 
 /**
  * Every time a session beat the lifter's previous best for an exercise: a heavier top
  * weight, or for unweighted exercises more reps (or a longer hold). The first session
  * of an exercise sets the baseline and isn't a record. Needs the whole history.
  */
-export function recordEvents(sessions: ProgressSession[], info: Info): RecordEvent[] {
+export function recordEvents(sessions: LoggedSession[], info: Info): RecordEvent[] {
   const ordered = [...sessions].sort((a, b) => a.date.localeCompare(b.date));
   const best = new Map<string, { weight: number; reps: number }>();
   const events: RecordEvent[] = [];
@@ -176,9 +181,17 @@ export function recordEvents(sessions: ProgressSession[], info: Info): RecordEve
       if (before) {
         const timed = info(name)?.timed ?? false;
         if (top.weight > before.weight) {
-          events.push({ date: s.date, name, kind: "weight", weightKg: top.weight, reps: top.topReps, timed });
+          events.push({
+            date: s.date,
+            name,
+            kind: "weight",
+            weightKg: top.weight,
+            reps: top.topReps,
+            timed,
+            gain: top.weight - before.weight,
+          });
         } else if (before.weight === 0 && top.weight === 0 && top.reps > before.reps) {
-          events.push({ date: s.date, name, kind: "reps", weightKg: 0, reps: top.reps, timed });
+          events.push({ date: s.date, name, kind: "reps", weightKg: 0, reps: top.reps, timed, gain: top.reps - before.reps });
         }
       }
       best.set(name, {
@@ -188,4 +201,37 @@ export function recordEvents(sessions: ProgressSession[], info: Info): RecordEve
     }
   }
   return events.reverse();
+}
+
+export type RecentBest = {
+  /** Kilograms on the bar when true; reps, or seconds held, when nothing was loaded. */
+  weighted: boolean;
+  /** The best of each workout, oldest first. */
+  values: number[];
+};
+
+/**
+ * Each exercise's best over its last few workouts: the top weight, or the most reps when it
+ * was never loaded. Enough for a small line beside an exercise.
+ */
+export function recentBests(sessions: LoggedSession[], limit = 8): Map<string, RecentBest> {
+  const perExercise = new Map<string, { weight: number; reps: number }[]>();
+  for (const s of [...sessions].sort((a, b) => a.date.localeCompare(b.date))) {
+    const tops = new Map<string, { weight: number; reps: number }>();
+    for (const log of s.set_logs) {
+      const top = tops.get(log.exercise_name) ?? { weight: 0, reps: 0 };
+      top.weight = Math.max(top.weight, Number(log.weight_kg));
+      top.reps = Math.max(top.reps, log.reps);
+      tops.set(log.exercise_name, top);
+    }
+    for (const [name, top] of tops) perExercise.set(name, [...(perExercise.get(name) ?? []), top]);
+  }
+  const bests = new Map<string, RecentBest>();
+  for (const [name, tops] of perExercise) {
+    const weighted = tops.some((t) => t.weight > 0);
+    // A loaded lift logged once with no weight would read as a collapse, so that workout is left out.
+    const values = weighted ? tops.filter((t) => t.weight > 0).map((t) => t.weight) : tops.map((t) => t.reps);
+    bests.set(name, { weighted, values: values.slice(-limit) });
+  }
+  return bests;
 }
