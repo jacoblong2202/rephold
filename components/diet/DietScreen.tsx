@@ -5,9 +5,9 @@ import { GrowRow, RollingNumber } from "@/components/ui/motion";
 import {
   Camera,
   ChartNoAxesColumn,
-  Check,
   ChevronLeft,
   ChevronRight,
+  Flame,
   ImagePlus,
   PencilLine,
   Plus,
@@ -18,9 +18,9 @@ import {
 } from "lucide-react";
 import { useEffect, useRef, useState, type ChangeEvent } from "react";
 import { Button, IconButton } from "@/components/ui/Button";
-import { ErrorState, PageHeader, Screen, SectionLabel, Skeleton } from "@/components/ui/primitives";
+import { ErrorState, PageHeader, Screen, Skeleton } from "@/components/ui/primitives";
 import { Sheet } from "@/components/ui/Sheet";
-import { addDays, formatLong, formatTime, WEEKDAY_LONG, weekdayOf } from "@/lib/dates";
+import { addDays, formatLong, formatTime, weekDates, WEEKDAY_LETTER, WEEKDAY_LONG, weekdayOf } from "@/lib/dates";
 import { computeDay } from "@/lib/day";
 import {
   canScanLive,
@@ -36,8 +36,8 @@ import { logFloor, useStore, type FoodEntry } from "@/lib/store";
 import { FoodForm } from "./FoodSheet";
 import { LogDetail } from "./LogDetail";
 import { peekScan, takeScan } from "@/lib/scanHandoff";
-import { MACRO_TONE } from "@/lib/macros";
-import { Bar, GoalsSheet, goalsSet } from "./MacroGoals";
+import { Gauge, MacroTile } from "@/components/today/cards";
+import { GoalsSheet, goalsSet } from "./MacroGoals";
 import { QuickAdd } from "./QuickAdd";
 import { Scanner } from "./Scanner";
 
@@ -203,7 +203,7 @@ export function DietScreen() {
 
   if (status === "error") {
     return (
-      <Screen>
+      <Screen className="today !px-4">
         <PageHeader title="Diet" />
         <ErrorState onRetry={reload} />
       </Screen>
@@ -212,12 +212,12 @@ export function DietScreen() {
 
   if (status === "loading" || !data || !day || !today) {
     return (
-      <Screen>
+      <Screen className="today !px-4">
         <PageHeader title="Diet" />
         <div role="status" aria-label="Loading diet" className="space-y-3">
-          <Skeleton className="mx-auto mt-2.5 aspect-square w-full max-w-[224px] !rounded-full" />
-          <Skeleton className="h-[72px] w-full" />
-          <Skeleton className="h-[58px] w-full !rounded-full" />
+          <Skeleton className="h-[56px] w-full" />
+          <Skeleton className="h-[300px] w-full !rounded-[24px]" />
+          <Skeleton className="h-[200px] w-full !rounded-[24px]" />
         </div>
       </Screen>
     );
@@ -236,12 +236,6 @@ export function DietScreen() {
     .filter((f) => !onDay.has(f.key))
     .slice(0, 8);
   const pending = scan?.phase === "result" || scan?.phase === "described";
-  const stepDay = (by: number) => {
-    const next = addDays(date, by);
-    if (next > today || next < logFloor(today)) return;
-    haptic("selection");
-    setViewDate(next === today ? null : next);
-  };
   const busy = scan?.phase === "analysing";
   const failure =
     scan?.phase === "error"
@@ -257,7 +251,7 @@ export function DietScreen() {
   const detail = detailId ? (logs.find((l) => l.id === detailId) ?? null) : null;
 
   return (
-    <Screen>
+    <Screen className="today !px-4">
       <PageHeader
         title="Diet"
         trailing={
@@ -272,48 +266,39 @@ export function DietScreen() {
         }
       />
 
+      <DietWeek
+        date={date}
+        today={today}
+        caloriesOn={(d) => (d === today ? day.calories : computeDay(data, d).calories)}
+        goal={data.profile.calorie_target}
+        onPick={(next) => {
+          haptic("selection");
+          setViewDate(next === today ? null : next);
+        }}
+      />
+
+      {/* The same card as on Today: calories against the goal, a dial for each macro, and the camera. */}
       <section
         data-tour="eaten"
-        className="relative pt-2.5"
+        className="pane"
         aria-label={isToday ? "Eaten today" : `Eaten on ${dayName}`}
       >
-        <CalorieRing
+        <CalorieHead
           key={date}
-          label={isToday ? "Today" : formatLong(date)}
+          label={isToday ? "Calories" : formatLong(date)}
           calories={shown.calories}
           goal={data.profile.calorie_target}
         />
-        <IconButton
-          label="The day before"
-          onClick={() => stepDay(-1)}
-          disabled={date <= logFloor(today)}
-          className="!absolute left-0 top-2.5 disabled:opacity-40"
-        >
-          <ChevronLeft className="size-5" strokeWidth={1.9} aria-hidden="true" />
-        </IconButton>
-        <IconButton
-          label="The day after"
-          onClick={() => stepDay(1)}
-          disabled={isToday}
-          className="!absolute right-0 top-2.5 disabled:opacity-40"
-        >
-          <ChevronRight className="size-5" strokeWidth={1.9} aria-hidden="true" />
-        </IconButton>
-
-        <div className="grid grid-cols-3 gap-[22px] pt-[30px]" aria-label="Macros">
-          <MacroColumn macro="protein" label="Protein" total={shown.proteinTotal} goal={shown.proteinTarget} />
-          <MacroColumn macro="carbs" label="Carbs" total={shown.carbs} goal={data.profile.carbs_target_g} />
-          <MacroColumn macro="fat" label="Fat" total={shown.fat} goal={data.profile.fat_target_g} />
-        </div>
+        <ul className="mt-3 grid grid-cols-3 gap-2 border-t border-line pt-3" aria-label="Macros">
+          <MacroTile kind="protein" total={shown.proteinTotal} goal={shown.proteinTarget} />
+          <MacroTile kind="carbs" total={shown.carbs} goal={data.profile.carbs_target_g} />
+          <MacroTile kind="fat" total={shown.fat} goal={data.profile.fat_target_g} />
+        </ul>
         {meals.length < logs.length ? (
           <p className="pt-3 text-center text-caption text-ink-3">Entries without calories count towards protein only.</p>
         ) : null}
-      </section>
-
-      {/* The camera first, then the two other ways in. */}
-      <div className="pt-5">
         {isToday ? null : (
-          <div className="flex items-center justify-between gap-3 pb-3 pl-1">
+          <div className="flex items-center justify-between gap-3 pt-3">
             <p className="text-callout text-ink-2" role="status">
               Anything you add now goes on {dayName}.
             </p>
@@ -326,21 +311,21 @@ export function DietScreen() {
             </button>
           </div>
         )}
-        <div className="flex gap-2.5">
-          <Button variant="primary" size="lg" className="flex-1" onClick={() => open()} disabled={busy}>
-            <Camera className="size-[21px]" strokeWidth={1.9} aria-hidden="true" />
+        <div className="flex gap-2 pt-3">
+          <Button variant="primary" size="md" className="flex-1 !px-4 !shadow-none" onClick={() => open()} disabled={busy}>
+            <Camera className="size-5" strokeWidth={1.8} aria-hidden="true" />
             Scan food
           </Button>
-          <IconButton label="Choose photo" onClick={choosePhoto} disabled={busy} className="!size-[58px] disabled:opacity-40">
-            <ImagePlus className="size-[21px]" strokeWidth={1.9} aria-hidden="true" />
+          <IconButton label="Choose photo" onClick={choosePhoto} disabled={busy} className="!size-[52px] disabled:opacity-40">
+            <ImagePlus className="size-5" strokeWidth={1.8} aria-hidden="true" />
           </IconButton>
           <IconButton
             label="Describe a meal"
             onClick={() => setSheet("quick")}
             disabled={pending}
-            className="!size-[58px] disabled:opacity-40"
+            className="!size-[52px] disabled:opacity-40"
           >
-            <PencilLine className="size-5" strokeWidth={1.9} aria-hidden="true" />
+            <PencilLine className="size-5" strokeWidth={1.8} aria-hidden="true" />
           </IconButton>
         </div>
         <input
@@ -362,14 +347,15 @@ export function DietScreen() {
           aria-hidden="true"
           onChange={onPick}
         />
-      </div>
+      </section>
 
       {again.length > 0 ? (
-        <section aria-label="Log again" className="pt-4">
-          <ul key={date}>
+        <section aria-label="Log again" className="pane !pb-1">
+          <h2 className="eyebrow">Log again</h2>
+          <ul key={date} className="pt-1">
             <AnimatePresence initial={false}>
               {again.slice(0, allAgain ? again.length : AGAIN_SHOWN).map((food) => (
-                <GrowRow key={food.key} className="flex min-h-16 items-center gap-3.5">
+                <GrowRow key={food.key} className="flex min-h-[60px] items-center gap-3.5 border-line [&:not(:first-child)]:border-t">
                   <span className="min-w-0 flex-1">
                     <span className="block truncate text-body font-medium">{food.name}</span>
                     {food.calories !== null ? (
@@ -399,7 +385,7 @@ export function DietScreen() {
               type="button"
               onClick={() => setAllAgain((v) => !v)}
               aria-expanded={allAgain}
-              className="pressable flex min-h-11 w-full items-center justify-between text-callout font-medium text-ink-2"
+              className="pressable flex min-h-11 w-full items-center justify-between border-t border-line text-callout font-medium text-ink-2"
             >
               {allAgain ? "Show fewer" : `${again.length - AGAIN_SHOWN} more to log again`}
               <ChevronRight
@@ -411,10 +397,10 @@ export function DietScreen() {
         </section>
       ) : null}
 
-      <SectionLabel>{isToday ? "Today's log" : `${dayName}'s log`}</SectionLabel>
+      <h2 className="eyebrow px-1 pt-3">{isToday ? "Today's log" : `${dayName}'s log`}</h2>
 
       {scan?.phase === "analysing" && !scanner ? (
-        <div className="material flex items-center gap-3 p-4" role="status" aria-label={WORKING}>
+        <div className="pane flex items-center gap-3" role="status" aria-label={WORKING}>
           <Thumb src={scan.thumb} />
           <div className="min-w-0 flex-1 space-y-2">
             <p className="text-body font-semibold">{WORKING}</p>
@@ -432,7 +418,7 @@ export function DietScreen() {
       ) : null}
 
       {pending && sheet !== "food" && !landed ? (
-        <div className="material space-y-3 p-4">
+        <div className="pane space-y-3">
           <div className="flex items-center gap-3">
             <Thumb src={scan.thumb} />
             <div className="min-w-0 flex-1">
@@ -456,7 +442,7 @@ export function DietScreen() {
       ) : null}
 
       {scan?.phase === "error" && failure && !(noFood && scanner) ? (
-        <div className="material space-y-3 p-4" role="alert">
+        <div className="pane space-y-3" role="alert">
           <div className="flex items-start gap-3">
             {scan.thumb ? <Thumb src={scan.thumb} /> : null}
             <div className="min-w-0 flex-1">
@@ -502,14 +488,14 @@ export function DietScreen() {
 
       {logs.length === 0 ? (
         scan ? null : (
-          <p className="material p-4 text-callout text-ink-2">
+          <p className="pane text-callout text-ink-2">
             {isToday
               ? "Nothing logged yet today. Scan a meal to get its calories, protein, carbs and fat."
               : `Nothing logged on ${dayName}. Add what you ate and it counts towards that day.`}
           </p>
         )
       ) : (
-        <ul key={date} className="material p-2">
+        <ul key={date} className="pane !p-2">
           <AnimatePresence initial={false}>
             {[...logs].reverse().map((log) => (
               <GrowRow key={log.id} className="flex items-center">
@@ -548,8 +534,9 @@ export function DietScreen() {
         </ul>
       )}
 
-      <SectionLabel
-        trailing={
+      <div className="flex min-h-11 items-center justify-between px-1 pt-1">
+        <h2 className="eyebrow">Saved meals</h2>
+        {
           data.savedMeals.length > 0 ? (
             <button
               type="button"
@@ -561,14 +548,12 @@ export function DietScreen() {
             </button>
           ) : null
         }
-      >
-        Saved meals
-      </SectionLabel>
+      </div>
       {data.savedMeals.length === 0 ? (
         <button
           type="button"
           onClick={() => setSheet("meal")}
-          className="material pressable flex w-full items-center gap-3 p-4 text-left"
+          className="pane pressable flex w-full items-center gap-3 text-left"
         >
           <span className="grid size-11 shrink-0 place-items-center rounded-full bg-fill text-ink-2">
             <Utensils className="size-5" aria-hidden="true" />
@@ -579,7 +564,7 @@ export function DietScreen() {
           </span>
         </button>
       ) : (
-        <ul className="material p-2">
+        <ul className="pane !p-2">
           <AnimatePresence initial={false}>
             {data.savedMeals.map((meal) => (
               <GrowRow key={meal.id} className="flex items-center">
@@ -806,104 +791,131 @@ function Thumb({ src, small = false }: { src: string | null; small?: boolean }) 
 /** How many foods "log again" lists before it folds the rest away. */
 const AGAIN_SHOWN = 3;
 
-/**
- * The day's calories as one big ring with the number inside it. Tapping the number swaps
- * what was eaten for what is left. With no calorie goal the ring stays empty and the number stands alone.
- */
-function CalorieRing({ label, calories, goal }: { label: string; calories: number; goal: number | null }) {
+/** The top of the calories card: what was eaten against the goal, and a dial of how far that is. Tapping swaps eaten for left. */
+function CalorieHead({ label, calories, goal }: { label: string; calories: number; goal: number | null }) {
   const [showLeft, setShowLeft] = useState(false);
   const whole = (n: number) => n.toLocaleString("en-GB");
   const left = goal === null ? null : goal - calories;
   const leftShown = showLeft && left !== null;
-  const share = goal ? Math.min(calories / goal, 1) * 100 : 0;
-  const big = leftShown ? Math.abs(left) : calories;
-  const small =
-    goal === null ? "kcal" : leftShown ? (left >= 0 ? "kcal left" : "kcal over") : `of ${whole(goal)} kcal`;
   return (
-    <div className="relative mx-auto aspect-square w-full max-w-[224px]">
-      <svg viewBox="0 0 312 312" className="absolute inset-0 size-full -rotate-90 overflow-visible" aria-hidden="true">
-        <circle cx="156" cy="156" r="146" fill="none" stroke="rgb(255 255 255 / 0.08)" strokeWidth="18" />
-        <circle
-          cx="156"
-          cy="156"
-          r="146"
-          fill="none"
-          stroke="var(--color-accent)"
-          strokeWidth="18"
-          strokeLinecap="round"
-          pathLength={100}
-          strokeDasharray={`${share} 100`}
-          className="ring-in transition-[stroke-dasharray,opacity] duration-700 ease-out-quint motion-reduce:transition-none"
-          style={{
-            opacity: share > 0 ? 1 : 0,
-            filter: "drop-shadow(0 0 14px color-mix(in oklab, var(--color-accent) 45%, transparent))",
-          }}
-        />
-      </svg>
-      <button
-        type="button"
-        onClick={() => {
-          if (left === null) return;
-          haptic("selection");
-          setShowLeft((v) => !v);
-        }}
-        aria-label={
-          left === null
-            ? `${whole(calories)} kilocalories eaten`
-            : leftShown
-              ? `${whole(Math.abs(left))} kilocalories ${left >= 0 ? "left" : "over"}. Show eaten`
-              : `${whole(calories)} of ${whole(goal ?? 0)} kilocalories eaten. Show what is left`
-        }
-        className="pressable absolute inset-[8.3%] flex flex-col items-center justify-center rounded-full"
-      >
-        <span className="text-caption font-medium leading-[18px] text-[#ffb39a]" aria-live="polite">
-          {label}
+    <button
+      type="button"
+      onClick={() => {
+        if (left === null) return;
+        haptic("selection");
+        setShowLeft((v) => !v);
+      }}
+      aria-label={
+        left === null
+          ? `${whole(calories)} kilocalories eaten`
+          : leftShown
+            ? `${whole(Math.abs(left))} kilocalories ${left >= 0 ? "left" : "over"}. Show eaten`
+            : `${whole(calories)} of ${whole(goal ?? 0)} kilocalories eaten. Show what is left`
+      }
+      className="pressable flex w-full items-center justify-between gap-3 rounded-[18px] text-left"
+    >
+      <span className="min-w-0">
+        <span className="eyebrow block">{label}</span>
+        <span key={leftShown ? "left" : "eaten"} className="num hero-in flex items-baseline gap-1.5 pt-2 text-[2.25rem] leading-10">
+          <RollingNumber value={leftShown ? Math.abs(left) : calories} />
+          {leftShown ? (
+            <span className="text-[1rem] font-medium text-ink-2">kcal {left >= 0 ? "left" : "over"}</span>
+          ) : goal !== null ? (
+            <span className="text-ink-3">/ {whole(goal)}</span>
+          ) : (
+            <span className="text-[1rem] font-medium text-ink-2">kcal</span>
+          )}
         </span>
-        <span key={leftShown ? "left" : "eaten"} className="hero-in mt-1.5 block">
-          <RollingNumber
-            value={big}
-            className={`num block tracking-[-0.02em] ${big >= 10000 ? "text-[3.25rem] leading-[3rem]" : "text-[4.25rem] leading-[3.75rem]"}`}
-          />
+      </span>
+      <Gauge value={goal ? calories / goal : 0} size={76} stroke={8} color="var(--color-ink)">
+        <span className="grid size-8 place-items-center rounded-full bg-cta text-on-cta">
+          <Flame className="size-[18px] fill-current" strokeWidth={0} />
         </span>
-        <span key={small} className="step-in mt-2 text-caption leading-[18px] text-ink-2">
-          {small}
-        </span>
-      </button>
-    </div>
+      </Gauge>
+    </button>
   );
 }
 
-/** One macro under the ring: what was eaten against its goal, a thin bar, and its name. */
-function MacroColumn({
-  macro,
-  label,
-  total,
+/**
+ * The week the day on show belongs to, a ring a day filled as far as that day's calories got.
+ * Tapping a day opens it. Food is held from the Monday before last, so an arrow at the end
+ * reaches the other of the two weeks.
+ */
+function DietWeek({
+  date,
+  today,
+  caloriesOn,
   goal,
+  onPick,
 }: {
-  macro: "protein" | "carbs" | "fat";
-  label: string;
-  total: number;
+  date: string;
+  today: string;
+  caloriesOn: (date: string) => number;
   goal: number | null;
+  onPick: (date: string) => void;
 }) {
+  const floor = logFloor(today);
+  const week = weekDates(date);
+  const earlier = addDays(week[0], -1);
+  const later = addDays(week[6], 1);
+  const arrow = "pressable grid h-11 w-6 shrink-0 place-items-center self-end text-ink-2";
   return (
-    <div className="flex flex-col items-center">
-      <p className="num whitespace-nowrap text-[1.875rem] leading-8">
-        <RollingNumber value={total} />
-        <span className="text-[1rem] font-medium text-ink-2">{goal !== null ? ` / ${goal}` : " g"}</span>
-      </p>
-      <div className="w-full pt-2.5">
-        {goal !== null ? (
-          <Bar label={label} total={total} goal={goal} tone={MACRO_TONE[macro].bar} thin />
-        ) : (
-          <div className="h-1 rounded-full bg-white/10" aria-hidden="true" />
-        )}
-      </div>
-      <p className="flex items-center gap-1.5 pt-[9px] text-caption leading-[18px] text-ink-2">
-        {label}
-        {goal !== null && goal > 0 && total >= goal ? (
-          <Check className={`pop-in size-3.5 ${MACRO_TONE[macro].text}`} strokeWidth={3.5} aria-label="goal reached" />
-        ) : null}
-      </p>
-    </div>
+    <nav aria-label="Day" className="flex items-end">
+      {earlier >= floor ? (
+        <button type="button" className={arrow} aria-label="Last week" onClick={() => onPick(earlier)}>
+          <ChevronLeft className="size-5" strokeWidth={1.9} aria-hidden="true" />
+        </button>
+      ) : null}
+      <ol className="flex min-w-0 flex-1 justify-between">
+        {week.map((d) => {
+          const dow = weekdayOf(d);
+          const on = d === date;
+          const open = d <= today && d >= floor;
+          const eaten = open ? caloriesOn(d) : 0;
+          const share = goal ? Math.min(eaten / goal, 1) : eaten > 0 ? 1 : 0;
+          return (
+            <li key={d}>
+              <button
+                type="button"
+                disabled={!open}
+                aria-current={on ? "date" : undefined}
+                aria-label={`${WEEKDAY_LONG[dow]}${d === today ? ", today" : ""}: ${eaten.toLocaleString("en-GB")} kilocalories`}
+                onClick={() => onPick(d)}
+                className="pressable flex w-9 flex-col items-center gap-1 rounded-2xl pb-1 pt-0.5 disabled:opacity-40"
+              >
+                <span className={`text-xs font-semibold leading-4 ${on ? "text-ink" : "text-ink-2"}`} aria-hidden="true">
+                  {WEEKDAY_LETTER[dow]}
+                </span>
+                <span
+                  className={`grid size-8 place-items-center rounded-full ${on ? "bg-[rgb(245_245_242/0.14)]" : ""}`}
+                  aria-hidden="true"
+                >
+                  <svg width="28" height="28" viewBox="0 0 28 28" className="-rotate-90">
+                    <circle cx="14" cy="14" r="11" fill="none" stroke="rgb(245 245 242 / 0.16)" strokeWidth="3.5" />
+                    <circle
+                      cx="14"
+                      cy="14"
+                      r="11"
+                      fill="none"
+                      stroke="var(--color-accent)"
+                      strokeWidth="3.5"
+                      strokeLinecap="round"
+                      pathLength={100}
+                      strokeDasharray={`${share * 100} 100`}
+                      opacity={share > 0 ? 1 : 0}
+                    />
+                  </svg>
+                </span>
+              </button>
+            </li>
+          );
+        })}
+      </ol>
+      {later <= today ? (
+        <button type="button" className={arrow} aria-label="This week" onClick={() => onPick(later)}>
+          <ChevronRight className="size-5" strokeWidth={1.9} aria-hidden="true" />
+        </button>
+      ) : null}
+    </nav>
   );
 }

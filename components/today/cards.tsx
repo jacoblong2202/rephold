@@ -227,7 +227,7 @@ const MACRO = {
  * A dial: three quarters of a circle, open at the bottom, filled as far as `value` (0 to 1),
  * with whatever it is given sitting in the middle.
  */
-function Gauge({
+export function Gauge({
   value,
   size,
   stroke,
@@ -276,7 +276,7 @@ function Gauge({
 }
 
 /** One macro: how much is left of its goal, and a dial of how far it has got. */
-function MacroTile({ kind, total, goal }: { kind: keyof typeof MACRO; total: number; goal: number | null }) {
+export function MacroTile({ kind, total, goal }: { kind: keyof typeof MACRO; total: number; goal: number | null }) {
   const { name, color, icon: Icon } = MACRO[kind];
   const left = goal === null ? null : goal - total;
   const shown = Math.round(left === null ? total : Math.abs(left));
