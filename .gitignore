@@ -48,3 +48,6 @@ next-env.d.ts
 
 # Per-machine Claude settings.
 .claude/settings.local.json
+
+# full-size badge artwork; the app uses public/badges
+/badges-1024

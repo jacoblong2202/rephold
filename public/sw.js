@@ -1,7 +1,7 @@
 // Service worker: lets the app open with no signal. It keeps the app's own pages and
 // files, never anyone's data. The pages are the same for everyone; what someone has
 // logged is kept separately by the app itself and removed when they sign out.
-const VERSION = "v6";
+const VERSION = "v7";
 const PAGES = `rephold-pages-${VERSION}`;
 const FILES = `rephold-files-${VERSION}`;
 // The 3D exercise demos someone has opened, and the player that draws them. Neither is named

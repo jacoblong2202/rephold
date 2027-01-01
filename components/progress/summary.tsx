@@ -1,8 +1,7 @@
 "use client";
 
-import { Award } from "lucide-react";
 import Link from "next/link";
-import { Hex } from "@/components/milestones/BadgeMark";
+import { BadgesMark } from "@/components/milestones/BadgeMark";
 import { FlameMark } from "@/components/ui/FlameMark";
 
 /** The streak and the badges, side by side. Either one opens Milestones. */
@@ -24,9 +23,7 @@ export function StreakBadges({ streak, earned }: { streak: number; earned: numbe
         className={tile}
         aria-label={`${earned === null ? "Badges" : `${earned} badges earned`}. Open Milestones`}
       >
-        <Hex size={64} color="linear-gradient(160deg, #3b4152, #181b24)" className="text-habit">
-          <Award className="size-7" strokeWidth={1.8} />
-        </Hex>
+        <BadgesMark size={64} />
         <span className="num text-[1.75rem] leading-7" aria-hidden="true">
           {earned ?? "–"}
         </span>

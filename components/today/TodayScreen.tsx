@@ -3,6 +3,7 @@
 import { Sparkles } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useState, type ReactNode } from "react";
+import { FoodEntrySheet } from "@/components/diet/FoodEntrySheet";
 import { FlameMark } from "@/components/ui/FlameMark";
 import { ErrorState, Screen, Skeleton } from "@/components/ui/primitives";
 import { cn } from "@/lib/cn";
@@ -34,6 +35,7 @@ export function TodayScreen() {
       return null; // Private mode: the offer simply shows again next visit.
     }
   });
+  const [foodId, setFoodId] = useState<string | null>(null);
   const { ref: pager, at, settled: page, show, bind } = usePager();
 
   // The tutorial points at parts on both sets of cards, so it says which one it is about to show.
@@ -126,7 +128,7 @@ export function TodayScreen() {
         {page === 0 ? (
           <>
             <ListHead title="Logged today" href="/diet" link="Diet" />
-            <LoggedToday logs={eaten} />
+            <LoggedToday logs={eaten} onOpen={setFoodId} />
           </>
         ) : (
           <>
@@ -143,6 +145,7 @@ export function TodayScreen() {
           </>
         )}
       </Screen>
+      <FoodEntrySheet id={foodId} onClose={() => setFoodId(null)} />
     </>
   );
 }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { badgesFor, longestStreak, nextStreakBadge } from "@/lib/badges";
+import { badgesFor, earlyWorkouts, longestStreak, nextStreakBadge, NO_TALLY } from "@/lib/badges";
 import { changeOver } from "@/lib/weight";
 
 const day = (date: string, complete = true, freeze_used = false) => ({ date, complete, freeze_used });
@@ -31,25 +31,51 @@ describe("longestStreak", () => {
 
 describe("badgesFor", () => {
   it("earns nothing from nothing", () => {
-    expect(badgesFor({ streak: 0, workouts: 0, bests: 0, meals: 0 }).filter((b) => b.earned)).toEqual([]);
+    expect(badgesFor(NO_TALLY).filter((b) => b.earned)).toEqual([]);
   });
 
   it("earns a badge exactly at its number", () => {
-    const earned = badgesFor({ streak: 7, workouts: 1, bests: 0, meals: 4 })
+    const earned = badgesFor({ ...NO_TALLY, streak: 7, workouts: 1, meals: 4 })
       .filter((b) => b.earned)
       .map((b) => b.id);
-    expect(earned).toEqual(["streak-7", "workout-1"]);
+    expect(earned).toEqual(["streak-3", "streak-7", "workout-1"]);
   });
 
   it("earns every lower badge of a kind", () => {
-    const earned = badgesFor({ streak: 40, workouts: 0, bests: 0, meals: 0 }).filter((b) => b.earned);
-    expect(earned.map((b) => b.at)).toEqual([7, 14, 30]);
+    const earned = badgesFor({ ...NO_TALLY, streak: 40 }).filter((b) => b.earned);
+    expect(earned.map((b) => b.at)).toEqual([3, 7, 14, 30]);
+  });
+});
+
+describe("the new badges", () => {
+  it("counts tonnes, not kilograms", () => {
+    const ids = (tonnes: number) => badgesFor({ ...NO_TALLY, tonnes }).filter((b) => b.earned).map((b) => b.id);
+    expect(ids(9.99)).toEqual([]);
+    expect(ids(10)).toEqual(["lifted-10t"]);
+    expect(ids(120)).toEqual(["lifted-10t", "lifted-100t"]);
+  });
+
+  it("earns the once-only badges from a single time", () => {
+    const earned = badgesFor({ ...NO_TALLY, scans: 1, goalReached: 1, groups: 1, coachAsks: 3, earlyWorkouts: 1 });
+    expect(earned.filter((b) => b.earned).map((b) => b.id)).toEqual(["scan-1", "weight-goal", "group-join", "coach-1", "early-bird"]);
+  });
+
+  it("has a picture for every badge", async () => {
+    const { existsSync } = await import("node:fs");
+    const missing = badgesFor(NO_TALLY).filter((b) => !existsSync(`public/badges/${b.id}.png`));
+    expect(missing.map((b) => b.id)).toEqual([]);
+  });
+
+  it("counts a workout as early from 4 until 8 in the morning", () => {
+    const at = (hour: number) => new Date(2026, 2, 10, hour, 30).toISOString();
+    expect(earlyWorkouts([at(3), at(4), at(7), at(8), at(19), null])).toBe(2);
   });
 });
 
 describe("nextStreakBadge", () => {
   it("is the first one above the streak", () => {
-    expect(nextStreakBadge(0)).toBe(7);
+    expect(nextStreakBadge(0)).toBe(3);
+    expect(nextStreakBadge(3)).toBe(7);
     expect(nextStreakBadge(7)).toBe(14);
     expect(nextStreakBadge(99)).toBe(100);
   });

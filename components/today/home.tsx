@@ -14,7 +14,6 @@ import { formatTime, weekDates } from "@/lib/dates";
 import type { DayInfo, Workout } from "@/lib/day";
 import { inHue } from "@/lib/habitLook";
 import { haptic } from "@/lib/haptics";
-import { handOffScan } from "@/lib/scanHandoff";
 import { scheduledFor, type WorkoutMove } from "@/lib/schedule";
 import { useStore } from "@/lib/store";
 import { Gauge, MACRO } from "./cards";
@@ -286,7 +285,7 @@ export function ListHead({ title, href, link }: { title: string; href: string; l
 }
 
 /** What has been eaten today, newest first. Each row opens Diet, where it can be changed. */
-export function LoggedToday({ logs }: { logs: Row<"protein_logs">[] }) {
+export function LoggedToday({ logs, onOpen }: { logs: Row<"protein_logs">[]; onOpen: (id: string) => void }) {
   if (logs.length === 0) {
     return (
       <div className="pane flex flex-col items-center gap-3 !rounded-[22px] !py-7 text-center">
@@ -303,11 +302,11 @@ export function LoggedToday({ logs }: { logs: Row<"protein_logs">[] }) {
         .sort((a, b) => b.created_at.localeCompare(a.created_at))
         .map((log) => (
           <li key={log.id}>
-            <Link
-              href="/diet"
-              onClick={() => handOffScan({ kind: "detail", id: log.id })}
+            <button
+              type="button"
+              onClick={() => onOpen(log.id)}
               aria-label={`${log.label?.trim() || "Protein"}. Open its nutrition`}
-              className="pane pressable flex items-center gap-3 !rounded-[22px] !px-3.5 !py-3"
+              className="pane pressable flex w-full items-center gap-3 !rounded-[22px] !px-3.5 !py-3 text-left"
             >
               {log.thumb ? (
                 // eslint-disable-next-line @next/next/no-img-element -- a tiny data URL made on the device
@@ -328,7 +327,7 @@ export function LoggedToday({ logs }: { logs: Row<"protein_logs">[] }) {
                   {whole(log.calories)} <span className="text-xs font-medium text-ink-2">kcal</span>
                 </span>
               ) : null}
-            </Link>
+            </button>
           </li>
         ))}
     </ul>

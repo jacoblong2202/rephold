@@ -1,9 +1,9 @@
 /**
  * Something asked for on another page, waiting for the Diet page to carry it out: a food
- * scan, the box for typing a meal, or one logged food to open.
+ * scan, or the box for typing a meal.
  * It lives in memory only: moving between pages keeps it, a reload drops it.
  */
-export type ScanHandoff = { kind: "live" } | { kind: "file"; file: File } | { kind: "type" } | { kind: "detail"; id: string };
+export type ScanHandoff = { kind: "live" } | { kind: "file"; file: File } | { kind: "type" };
 
 let pending: ScanHandoff | null = null;
 

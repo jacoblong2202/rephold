@@ -180,11 +180,7 @@ export function DietScreen() {
       if (!takeScan(waiting)) return;
       if (waiting.kind === "file") void onFile(waiting.file);
       else if (waiting.kind === "type") setSheet("quick");
-      else if (waiting.kind === "detail") {
-        setViewDate(null);
-        setDetailId(waiting.id);
-        setSheet("detail");
-      } else open();
+      else open();
     }, 0);
     return () => clearTimeout(timer);
   });

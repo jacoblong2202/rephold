@@ -1,12 +1,12 @@
 "use client";
 
-import { Award, Share } from "lucide-react";
+import { Share } from "lucide-react";
 import { IconButton } from "@/components/ui/Button";
 import { FlameMark } from "@/components/ui/FlameMark";
 import { ErrorState, Screen, Skeleton, SubHeader } from "@/components/ui/primitives";
 import { cn } from "@/lib/cn";
 import { useStore } from "@/lib/store";
-import { BadgeMark, Hex } from "./BadgeMark";
+import { BadgeMark, BadgesMark } from "./BadgeMark";
 import { useMilestones } from "./useMilestones";
 
 /** Milestones: the streak, the longest it has been, and every badge, earned or not. */
@@ -62,9 +62,7 @@ export function MilestonesScreen() {
           </p>
         </div>
         <div className="flex flex-col items-center gap-2" aria-label={`${earned} badges earned`}>
-          <Hex size={96} color="linear-gradient(160deg, #3b4152, #181b24)" className="text-habit">
-            <Award className="size-10" strokeWidth={1.8} />
-          </Hex>
+          <BadgesMark size={96} />
           <p className="num text-[2rem] leading-8" aria-hidden="true">
             {badges ? earned : "–"}
           </p>
@@ -95,7 +93,7 @@ export function MilestonesScreen() {
       ) : !badges || status === "loading" || !data ? (
         <div role="status" aria-label="Loading your badges" className="grid grid-cols-3 gap-x-2 gap-y-5 pt-3">
           {Array.from({ length: 9 }, (_, i) => (
-            <Skeleton key={i} className="mx-auto size-[68px] !rounded-full" />
+            <Skeleton key={i} className="mx-auto size-[76px] !rounded-full" />
           ))}
         </div>
       ) : (
@@ -107,7 +105,7 @@ export function MilestonesScreen() {
               style={{ animationDelay: `${i * 30}ms` }}
               aria-label={`${b.name}, ${b.need}: ${b.earned ? "earned" : "not earned yet"}`}
             >
-              <BadgeMark kind={b.kind} earned={b.earned} />
+              <BadgeMark id={b.id} earned={b.earned} />
               <span className={cn("text-callout font-semibold leading-4", b.earned ? "text-ink" : "text-ink-2")} aria-hidden="true">
                 {b.name}
               </span>
