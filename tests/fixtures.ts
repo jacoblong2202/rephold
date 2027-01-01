@@ -63,6 +63,7 @@ export const meal = (date: string, grams: number, over: Partial<Row<"protein_log
   calories: null,
   carbs_g: null,
   fat_g: null,
+  facts: null,
   label: null,
   thumb: null,
   created_at: STAMP,

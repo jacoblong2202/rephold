@@ -49,10 +49,14 @@ const Estimate = z.object({
       protein_g: z.number(),
       carbs_g: z.number(),
       fat_g: z.number(),
+      fiber_g: z.number(),
+      sugar_g: z.number(),
+      sodium_mg: z.number(),
     }),
   ),
   name: z.string(),
   confidence: z.enum(["low", "medium", "high"]),
+  health_score: z.number(),
   note: z.string(),
 });
 
@@ -68,8 +72,9 @@ Cooking fat and sauces: typical values for a cooked dish already include the fat
 If a nutrition label or a recognisable branded pack is readable, use its figures in preference to typical values, scaled to the amount shown.
 
 How to fill in the fields:
-- items: each food with its weight in grams and its own calories, protein_g, carbs_g and fat_g. Whole numbers. Do not give totals for the meal: the app adds the items up.
+- items: each food with its weight in grams and its own calories, protein_g, carbs_g and fat_g, then its fiber_g, sugar_g (total sugars) and sodium_mg from the same typical values. Whole numbers. Do not give totals for the meal: the app adds the items up.
 - name: a short plain name for the whole meal, as someone would write it in a food diary, under 50 characters.
+- health_score: a whole number from 1 to 10 for how well the meal as a whole serves someone eating for health and fitness. 9 or 10 for mostly whole foods with good protein and fibre and little added sugar or salt; around 5 for an ordinary mixed meal; 1 to 3 for mostly sugar, refined starch or fried fat with little else. Judge the food, not the portion size.
 - confidence: "high" when a label is readable or the food and portion are unambiguous, "low" when portions are hidden or the dish is mixed, "medium" otherwise.
 - note: one short sentence naming what would most change the numbers (for example how it was cooked), or an empty string if nothing would.
 
@@ -87,8 +92,9 @@ Work through the description one food at a time:
 Typical values for a cooked dish already include the fat it is normally cooked with, so add oil, butter, dressing or sauce as its own item only when the description mentions it. For a named packaged product or a dish from a named restaurant chain, use its published figures if you know them.
 
 How to fill in the fields:
-- items: each food with its weight in grams and its own calories, protein_g, carbs_g and fat_g. Whole numbers. Do not give totals for the meal: the app adds the items up.
+- items: each food with its weight in grams and its own calories, protein_g, carbs_g and fat_g, then its fiber_g, sugar_g (total sugars) and sodium_mg from the same typical values. Whole numbers. Do not give totals for the meal: the app adds the items up.
 - name: a short plain name for the whole meal, as someone would write it in a food diary, under 50 characters.
+- health_score: a whole number from 1 to 10 for how well the meal as a whole serves someone eating for health and fitness. 9 or 10 for mostly whole foods with good protein and fibre and little added sugar or salt; around 5 for an ordinary mixed meal; 1 to 3 for mostly sugar, refined starch or fried fat with little else. Judge the food, not the portion size.
 - confidence: "high" when amounts are stated and the foods are unambiguous, "low" when the description is vague, "medium" otherwise.
 - note: one short sentence saying what serving you assumed when the person gave no amount, otherwise an empty string.
 
@@ -239,11 +245,25 @@ export async function POST(request: Request) {
         total((food) => food.fat_g),
         500,
       ),
+      grams,
+      fiber: whole(
+        total((food) => food.fiber_g),
+        500,
+      ),
+      sugar: whole(
+        total((food) => food.sugar_g),
+        1000,
+      ),
+      sodium: whole(
+        total((food) => food.sodium_mg),
+        50000,
+      ),
       items: foods.map((item) => ({
         name: item.name.trim().slice(0, 60),
         portion: `about ${whole(item.grams, 20000)} g`,
         calories: whole(item.calories, 5000),
       })),
+      health: whole(parsed.health_score, 10) || 1,
       confidence: parsed.confidence,
       // A stray bracket from the reply's formatting sometimes trails the sentence.
       note: parsed.note.replace(/[\s{}[\]"]+$/, "").slice(0, 200),

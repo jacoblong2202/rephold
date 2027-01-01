@@ -233,6 +233,7 @@ export function buildExample(real: AppData, today: string): Example {
         calories: Math.round((calories * share * part) / 5) * 5,
         carbs_g: Math.round(carbs * share * part),
         fat_g: Math.round(fat * share * part),
+        facts: null,
         thumb: null,
         created_at: at(date, [8, 13, 19][i], 10),
       };

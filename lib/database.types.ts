@@ -119,6 +119,24 @@ export type Database = {
         };
         Relationships: [];
       };
+      coach_asks: {
+        Row: {
+          created_at: string;
+          id: string;
+          user_id: string;
+        };
+        Insert: {
+          created_at?: string;
+          id?: string;
+          user_id?: string;
+        };
+        Update: {
+          created_at?: string;
+          id?: string;
+          user_id?: string;
+        };
+        Relationships: [];
+      };
       food_scans: {
         Row: {
           created_at: string;
@@ -280,6 +298,7 @@ export type Database = {
           carbs_g: number | null;
           created_at: string;
           date: string;
+          facts: Json | null;
           fat_g: number | null;
           grams: number;
           id: string;
@@ -292,6 +311,7 @@ export type Database = {
           carbs_g?: number | null;
           created_at?: string;
           date: string;
+          facts?: Json | null;
           fat_g?: number | null;
           grams: number;
           id?: string;
@@ -304,6 +324,7 @@ export type Database = {
           carbs_g?: number | null;
           created_at?: string;
           date?: string;
+          facts?: Json | null;
           fat_g?: number | null;
           grams?: number;
           id?: string;
@@ -318,6 +339,7 @@ export type Database = {
           calories: number | null;
           carbs_g: number | null;
           created_at: string;
+          facts: Json | null;
           fat_g: number | null;
           grams: number;
           id: string;
@@ -329,6 +351,7 @@ export type Database = {
           calories?: number | null;
           carbs_g?: number | null;
           created_at?: string;
+          facts?: Json | null;
           fat_g?: number | null;
           grams: number;
           id?: string;
@@ -340,6 +363,7 @@ export type Database = {
           calories?: number | null;
           carbs_g?: number | null;
           created_at?: string;
+          facts?: Json | null;
           fat_g?: number | null;
           grams?: number;
           id?: string;
@@ -608,6 +632,7 @@ export type Database = {
           max_weight_kg: number;
         }[];
       };
+      coach_open: { Args: never; Returns: boolean };
       food_scans_open: { Args: never; Returns: boolean };
       food_by_day: {
         Args: { p_from: string; p_to: string };

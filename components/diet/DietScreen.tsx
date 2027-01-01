@@ -24,7 +24,9 @@ import { addDays, formatLong, formatTime, weekDates, WEEKDAY_LETTER, WEEKDAY_LON
 import { computeDay } from "@/lib/day";
 import {
   canScanLive,
+  estimateFacts,
   prepareImage,
+  readFacts,
   recentFoods,
   scanFood,
   SCAN_MESSAGE,
@@ -34,7 +36,7 @@ import {
 import { haptic } from "@/lib/haptics";
 import { logFloor, useStore, type FoodEntry } from "@/lib/store";
 import { FoodForm } from "./FoodSheet";
-import { LogDetail } from "./LogDetail";
+import { Nutrition, servingOf, servingsEntry, type NutritionFood } from "./Nutrition";
 import { peekScan, takeScan } from "@/lib/scanHandoff";
 import { Gauge, MacroTile } from "@/components/today/cards";
 import { GoalsSheet, goalsSet } from "./MacroGoals";
@@ -70,7 +72,7 @@ export function DietScreen() {
     deleteMeal,
     toast,
   } = useStore();
-  const [sheet, setSheet] = useState<"meal" | "food" | "detail" | "edit" | "quick" | null>(null);
+  const [sheet, setSheet] = useState<"meal" | "food" | "nutrition" | "detail" | "edit" | "quick" | null>(null);
   // The day on show. Null is today, so the page follows midnight on its own.
   const [viewDate, setViewDate] = useState<string | null>(null);
   // The full-screen camera: live where the page allows one, the wait after any photo, and the
@@ -98,7 +100,7 @@ export function DietScreen() {
     setScan({ phase: "error", thumb, image, code, note });
     // A photo with no food in it is answered over the photo itself, one tap from another go.
     if (code !== "no_food") setScanner(false);
-    setSheet((open) => (open === "food" ? null : open));
+    setSheet((open) => (open === "food" || open === "nutrition" ? null : open));
   };
 
   async function analyse(image: string, thumb: string, hint?: string) {
@@ -115,11 +117,11 @@ export function DietScreen() {
       scanFresh.current = false;
       setScan({ phase: "result", thumb, image, estimate: result.estimate, rescanning: false });
       if (!fresh) {
-        setSheet("food");
+        setSheet("nutrition");
         return;
       }
       setTimeout(() => {
-        if (mine === run.current) setSheet("food");
+        if (mine === run.current) setSheet("nutrition");
       }, TICK_BEAT_MS);
     } else {
       failed(result.code, thumb, image);
@@ -177,7 +179,12 @@ export function DietScreen() {
     const timer = setTimeout(() => {
       if (!takeScan(waiting)) return;
       if (waiting.kind === "file") void onFile(waiting.file);
-      else open();
+      else if (waiting.kind === "type") setSheet("quick");
+      else if (waiting.kind === "detail") {
+        setViewDate(null);
+        setDetailId(waiting.id);
+        setSheet("detail");
+      } else open();
     }, 0);
     return () => clearTimeout(timer);
   });
@@ -249,6 +256,47 @@ export function DietScreen() {
   const landed = scan?.phase === "result" && scanner ? scan : null;
   const onScanner = scan?.phase === "analysing" ? scan : (noFood ?? landed);
   const detail = detailId ? (logs.find((l) => l.id === detailId) ?? null) : null;
+
+  // The one food on the Nutrition screen: an estimate waiting to be logged, or a food from the log.
+  const estimated = sheet === "nutrition" && (scan?.phase === "result" || scan?.phase === "described") ? scan : null;
+  const viewing = sheet === "detail" ? detail : null;
+  const nutrition: NutritionFood | null = estimated
+    ? {
+        key: `${estimated.estimate.name}-${estimated.estimate.calories}-${estimated.estimate.protein}`,
+        name: estimated.estimate.name,
+        time: null,
+        thumb: estimated.thumb,
+        serving: {
+          calories: estimated.estimate.calories,
+          protein: estimated.estimate.protein,
+          carbs: estimated.estimate.carbs,
+          fat: estimated.estimate.fat,
+          facts: estimateFacts(estimated.estimate),
+        },
+        servings: 1,
+        items: estimated.estimate.items,
+        note: [
+          estimated.estimate.confidence === "high" ? "An estimate." : "A rough estimate.",
+          estimated.estimate.note,
+          "Change anything that looks off with Edit the numbers.",
+        ]
+          .filter(Boolean)
+          .join(" "),
+      }
+    : viewing
+      ? {
+          key: viewing.id,
+          name: viewing.label?.trim() || "Protein",
+          time: viewing.created_at,
+          thumb: viewing.thumb,
+          ...servingOf(
+            { calories: viewing.calories, protein: viewing.grams, carbs: viewing.carbs_g ?? 0, fat: viewing.fat_g ?? 0 },
+            readFacts(viewing.facts),
+          ),
+        }
+      : null;
+  const mealSaved = (name: string, protein: number, calories: number | null) =>
+    data.savedMeals.some((m) => m.name === name && m.grams === protein && m.calories === calories);
 
   return (
     <Screen className="today !px-4">
@@ -657,6 +705,71 @@ export function DietScreen() {
         onClose={() => (noFood ? dismissScan() : setScanner(false))}
       />
 
+      <Nutrition
+        food={nutrition}
+        title={estimated ? "Check and log" : "Logged food"}
+        onClose={() => (estimated ? closeFood() : setSheet(null))}
+        saved={
+          nutrition
+            ? mealSaved(
+                nutrition.name,
+                Math.round(nutrition.serving.protein * nutrition.servings),
+                nutrition.serving.calories === null ? null : Math.round(nutrition.serving.calories * nutrition.servings),
+              )
+            : false
+        }
+        onSave={(servings) => {
+          if (!nutrition) return;
+          const meal = servingsEntry(nutrition.name, nutrition.thumb, nutrition.serving, servings);
+          void addMeal(meal.name, meal.protein, nutrition.serving.calories === null ? undefined : meal);
+          toast({ title: `Saved ${meal.name} to your meals` });
+        }}
+        actions={
+          estimated
+            ? [{ label: "Edit the numbers", icon: PencilLine, onClick: () => setSheet("food") }]
+            : viewing
+              ? [
+                  {
+                    label: viewing.calories !== null ? "Edit the numbers" : "Add calories, carbs and fat",
+                    icon: PencilLine,
+                    onClick: () => setSheet("edit"),
+                  },
+                  {
+                    label: isToday ? "Remove from today" : `Remove from ${dayName}`,
+                    icon: Trash2,
+                    danger: true,
+                    onClick: () => {
+                      setSheet(null);
+                      removeProtein(viewing.id);
+                    },
+                  },
+                ]
+              : []
+        }
+        onFix={
+          estimated?.phase === "result"
+            ? (hint) => {
+                setScan({ ...estimated, rescanning: true });
+                void analyse(estimated.image, estimated.thumb, hint);
+              }
+            : undefined
+        }
+        fixing={estimated?.phase === "result" && estimated.rescanning}
+        doneLabel={estimated ? "Log meal" : "Done"}
+        onDone={(servings) => {
+          if (!nutrition) return;
+          if (estimated) {
+            logFood(servingsEntry(nutrition.name, nutrition.thumb, nutrition.serving, servings));
+          } else if (viewing) {
+            // Only a changed amount is worth saving again.
+            if (viewing.calories !== null && Math.abs(servings - nutrition.servings) > 0.001) {
+              updateFood(viewing.id, servingsEntry(nutrition.name, nutrition.thumb, nutrition.serving, servings));
+            }
+            setSheet(null);
+          }
+        }}
+      />
+
       <Sheet open={sheet === "food"} onClose={closeFood} title={pending ? "Check and log" : "Add a meal"}>
         {sheet !== "food" ? null : scan?.phase === "described" ? (
           <FoodForm thumb={null} estimate={scan.estimate} source="what you typed" onLog={logFood} />
@@ -706,7 +819,7 @@ export function DietScreen() {
             onEstimate={(estimate) => {
               haptic("success");
               setScan({ phase: "described", thumb: null, estimate });
-              setSheet("food");
+              setSheet("nutrition");
             }}
             onByHand={() => setSheet("food")}
           />
@@ -731,40 +844,6 @@ export function DietScreen() {
             onLog={(food) => {
               updateFood(detail.id, food);
               setSheet(null);
-            }}
-          />
-        ) : null}
-      </Sheet>
-
-      <Sheet open={sheet === "detail" && Boolean(detail)} onClose={() => setSheet(null)} title="Logged food">
-        {sheet === "detail" && detail ? (
-          <LogDetail
-            log={detail}
-            saved={data.savedMeals.some(
-              (m) => m.name === detail.label && m.grams === detail.grams && m.calories === detail.calories,
-            )}
-            onSave={() => {
-              if (!detail.label) return;
-              haptic("success");
-              void addMeal(
-                detail.label,
-                detail.grams,
-                detail.calories !== null
-                  ? {
-                      calories: detail.calories,
-                      carbs: detail.carbs_g ?? 0,
-                      fat: detail.fat_g ?? 0,
-                      thumb: detail.thumb,
-                    }
-                  : undefined,
-              );
-              toast({ title: `Saved ${detail.label} to your meals` });
-            }}
-            onEdit={() => setSheet("edit")}
-            removeLabel={isToday ? "Remove from today" : `Remove from ${dayName}`}
-            onRemove={() => {
-              setSheet(null);
-              removeProtein(detail.id);
             }}
           />
         ) : null}

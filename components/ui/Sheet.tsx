@@ -11,7 +11,7 @@ import { holdPage } from "@/lib/scrollLock";
  * lays the keyboard over the page without resizing it, so anything pinned to the bottom edge
  * has to be lifted by this much to stay in view.
  */
-function useKeyboardInset(active: boolean) {
+export function useKeyboardInset(active: boolean) {
   const [inset, setInset] = useState(0);
   useEffect(() => {
     const view = window.visualViewport;

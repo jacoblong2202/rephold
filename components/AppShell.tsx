@@ -3,6 +3,7 @@
 import { AnimatePresence } from "framer-motion";
 import { usePathname, useRouter } from "next/navigation";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { MonthReview } from "@/components/coach/MonthReview";
 import { ScanConsent } from "@/components/diet/ScanConsent";
 import { DayComplete } from "@/components/today/DayComplete";
 import { Tour } from "@/components/Tour";
@@ -114,6 +115,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           example={showingExample}
         />
       ) : null}
+      {launched && onboarded && !touring && !onOnboarding && !celebrating ? <MonthReview /> : null}
       {/* Last, so it sits over the camera when the first photo is about to be sent. */}
       <ScanConsent />
     </>

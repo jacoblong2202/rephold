@@ -7,7 +7,7 @@ import { ExerciseHistory } from "@/components/training/ExerciseHistory";
 import { CustomExerciseForm } from "@/components/training/ExerciseLibrary";
 import { Segmented } from "@/components/ui/controls";
 import { GrowSheet } from "@/components/ui/GrowSheet";
-import { ErrorState, PageHeader, Screen, SectionLabel, Skeleton } from "@/components/ui/primitives";
+import { ErrorState, PageHeader, Screen, Skeleton } from "@/components/ui/primitives";
 import { Sheet } from "@/components/ui/Sheet";
 import { WeightLogSheet } from "@/components/weight/WeightLogSheet";
 import type { Row } from "@/lib/database.types";
@@ -24,7 +24,7 @@ import { GymDetail, WorkoutSets } from "./GymDetail";
 import { HabitsDetail } from "./HabitsDetail";
 import { useMilestones } from "@/components/milestones/useMilestones";
 import { Loading, Retry } from "./parts";
-import { CurrentWeight, StreakBadges, WeeklyTraining, WeightChanges } from "./summary";
+import { StreakBadges } from "./summary";
 import { WeightDetail } from "./WeightDetail";
 
 const SPANS: { value: Span; label: string }[] = [
@@ -295,18 +295,6 @@ export function ProgressScreen() {
       {header}
 
       <StreakBadges streak={streak} earned={milestones.badges ? milestones.earned : null} />
-      <CurrentWeight
-        weighIns={weighIns}
-        goalKg={goalKg}
-        goalDate={profile.goal_date}
-        unit={unit}
-        today={today}
-        onLog={() => setLogging(true)}
-      />
-      {sessions ? <WeeklyTraining sessions={sessions} volumeOf={volumeOf} unit={unit} today={today} /> : null}
-      <WeightChanges weighIns={weighIns} unit={unit} today={today} />
-
-      <SectionLabel>Over time</SectionLabel>
       {range}
 
       <div data-tour="progress-gym">

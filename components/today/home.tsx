@@ -14,6 +14,7 @@ import { formatTime, weekDates } from "@/lib/dates";
 import type { DayInfo, Workout } from "@/lib/day";
 import { inHue } from "@/lib/habitLook";
 import { haptic } from "@/lib/haptics";
+import { handOffScan } from "@/lib/scanHandoff";
 import { scheduledFor, type WorkoutMove } from "@/lib/schedule";
 import { useStore } from "@/lib/store";
 import { Gauge, MACRO } from "./cards";
@@ -302,7 +303,12 @@ export function LoggedToday({ logs }: { logs: Row<"protein_logs">[] }) {
         .sort((a, b) => b.created_at.localeCompare(a.created_at))
         .map((log) => (
           <li key={log.id}>
-            <Link href="/diet" className="pane pressable flex items-center gap-3 !rounded-[22px] !px-3.5 !py-3">
+            <Link
+              href="/diet"
+              onClick={() => handOffScan({ kind: "detail", id: log.id })}
+              aria-label={`${log.label?.trim() || "Protein"}. Open its nutrition`}
+              className="pane pressable flex items-center gap-3 !rounded-[22px] !px-3.5 !py-3"
+            >
               {log.thumb ? (
                 // eslint-disable-next-line @next/next/no-img-element -- a tiny data URL made on the device
                 <img src={log.thumb} alt="" className="size-11 shrink-0 rounded-[14px] object-cover" />

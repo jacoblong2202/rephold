@@ -1,7 +1,8 @@
 "use client";
 
+import { Sparkles } from "lucide-react";
 import Link from "next/link";
-import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { FlameMark } from "@/components/ui/FlameMark";
 import { ErrorState, Screen, Skeleton } from "@/components/ui/primitives";
 import { cn } from "@/lib/cn";
@@ -9,6 +10,7 @@ import { toISO } from "@/lib/dates";
 import { freezeOffer } from "@/lib/day";
 import { useStore } from "@/lib/store";
 import { TOUR_STOP } from "@/lib/tour";
+import { PAGER, PAGER_PAGE, usePager } from "@/lib/usePager";
 import { DayHero } from "./DayHero";
 import { FreezeOffer, HabitsEmpty, HabitTiles } from "./cards";
 import { CaloriesCard, ListHead, LoggedToday, MacroCards, TrainingTiles, WorkoutCard } from "./home";
@@ -32,16 +34,7 @@ export function TodayScreen() {
       return null; // Private mode: the offer simply shows again next visit.
     }
   });
-  const [page, setPage] = useState(0);
-  const pager = useRef<HTMLDivElement>(null);
-
-  const show = useCallback((next: number, smooth = true) => {
-    const el = pager.current;
-    setPage(next);
-    if (!el) return;
-    const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    el.scrollTo({ left: next * el.clientWidth, behavior: smooth && !calm ? "smooth" : "instant" });
-  }, []);
+  const { ref: pager, at, settled: page, show, bind } = usePager();
 
   // The tutorial points at parts on both sets of cards, so it says which one it is about to show.
   useEffect(() => {
@@ -94,18 +87,14 @@ export function TodayScreen() {
           ref={pager}
           role="group"
           aria-label="Today's cards. Swipe for training and habits"
-          onScroll={(e) => {
-            const el = e.currentTarget;
-            const at = Math.round(el.scrollLeft / Math.max(el.clientWidth, 1));
-            if (at !== page) setPage(at);
-          }}
-          className="no-scrollbar -mx-4 flex snap-x snap-mandatory overflow-x-auto overscroll-x-contain"
+          {...bind}
+          className={cn(PAGER, "-mx-4")}
         >
-          <div className="w-full shrink-0 snap-center space-y-3 px-4 py-1" data-tour="food">
+          <div className={cn(PAGER_PAGE, "space-y-3 px-4 py-1")} data-tour="food">
             <CaloriesCard day={day} goal={data.profile.calorie_target} />
             <MacroCards day={day} profile={data.profile} />
           </div>
-          <div className="w-full shrink-0 snap-center space-y-3 px-4 py-1">
+          <div className={cn(PAGER_PAGE, "space-y-3 px-4 py-1")}>
             <WorkoutCard day={day} hasWorkouts={data.workouts.length > 0} />
             <TrainingTiles
               day={day}
@@ -124,12 +113,12 @@ export function TodayScreen() {
               key={name}
               type="button"
               role="tab"
-              aria-selected={page === i}
+              aria-selected={at === i}
               aria-label={name}
               onClick={() => show(i)}
               className="grid h-6 w-5 place-items-center"
             >
-              <span className={cn("size-[7px] rounded-full transition-colors", page === i ? "bg-ink" : "bg-white/25")} />
+              <span className={cn("size-[7px] rounded-full transition-colors", at === i ? "bg-ink" : "bg-white/25")} />
             </button>
           ))}
         </div>
@@ -175,6 +164,9 @@ function Header({ streak, children }: { streak: number; children?: ReactNode }) 
       </h1>
       <div className="flex shrink-0 items-center gap-2">
         {children}
+        <Link href="/coach" aria-label="Coach" className="round pressable grid size-10 place-items-center rounded-full">
+          <Sparkles className="size-[18px] text-ink-2" aria-hidden="true" />
+        </Link>
         <Link
           href="/milestones"
           aria-label={`${streak} day streak. Open Milestones`}

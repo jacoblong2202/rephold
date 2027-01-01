@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { Suspense, useState, type FormEvent } from "react";
+import { Suspense, useEffect, useState, type FormEvent } from "react";
 import { MailCheck } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { FieldLabel } from "@/components/ui/controls";
@@ -23,6 +23,17 @@ export function AuthForm({ mode }: { mode: Mode }) {
   // Apple and Google come first. Email and password wait behind one quieter tap.
   const [emailOpen, setEmailOpen] = useState(false);
   const [social, setSocial] = useState<Provider | null>(null);
+  // This screen is kept, hidden, once signed in, and its state with it. Left set, the button
+  // would still be spinning after signing out, with the old password still typed in.
+  useEffect(
+    () => () => {
+      setPending(false);
+      setSocial(null);
+      setPassword("");
+      setError(null);
+    },
+    [],
+  );
 
   async function onSocial(provider: Provider) {
     if (social || pending) return;

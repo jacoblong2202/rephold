@@ -15,7 +15,8 @@ import {
 } from "react";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { createClient } from "@/utils/supabase/client";
-import type { Database, Row } from "./database.types";
+import type { Database, Json, Row } from "./database.types";
+import type { FoodFacts } from "./food";
 import { addDays, todayISO, WEEKDAY_LONG, weekdayOf, weekStart } from "./dates";
 import { computeDay, computeStreak, type DayInfo, type DayStatus, type Habit, type Workout } from "./day";
 import { buildExample, hasNoHistory, type Example } from "./example";
@@ -112,6 +113,8 @@ export type FoodEntry = {
   carbs: number;
   fat: number;
   thumb: string | null;
+  /** What else is known about it: weight, fibre, sugar, salt, servings. Left out, what is stored stays. */
+  facts?: FoodFacts | null;
 };
 
 type ToastInput = { title: string; action?: { label: string; onClick: () => void } };
@@ -175,7 +178,7 @@ type Store = {
   reorderHabits: (orderedIds: string[]) => void;
 
   /** Saves a meal for one-tap logging. Give all of `food` to keep its calories, carbs and fat too. */
-  addMeal: (name: string, grams: number, food?: Pick<FoodEntry, "calories" | "carbs" | "fat" | "thumb">) => Promise<boolean>;
+  addMeal: (name: string, grams: number, food?: Pick<FoodEntry, "calories" | "carbs" | "fat" | "thumb" | "facts">) => Promise<boolean>;
   deleteMeal: (id: string) => void;
 
   /** Library entry for a name: built-in first, then the user's own. Null when untagged. */
@@ -798,7 +801,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
 
   /** Adds one row to the food log for a day, with an Undo on the confirmation. */
   const logFood = useCallback(
-    (fields: Pick<Row<"protein_logs">, "grams" | "label" | "calories" | "carbs_g" | "fat_g" | "thumb">, on: string | undefined, title: string) => {
+    (fields: Pick<Row<"protein_logs">, "grams" | "label" | "calories" | "carbs_g" | "fat_g" | "thumb" | "facts">, on: string | undefined, title: string) => {
       const d = dataRef.current;
       const today = todayRef.current;
       if (!d || !today) return;
@@ -821,7 +824,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     (grams, label = null, date) => {
       haptic("medium");
       logFood(
-        { grams, label, calories: null, carbs_g: null, fat_g: null, thumb: null },
+        { grams, label, calories: null, carbs_g: null, fat_g: null, thumb: null, facts: null },
         date,
         label ? `Added ${label} · ${grams} g` : `Added ${grams} g protein`,
       );
@@ -840,6 +843,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
           carbs_g: food.carbs,
           fat_g: food.fat,
           thumb: food.thumb,
+          facts: (food.facts ?? null) as Json | null,
         },
         date,
         `Logged ${food.name} · ${food.calories} kcal`,
@@ -858,6 +862,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         calories: food.calories,
         carbs_g: food.carbs,
         fat_g: food.fat,
+        ...(food.facts !== undefined ? { facts: food.facts as Json | null } : {}),
       };
       haptic("medium");
       applyOn(before.date, (s) => ({
@@ -981,6 +986,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         calories: food?.calories ?? null,
         carbs_g: food?.carbs ?? null,
         fat_g: food?.fat ?? null,
+        facts: (food?.facts ?? null) as Json | null,
         thumb: food?.thumb ?? null,
         created_at: new Date().toISOString(),
       };

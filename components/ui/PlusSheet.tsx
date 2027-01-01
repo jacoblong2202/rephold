@@ -1,6 +1,6 @@
 "use client";
 
-import { Camera, Dumbbell, ListChecks, Scale, type LucideProps } from "lucide-react";
+import { Camera, Dumbbell, Keyboard, ListChecks, Scale, Sparkles, type LucideProps } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useRef, useState, type ComponentType } from "react";
 import { Spinner } from "@/components/ui/Button";
@@ -11,8 +11,8 @@ import { handOffScan } from "@/lib/scanHandoff";
 import { useStore } from "@/lib/store";
 
 /**
- * The plus button's sheet: the four things a person logs, each one tap from here. Food
- * leads, because it is logged most often.
+ * The plus button's sheet: the things a person logs, each one tap from here, and the coach.
+ * Food leads, because it is logged most often.
  */
 export function PlusSheet({
   open,
@@ -68,6 +68,16 @@ export function PlusSheet({
       <div className="grid grid-cols-2 gap-2.5">
         <Tile icon={Camera} label="Scan food" note="Photo of your meal" onClick={scan} />
         <Tile
+          icon={Keyboard}
+          label="Type food"
+          note="Describe it, get the numbers"
+          onClick={() => {
+            haptic("light");
+            handOffScan({ kind: "type" });
+            go("/diet");
+          }}
+        />
+        <Tile
           icon={Dumbbell}
           label={live ? "Continue workout" : planned ? "Start workout" : "Workout"}
           note={live ? live.workout_name : planned ? planned.name : day?.trained ? "Done today" : "Pick one to start"}
@@ -91,6 +101,15 @@ export function PlusSheet({
             haptic("light");
             onClose();
             onWeight();
+          }}
+        />
+        <Tile
+          icon={Sparkles}
+          label="AI coach"
+          note="Ask about your progress"
+          onClick={() => {
+            haptic("light");
+            go("/coach");
           }}
         />
       </div>
@@ -132,7 +151,7 @@ function Tile({
       type="button"
       onClick={onClick}
       disabled={busy}
-      className="pressable flex min-h-[112px] min-w-0 flex-col items-start justify-between rounded-[20px] bg-fill p-3.5 text-left"
+      className="pressable flex min-h-[104px] min-w-0 flex-col items-start justify-between rounded-[20px] bg-fill p-3.5 text-left"
     >
       <span className="grid size-10 place-items-center rounded-full bg-fill-strong" aria-hidden="true">
         {busy ? <Spinner /> : <Icon className="size-5" strokeWidth={1.8} />}

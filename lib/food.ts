@@ -9,10 +9,50 @@ export type FoodEstimate = {
   protein: number;
   carbs: number;
   fat: number;
+  /** Weight of it all in grams, then fibre and sugar in grams and sodium in milligrams. */
+  grams: number;
+  fiber: number;
+  sugar: number;
+  sodium: number;
+  /** 1 to 10: how well the meal serves someone eating for health. */
+  health: number;
   items: { name: string; portion: string; calories: number }[];
   confidence: "low" | "medium" | "high";
   note: string;
 };
+
+/**
+ * What is known about a logged food beyond its calories and macros. Every number is for the
+ * entry as it was logged, all its servings together, so changing the servings scales them too.
+ */
+export type FoodFacts = {
+  servings?: number;
+  /** Weight in grams. */
+  grams?: number;
+  fiber?: number;
+  sugar?: number;
+  /** In milligrams. */
+  sodium?: number;
+  /** 1 to 10, and the one number here that doesn't grow with the servings. */
+  health?: number;
+};
+
+const FACT_LIMIT: Record<keyof FoodFacts, number> = { servings: 50, grams: 20000, fiber: 500, sugar: 1000, sodium: 50000, health: 10 };
+
+/** The facts stored with a food, checked, or null when there are none. */
+export function readFacts(value: unknown): FoodFacts | null {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return null;
+  const facts: FoodFacts = {};
+  for (const key of Object.keys(FACT_LIMIT) as (keyof FoodFacts)[]) {
+    const n = (value as Record<string, unknown>)[key];
+    if (typeof n === "number" && Number.isFinite(n) && n >= 0 && n <= FACT_LIMIT[key]) facts[key] = n;
+  }
+  return Object.keys(facts).length > 0 ? facts : null;
+}
+
+/** An estimate's own facts, for one serving. */
+export const estimateFacts = (estimate: FoodEstimate): FoodFacts | null =>
+  readFacts({ grams: estimate.grams || undefined, fiber: estimate.fiber, sugar: estimate.sugar, sodium: estimate.sodium, health: estimate.health || undefined });
 
 export type ScanFailure =
   | "signed_out"
@@ -146,6 +186,7 @@ export type KnownFood = {
   carbs: number;
   fat: number;
   thumb: string | null;
+  facts: FoodFacts | null;
 };
 
 type FoodRow = {
@@ -156,6 +197,7 @@ type FoodRow = {
   carbs_g: number | null;
   fat_g: number | null;
   thumb: string | null;
+  facts?: unknown;
 };
 
 export function knownFood(row: FoodRow): KnownFood | null {
@@ -169,6 +211,7 @@ export function knownFood(row: FoodRow): KnownFood | null {
     carbs: row.carbs_g ?? 0,
     fat: row.fat_g ?? 0,
     thumb: row.thumb,
+    facts: readFacts(row.facts),
   };
 }
 

@@ -2,7 +2,7 @@
 
 import { MailCheck } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useState, type FormEvent, type ReactNode } from "react";
+import { useState, type FormEvent, type ReactNode, useEffect } from "react";
 import { Button } from "@/components/ui/Button";
 import { FieldLabel } from "@/components/ui/controls";
 import { Logo } from "@/components/ui/Logo";
@@ -118,6 +118,15 @@ export function NewPasswordForm() {
   const [password, setPassword] = useState("");
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  // Kept, hidden, after it succeeds: without this it would still be spinning on the next visit.
+  useEffect(
+    () => () => {
+      setPending(false);
+      setPassword("");
+    },
+    [],
+  );
 
   async function onSubmit(e: FormEvent) {
     e.preventDefault();

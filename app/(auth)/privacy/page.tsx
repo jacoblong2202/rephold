@@ -63,6 +63,18 @@ export default function PrivacyPage() {
         <p>Estimates are a guide, not a measurement, and you can always add a meal by hand instead.</p>
       </LegalSection>
 
+      <LegalSection title="The coach and AI">
+        <p>
+          When you ask the coach a question, your question and a summary of what you have logged are sent to
+          Anthropic&apos;s Claude AI model to write the answer. The summary holds your targets, food totals by
+          day, your training plan and recent workouts, how your lifts have moved, your body weight and your
+          habits. It does not hold your name, email or photos. We ask your permission the first time, and under
+          Anthropic&apos;s terms for business customers it does not use this to train its models. The
+          conversation itself is kept on your phone, not on our servers.
+        </p>
+        <p>The coach is not a doctor or a dietitian. Its answers are a guide, not medical advice.</p>
+      </LegalSection>
+
       <LegalSection title="Who else handles your data">
         <p>We use a small number of companies to run the app. They act on our instructions:</p>
         <ul>
