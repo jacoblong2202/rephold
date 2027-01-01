@@ -1,5 +1,5 @@
 import { bodyShare, type Exercise } from "./exercises";
-import { estimate1rm, formatSet, type Unit } from "./units";
+import { estimate1rm, formatSet, heavier, SAME_PLATES_KG, type Unit } from "./units";
 
 export type SetLike = { set_number: number; reps: number; weight_kg: number; band?: number | null };
 
@@ -45,13 +45,13 @@ export function findRecord(
   const heaviest = [...sets].sort(
     (a, b) => Number(b.weight_kg) - Number(a.weight_kg) || b.reps - a.reps || a.set_number - b.set_number,
   )[0];
-  if (Number(heaviest.weight_kg) > best.maxWeight) return { set: heaviest.set_number, kind: "weight" };
+  if (heavier(heaviest.weight_kg, best.maxWeight)) return { set: heaviest.set_number, kind: "weight" };
 
   // A set counts against every set done before at that weight or heavier: more reps than any
   // of them is a record, and of several the one that moved the most (weight × reps) is shown.
   if (!timed && best.repsAt) {
     const before = (kg: number) =>
-      best.repsAt!.reduce((most, [w, reps]) => (w >= kg - 0.001 ? Math.max(most, reps) : most), 0);
+      best.repsAt!.reduce((most, [w, reps]) => (w >= kg - SAME_PLATES_KG ? Math.max(most, reps) : most), 0);
     const beaten = sets.filter((s) => Number(s.weight_kg) > 0 && s.reps > before(Number(s.weight_kg)));
     if (beaten.length > 0) {
       const top = [...beaten].sort(
@@ -64,7 +64,7 @@ export function findRecord(
 
   const strongest = first((s) => estimate1rm(s.weight_kg, s.reps));
   // A one-rep max means nothing for a hold, where the "reps" are seconds.
-  if (!timed && best.best1rm > 0 && round1(estimate1rm(strongest.weight_kg, strongest.reps)) > best.best1rm) {
+  if (!timed && best.best1rm > 0 && round1(estimate1rm(strongest.weight_kg, strongest.reps)) > best.best1rm + 0.2) {
     return { set: strongest.set_number, kind: "1rm" };
   }
 

@@ -9,7 +9,7 @@ import {
   type Group,
   type Muscle,
 } from "./exercises";
-import { estimate1rm } from "./units";
+import { estimate1rm, heavier } from "./units";
 
 /** A session with its sets, as the Progress view loads them. */
 export type ProgressSession = {
@@ -180,7 +180,7 @@ export function recordEvents(sessions: LoggedSession[], info: Info): RecordEvent
       const before = best.get(name);
       if (before) {
         const timed = info(name)?.timed ?? false;
-        if (top.weight > before.weight) {
+        if (heavier(top.weight, before.weight)) {
           events.push({
             date: s.date,
             name,

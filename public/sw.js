@@ -10,6 +10,8 @@ const DEMOS = "rephold-demos-v1";
 const LAZY = "rephold-lazy";
 const LAZY_LIMIT = 24;
 const OFFLINE_URL = "/offline.html";
+/** How long a page may take to arrive before the kept copy is shown in its place. */
+const SLOW_MS = 3000;
 /** The screens worth having in a gym with no signal. */
 const ROUTES = ["/", "/training", "/training/session", "/diet", "/habits", "/weight", "/progress", "/settings"];
 
@@ -94,6 +96,28 @@ async function keptOrFetched(request, cacheName, limit) {
   return response;
 }
 
+/**
+ * A page from the network when it answers in time, else the kept copy, else a plain note.
+ * A connection that stalls without failing would otherwise leave the app on its splash.
+ */
+async function page(request, url) {
+  const kept = () => caches.match(url.pathname, { ignoreSearch: true, ignoreVary: true });
+  const live = fetch(request);
+  try {
+    const first = await Promise.race([live, new Promise((resolve) => setTimeout(resolve, SLOW_MS))]);
+    if (first) return first;
+    const copy = await kept();
+    if (copy) {
+      live.catch(() => {});
+      return copy;
+    }
+    // Nothing kept for this page, so the slow answer is still the best one.
+    return await live;
+  } catch {
+    return (await kept()) || (await caches.match(OFFLINE_URL));
+  }
+}
+
 self.addEventListener("message", (event) => {
   if (event.data === "keep-app") event.waitUntil(keepApp());
 });
@@ -114,14 +138,7 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
-  // Pages come from the network when there is one, else the kept copy, else a plain note.
   if (request.mode === "navigate") {
-    event.respondWith(
-      fetch(request).catch(
-        async () =>
-          (await caches.match(url.pathname, { ignoreSearch: true, ignoreVary: true })) ||
-          (await caches.match(OFFLINE_URL)),
-      ),
-    );
+    event.respondWith(page(request, url));
   }
 });

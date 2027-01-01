@@ -23,6 +23,16 @@ export function toKg(value: number, unit: Unit): number {
   return unit === "kg" ? round(value, 2) : round(value / LB_PER_KG, 2);
 }
 
+/**
+ * Pounds are shown to the half pound, so a weight read back off the screen and logged again
+ * can come out up to 0.12 kg away from what was stored: 60 kg shows as 132.5 lb, which
+ * stores as 60.1 kg. Weights this close are the same plates.
+ */
+export const SAME_PLATES_KG = 0.12;
+
+/** True when `kg` is more weight than `than`, not the same plates read back in pounds. */
+export const heavier = (kg: number, than: number) => Number(kg) - Number(than) > SAME_PLATES_KG;
+
 /** "62.5", "135", never "62.50". */
 export const formatNumber = (n: number) => String(round(n, 2));
 

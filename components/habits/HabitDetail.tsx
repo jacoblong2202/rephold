@@ -178,7 +178,7 @@ function History({ habit, ticked, today }: { habit: Habit; ticked: Set<string>; 
         </div>
         <div className="grid grid-flow-col grid-rows-7 gap-1" style={template}>
           {columns[0].map((c) => (
-            <span key={c.date} className="grid place-items-center text-[10px] leading-none text-ink-3">
+            <span key={`day-${c.date}`} className="grid place-items-center text-[10px] leading-none text-ink-3">
               {WEEKDAY_LETTER[weekdayOf(c.date)]}
             </span>
           ))}

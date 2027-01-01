@@ -269,6 +269,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     todayRef.current = today;
   }, [data, today]);
   const recomputeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  // A change on its way to the server without having waited in the queue. Never rejects.
+  const direct = useRef<Promise<void> | null>(null);
   // One run through the days to store at a time.
   const settling = useRef<Promise<void> | null>(null);
   // Counts changes made on screen, so a slow load never overwrites a newer one.
@@ -483,6 +485,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const flush = useCallback(() => {
     if (flushing.current) return flushing.current;
     const work = (async () => {
+      // A change already on its way was made first, so it lands (or joins the front) first.
+      await direct.current;
       let refused = false;
       for (;;) {
         const next = readOutbox()[0];
@@ -581,13 +585,25 @@ export function StoreProvider({ children }: { children: ReactNode }) {
 
   // Midnight rollover, coming back to the app, or getting signal back.
   useEffect(() => {
+    // The day turns over on the phone's own clock, signal or not: otherwise a set logged in
+    // a gym with no signal the morning after would be written to yesterday.
+    const newDay = () => {
+      const now = todayISO();
+      if (!todayRef.current || todayRef.current === now) return false;
+      todayRef.current = now;
+      setToday(now);
+      stale.current = true;
+      void load(true);
+      return true;
+    };
     const onVisible = () => {
       if (document.visibilityState !== "visible") return;
-      if (todayRef.current && todayRef.current !== todayISO()) void load(true);
-      else void sync();
+      if (!newDay()) void sync();
     };
     const onOnline = () => void sync();
     const timer = setInterval(() => {
+      // Left open past midnight.
+      if (document.visibilityState === "visible" && newDay()) return;
       if (readOutbox().length > 0 || stale.current || Object.keys(readUnstoredDays()).length > 0) void sync();
     }, 15000);
     document.addEventListener("visibilitychange", onVisible);
@@ -617,29 +633,48 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       const date = opts.date ?? todayRef.current ?? undefined;
       // Noted before sending, so closing the app mid-save can't lose the day.
       if (recompute && date) markDayUnstored(date);
-      const wait = () => {
-        writeOutbox([...readOutbox(), { id: uuid(), op, date, recompute }]);
+      const wait = (first = false) => {
+        const item = { id: uuid(), op, date, recompute };
+        writeOutbox(first ? [item, ...readOutbox()] : [...readOutbox(), item]);
         setPending(readOutbox().length);
       };
-      // Changes land in the order they were made, so a new one joins any that are waiting.
-      if (readOutbox().length > 0) {
+      // Changes land in the order they were made, so a new one joins any that are waiting
+      // or still on their way. Two sent side by side could arrive the wrong way round.
+      if (readOutbox().length > 0 || direct.current) {
         wait();
         void sync();
         return true;
       }
-      const result = await runOp(supabase, op);
+      let sent = () => {};
+      const mine = new Promise<void>((resolve) => (sent = resolve));
+      direct.current = mine;
+      let result: Awaited<ReturnType<typeof runOp>>;
+      let queued = false;
+      try {
+        result = await runOp(supabase, op);
+        if (result.error && !alreadySaved(result) && retryable(result)) {
+          // Anything waiting by now was made after this one, so it goes back in at the front.
+          wait(true);
+          queued = true;
+        }
+      } finally {
+        if (direct.current === mine) direct.current = null;
+        sent();
+      }
       if (!result.error || alreadySaved(result)) {
         if (recompute) scheduleRecompute(opts.date);
+        // Whatever queued up behind this one can go now.
+        if (readOutbox().length > 0) void sync();
         return true;
       }
-      if (retryable(result)) {
-        wait();
+      if (queued) {
         if (!toldWaiting.current) {
           toldWaiting.current = true;
           toast({ title: WAITING });
         }
         return true;
       }
+      if (readOutbox().length > 0) void sync();
       if (opts.quiet) return false;
       haptic("error");
       toast({ title: opts.message ?? SAVE_FAILED });
