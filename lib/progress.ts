@@ -22,11 +22,16 @@ export type ProgressSession = {
 
 type Info = (name: string) => Exercise | null;
 
-/** Every session with its sets, newest first. Records compare against everything before them. */
+/**
+ * Every finished session with its sets, newest first. Records compare against everything
+ * before them. A workout still under way, or one left unfinished, isn't counted anywhere
+ * on Progress: not in the totals, and so not in the records or the muscle map either.
+ */
 export async function fetchProgressSessions(supabase: SupabaseClient<Database>): Promise<ProgressSession[] | null> {
   const res = await supabase
     .from("workout_sessions")
     .select("id, date, completed_at, workout_name, set_logs(exercise_name, set_number, reps, weight_kg, band)")
+    .not("completed_at", "is", null)
     .order("date", { ascending: false })
     .limit(1000);
   return res.error ? null : (res.data as ProgressSession[]);

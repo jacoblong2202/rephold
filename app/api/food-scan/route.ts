@@ -26,7 +26,7 @@ const MAX_TEXT_CHARS = 300;
  * varied too much, so meals use the mid-priced one (roughly a cent a scan).
  * A photo the model declines comes back as "declined" and can be added by hand.
  */
-const MEAL_MODEL = "claude-sonnet-5-5";
+const MEAL_MODEL = "claude-sonnet-5-6";
 
 /** Nobody should stand over a plate for longer than this. Past it, the scan gives up and says so. */
 const DEADLINE_MS = 30_000;
@@ -149,6 +149,12 @@ export async function POST(request: Request) {
   } else if (!image || image.length > MAX_IMAGE_CHARS || !/^[A-Za-z0-9+/]+=*$/.test(image)) {
     return fail("bad_photo", 400);
   }
+
+  // The ceiling for everyone together (see the abuse_limits migration). If the question
+  // itself can't be asked, the person's own limits below still stand.
+  const open = await supabase.rpc("food_scans_open");
+  if (open.error) console.error(`food-scan: couldn't check the shared limit: ${open.error.message}`);
+  else if (open.data === false) return fail("busy", 429);
 
   // Someone already at a limit is turned away without the attempt counting against them.
   const before = await overLimit(supabase);

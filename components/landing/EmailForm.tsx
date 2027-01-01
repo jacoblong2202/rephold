@@ -2,14 +2,14 @@
 
 import { AnimatePresence, motion } from "framer-motion";
 import { useActionState } from "react";
-import { joinWaitlist, type JoinState } from "@/app/(site)/welcome/actions";
+import { joinWaitlist, type JoinSource, type JoinState } from "@/app/(site)/welcome/actions";
 import { Spinner } from "@/components/ui/Button";
 import { EASE } from "@/components/ui/motion";
 
 const IDLE: JoinState = { status: "idle" };
 
 /** One field and one button. Once it has saved, the form gives way to a tick that draws itself. */
-export function EmailForm() {
+export function EmailForm({ source = "welcome", label = "Keep me posted" }: { source?: JoinSource; label?: string }) {
   const [state, action, pending] = useActionState(joinWaitlist, IDLE);
 
   return (
@@ -66,6 +66,7 @@ export function EmailForm() {
                 aria-invalid={state.status === "error" || undefined}
                 className="field !min-h-[58px] !rounded-full !px-6 sm:flex-1"
               />
+              <input type="hidden" name="source" value={source} />
               {/* Not for people. See the action. */}
               <input type="text" name="company" tabIndex={-1} autoComplete="off" aria-hidden="true" className="hidden" />
               <button
@@ -75,7 +76,7 @@ export function EmailForm() {
                 className="pressable inline-flex min-h-[58px] shrink-0 items-center justify-center gap-2 rounded-full bg-cta px-7 text-headline font-semibold text-on-cta shadow-[inset_0_1px_0_rgb(255_255_255/0.4),0_6px_20px_color-mix(in_oklab,var(--color-cta)_20%,transparent)] disabled:opacity-60"
               >
                 {pending ? <Spinner /> : null}
-                Keep me posted
+                {label}
               </button>
             </div>
             <p id="waitlist-error" role="alert" className="min-h-5 text-callout text-danger">

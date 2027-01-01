@@ -590,6 +590,7 @@ export type Database = {
           max_weight_kg: number;
         }[];
       };
+      food_scans_open: { Args: never; Returns: boolean };
       food_by_day: {
         Args: { p_from: string; p_to: string };
         Returns: {

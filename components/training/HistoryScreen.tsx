@@ -21,41 +21,70 @@ type SessionWithSets = Row<"workout_sessions"> & {
 };
 type Record = Database["public"]["Views"]["exercise_records"]["Row"];
 type View = "sessions" | "records";
+/** How many workouts are fetched at a time. */
+const PAGE = 60;
 
 export function HistoryScreen() {
   const params = useSearchParams();
   const initial = params.get("view") === "records" ? "records" : "sessions";
   const fromProgress = params.get("from") === "progress";
-  const { supabase, data, unit, exerciseInfo, volumeOf } = useStore();
+  const { supabase, data, unit, exerciseInfo, volumeOf, toast } = useStore();
   const isTimed = (name: string) => exerciseInfo(name)?.timed ?? false;
   const [view, setView] = useState<View>(initial);
   const [sessions, setSessions] = useState<SessionWithSets[] | null>(null);
   const [records, setRecords] = useState<Record[] | null>(null);
   const [failed, setFailed] = useState(false);
+  // Whether there may be older workouts than the ones listed, and whether they are on their way.
+  const [more, setMore] = useState(false);
+  const [loadingMore, setLoadingMore] = useState(false);
   const [open, setOpen] = useState<string | null>(null);
   // The workout being moved or deleted, and which.
   const [acting, setActing] = useState<{ session: SessionWithSets; action: "move" | "delete" } | null>(null);
   const userId = data?.userId;
 
-  const fetchHistory = useCallback(async () => {
-    const [s, r] = await Promise.all([
+  const fetchSessions = useCallback(
+    (from: number) =>
       supabase
         .from("workout_sessions")
         .select("*, set_logs(exercise_name, set_number, reps, weight_kg, band)")
         .not("completed_at", "is", null)
         .order("date", { ascending: false })
-        .limit(60),
+        // Two workouts on one day keep the same order from page to page.
+        .order("completed_at", { ascending: false })
+        .range(from, from + PAGE - 1),
+    [supabase],
+  );
+
+  const fetchHistory = useCallback(async () => {
+    const [s, r] = await Promise.all([
+      fetchSessions(0),
       supabase.from("exercise_records").select("*").order("exercise_name"),
     ]);
     if (s.error || r.error) return null;
     return { sessions: s.data as SessionWithSets[], records: r.data as Record[] };
-  }, [supabase]);
+  }, [fetchSessions, supabase]);
 
   const apply = useCallback((result: Awaited<ReturnType<typeof fetchHistory>>) => {
     if (!result) return setFailed(true);
     setSessions(result.sessions);
     setRecords(result.records);
+    setMore(result.sessions.length === PAGE);
   }, []);
+
+  const loadMore = async () => {
+    if (!sessions || loadingMore) return;
+    setLoadingMore(true);
+    const next = await fetchSessions(sessions.length);
+    setLoadingMore(false);
+    if (next.error) return toast({ title: "Couldn't load older workouts. Try again." });
+    const older = next.data as SessionWithSets[];
+    // One deleted or moved since the list loaded shifts the pages, so nothing is listed twice.
+    setSessions((list) => {
+      const have = new Set((list ?? []).map((s) => s.id));
+      return [...(list ?? []), ...older.filter((s) => !have.has(s.id))];
+    });
+    setMore(older.length === PAGE);
+  };
 
   useEffect(() => {
     if (!userId) return;
@@ -189,6 +218,13 @@ export function HistoryScreen() {
                   </li>
                 );
               })}
+              {more ? (
+                <li>
+                  <Button className="w-full" onClick={() => void loadMore()} loading={loadingMore}>
+                    Show older workouts
+                  </Button>
+                </li>
+              ) : null}
             </ul>
           )
         ) : null}

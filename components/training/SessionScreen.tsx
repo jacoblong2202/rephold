@@ -16,7 +16,7 @@ import {
   Trash2,
 } from "lucide-react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { BottomBar } from "@/components/ui/BottomBar";
 import { Button, IconButton } from "@/components/ui/Button";
 import { FlameMark } from "@/components/ui/FlameMark";
@@ -139,7 +139,6 @@ export function SessionScreen() {
   const [sheet, setSheet] = useState<SheetState>(null);
   const timer = useRestTimer(id);
   const hold = useHoldTimer();
-  const now = useNow(Boolean(session) && !session?.completed_at);
 
   // Finishing may also be what makes the day count. That moment waits until this screen is left.
   useEffect(() => () => holdDayMoment(false), []);
@@ -647,7 +646,13 @@ export function SessionScreen() {
   const loggedCount = logs.size;
 
   const lifted = Math.round(fromKg(volumeOf([...logs.values()], session.date), unit));
-  const elapsed = sessionSeconds(session.started_at, done ? session.completed_at : now);
+  // The clock ticks in its own small component, so a second passing redraws two numbers
+  // and not every row of the workout.
+  const clock = (show: (seconds: number | null) => ReactNode) => (
+    <Elapsed startedAt={session.started_at} endedAt={done ? session.completed_at : null}>
+      {show}
+    </Elapsed>
+  );
 
   async function finish() {
     if (!session) return;
@@ -761,13 +766,15 @@ export function SessionScreen() {
           <dl className="grid grid-cols-3 divide-x divide-line">
             <div className="px-2 text-center">
               <dt className="text-caption font-medium text-ink-2">Time</dt>
-              <dd
-                className="num pt-0.5 text-title2 font-bold tabular-nums"
-                role="timer"
-                aria-label={elapsed === null ? "Time not known" : `${Math.floor(elapsed / 60)} minutes`}
-              >
-                {elapsed === null ? "–" : formatClock(elapsed)}
-              </dd>
+              {clock((elapsed) => (
+                <dd
+                  className="num pt-0.5 text-title2 font-bold tabular-nums"
+                  role="timer"
+                  aria-label={elapsed === null ? "Time not known" : `${Math.floor(elapsed / 60)} minutes`}
+                >
+                  {elapsed === null ? "–" : formatClock(elapsed)}
+                </dd>
+              ))}
             </div>
             <div className="px-2 text-center">
               <dt className="text-caption font-medium text-ink-2">Lifted</dt>
@@ -1193,7 +1200,8 @@ export function SessionScreen() {
       <Sheet open={sheet?.kind === "finish"} onClose={() => setSheet(null)} title="Finish workout?">
         <div className="space-y-4">
           <p className="text-callout text-ink-2">
-            {loggedCount} of {totalRows} sets ticked{elapsed !== null ? `, ${formatClock(elapsed)} on the clock` : ""}.{" "}
+            {loggedCount} of {totalRows} sets ticked
+            {clock((elapsed) => (elapsed !== null ? `, ${formatClock(elapsed)} on the clock` : ""))}.{" "}
             {unticked > 0
               ? `The ${unticked === 1 ? "set" : `${unticked} sets`} not ticked won't be saved.`
               : "Every set is ticked."}
@@ -1229,6 +1237,21 @@ export function SessionScreen() {
  * Start, then stop, a timed hold. Three seconds to get into position, then it counts
  * up against the target; stopping fills in the seconds and logs the set.
  */
+/** How long the workout has run, counted here so the seconds don't redraw the screen around it. */
+function Elapsed({
+  startedAt,
+  endedAt,
+  children,
+}: {
+  startedAt: string;
+  /** When it finished. Null while it is still going. */
+  endedAt: string | null;
+  children: (seconds: number | null) => ReactNode;
+}) {
+  const now = useNow(!endedAt);
+  return <>{children(sessionSeconds(startedAt, endedAt ?? now))}</>;
+}
+
 function HoldButton({
   label,
   running,

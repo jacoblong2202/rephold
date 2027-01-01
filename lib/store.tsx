@@ -992,10 +992,22 @@ export function StoreProvider({ children }: { children: ReactNode }) {
 
   const deleteMeal = useCallback<Store["deleteMeal"]>(
     (id) => {
+      const removed = dataRef.current?.savedMeals.find((m) => m.id === id);
       apply((s) => ({ ...s, savedMeals: s.savedMeals.filter((m) => m.id !== id) }));
       void save({ table: "saved_meals", kind: "delete", match: { id } }, { recompute: false });
+      if (!removed) return;
+      // One tap deletes, so one tap puts it back, where it was in the list.
+      const restore = () => {
+        apply((s) =>
+          s.savedMeals.some((m) => m.id === removed.id)
+            ? s
+            : { ...s, savedMeals: [...s.savedMeals, removed].sort((a, b) => a.created_at.localeCompare(b.created_at)) },
+        );
+        void save({ table: "saved_meals", kind: "upsert", row: removed, onConflict: "id" }, { recompute: false });
+      };
+      toast({ title: `${removed.name} deleted`, action: { label: "Undo", onClick: restore } });
     },
-    [apply, save],
+    [apply, save, toast],
   );
 
   // ── exercise library ──────────────────────────────────────────────────
@@ -1396,53 +1408,104 @@ export function StoreProvider({ children }: { children: ReactNode }) {
 
   const streak = useMemo(() => (today ? computeStreak(days, today) : 0), [days, today]);
 
-  const store: Store = {
-    status,
-    data: shown,
-    example,
-    today,
-    day,
-    days,
-    streak,
-    unit: asUnit(shown?.profile.unit),
-    supabase,
-    reload,
-    toast,
-    pending,
-    save,
-    sync,
-    toggleHabit,
-    setHabitAmount,
-    addProtein,
-    removeProtein,
-    addFood,
-    updateFood,
-    applyFreeze,
-    updateProfile,
-    addHabit,
-    updateHabit,
-    deleteHabit,
-    reorderHabits,
-    addMeal,
-    deleteMeal,
-    exerciseInfo,
-    volumeOf,
-    logWeight,
-    deleteWeight,
-    saveCustomExercise,
-    deleteCustomExercise,
-    saveWorkout,
-    deleteWorkout,
-    reorderWorkouts,
-    updateExerciseDefaults,
-    moveWorkout,
-    startSession,
-    completeSession,
-    discardSession,
-    moveSession,
-    deleteSession,
-    signOut,
-  };
+  const unit = asUnit(shown?.profile.unit);
+  // Rebuilt only when something in it changes, so a toast coming or going doesn't redraw every screen.
+  const store = useMemo<Store>(
+    () => ({
+      status,
+      data: shown,
+      example,
+      today,
+      day,
+      days,
+      streak,
+      unit,
+      supabase,
+      reload,
+      toast,
+      pending,
+      save,
+      sync,
+      toggleHabit,
+      setHabitAmount,
+      addProtein,
+      removeProtein,
+      addFood,
+      updateFood,
+      applyFreeze,
+      updateProfile,
+      addHabit,
+      updateHabit,
+      deleteHabit,
+      reorderHabits,
+      addMeal,
+      deleteMeal,
+      exerciseInfo,
+      volumeOf,
+      logWeight,
+      deleteWeight,
+      saveCustomExercise,
+      deleteCustomExercise,
+      saveWorkout,
+      deleteWorkout,
+      reorderWorkouts,
+      updateExerciseDefaults,
+      moveWorkout,
+      startSession,
+      completeSession,
+      discardSession,
+      moveSession,
+      deleteSession,
+      signOut,
+    }),
+    [
+      status,
+      shown,
+      example,
+      today,
+      day,
+      days,
+      streak,
+      unit,
+      supabase,
+      reload,
+      toast,
+      pending,
+      save,
+      sync,
+      toggleHabit,
+      setHabitAmount,
+      addProtein,
+      removeProtein,
+      addFood,
+      updateFood,
+      applyFreeze,
+      updateProfile,
+      addHabit,
+      updateHabit,
+      deleteHabit,
+      reorderHabits,
+      addMeal,
+      deleteMeal,
+      exerciseInfo,
+      volumeOf,
+      logWeight,
+      deleteWeight,
+      saveCustomExercise,
+      deleteCustomExercise,
+      saveWorkout,
+      deleteWorkout,
+      reorderWorkouts,
+      updateExerciseDefaults,
+      moveWorkout,
+      startSession,
+      completeSession,
+      discardSession,
+      moveSession,
+      deleteSession,
+      signOut,
+    ],
+  );
 
   return (
     <StoreContext.Provider value={store}>

@@ -38,7 +38,8 @@ standing in a kitchen or between sets, one-handed, for a few seconds at a time.
   Example data is never saved.
 - **Food targets live in Diet**, under Goals. Settings does not repeat them.
 - **Supplements are habits.** One list, one form. An amount ("5 g") is optional on any habit.
-- **Progress** is the fifth tab, far right. Week, Month, 3 months and Year sit at the top and set
+- **Progress** is the "You" page, opened from the photo at the top of Today. The tab bar has four
+  tabs: Today, Training, Diet, Habits. Week, Month, 3 months and Year sit at the top and set
   every card: gym, calories and protein, weight, habits. Each card opens a pop-up with the detail.
   Ranges are rolling (the last 7 days, the last 30), so a Monday never looks empty.
 - **Name, photo and streak** live at the top of Settings.

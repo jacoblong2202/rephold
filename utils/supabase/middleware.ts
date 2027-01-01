@@ -2,7 +2,28 @@ import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 
 /** Routes a signed-out visitor may see. Everything else redirects to /login. */
-const PUBLIC_PATHS = ["/login", "/signup", "/forgot", "/auth", "/privacy", "/terms", "/credits"];
+const PUBLIC_PATHS = [
+  "/login",
+  "/signup",
+  "/forgot",
+  "/auth",
+  "/privacy",
+  "/terms",
+  "/credits",
+  "/waitlist",
+  "/welcome",
+  // What search engines and link previews ask for.
+  "/robots.txt",
+  "/sitemap.xml",
+  "/opengraph-image",
+];
+
+/**
+ * Where the front door leads someone who isn't signed in: the landing page. The app is
+ * for phones, and the site's own address is where people come to hear about it. The landing
+ * page sends the phone app, or the app on a home screen, on to /login itself.
+ */
+const LANDING = "/waitlist";
 
 export async function updateSession(request: NextRequest) {
   let response = NextResponse.next({ request });
@@ -66,7 +87,7 @@ export async function updateSession(request: NextRequest) {
     return NextResponse.redirect(url);
   }
 
-  if (!user && !isPublic && !unanswered) return redirectTo("/login");
+  if (!user && !isPublic && !unanswered) return redirectTo(pathname === "/" ? LANDING : "/login");
   if (user && (pathname === "/login" || pathname === "/signup")) return redirectTo("/");
 
   return response;

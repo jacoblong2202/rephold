@@ -20,6 +20,7 @@ import { seedSampleData } from "@/lib/seed";
 import { useStore } from "@/lib/store";
 import { setTourDue } from "@/lib/tour";
 import { DeleteAccount } from "./DeleteAccount";
+import { ExportData } from "./ExportData";
 import { Feedback } from "./Feedback";
 
 const IS_DEV = process.env.NODE_ENV === "development";
@@ -120,6 +121,8 @@ export function SettingsScreen() {
       </Link>
 
       <Feedback />
+
+      <ExportData />
 
       <SectionLabel>About</SectionLabel>
       <nav className="material divide-y divide-line" aria-label="About">

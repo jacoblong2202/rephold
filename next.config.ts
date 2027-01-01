@@ -17,6 +17,21 @@ const nextConfig: NextConfig = {
   async headers() {
     return [
       {
+        // Every page: no framing by other sites, no guessing at file types, and only the
+        // phone features the app uses (the camera, for scanning food).
+        source: "/:path*",
+        headers: [
+          { key: "X-Content-Type-Options", value: "nosniff" },
+          { key: "X-Frame-Options", value: "DENY" },
+          { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+          { key: "Permissions-Policy", value: "camera=(self), microphone=(), geolocation=(), payment=(), usb=()" },
+          {
+            key: "Content-Security-Policy",
+            value: "frame-ancestors 'none'; base-uri 'self'; object-src 'none'; form-action 'self'",
+          },
+        ],
+      },
+      {
         // The 3D exercise demos. The folder name carries a version, so a file never changes.
         source: "/demos/v1/:path*",
         headers: [{ key: "Cache-Control", value: "public, max-age=31536000, immutable" }],

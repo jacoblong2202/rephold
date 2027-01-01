@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Barlow_Semi_Condensed, Inter, Inter_Tight } from "next/font/google";
 import { ServiceWorker } from "@/components/ServiceWorker";
 import { Splash } from "@/components/Splash";
+import { SITE_DESCRIPTION, SITE_TAGLINE, SITE_URL } from "@/lib/site";
 import "./globals.css";
 
 const barlow = Barlow_Semi_Condensed({
@@ -25,8 +26,19 @@ const interTight = Inter_Tight({
 });
 
 export const metadata: Metadata = {
+  metadataBase: new URL(SITE_URL),
   title: { default: "RepHold", template: "%s · RepHold" },
-  description: "Track every rep. Hold every habit.",
+  description: SITE_TAGLINE,
+  // What a shared link shows. The picture comes from app/opengraph-image.tsx.
+  openGraph: {
+    type: "website",
+    siteName: "RepHold",
+    title: `RepHold · ${SITE_TAGLINE}`,
+    description: SITE_DESCRIPTION,
+    url: "/waitlist",
+    locale: "en_GB",
+  },
+  twitter: { card: "summary_large_image", title: `RepHold · ${SITE_TAGLINE}`, description: SITE_DESCRIPTION },
   applicationName: "RepHold",
   appleWebApp: { capable: true, title: "RepHold", statusBarStyle: "black-translucent" },
   formatDetection: { telephone: false },
