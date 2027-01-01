@@ -20,7 +20,7 @@ import { cn } from "@/lib/cn";
 import { DAY_COUNTS_AT, type DayInfo } from "@/lib/day";
 import { inHue, type Hue } from "@/lib/habitLook";
 import { haptic } from "@/lib/haptics";
-import { setTourDue } from "@/lib/tour";
+import { setTourDue, TOUR_STOP } from "@/lib/tour";
 
 type Stop = {
   /** The tab this stop is on. */
@@ -43,17 +43,17 @@ type About = {
 };
 
 function stopsFor({ day, firstDay, hasHabits, hasWorkouts }: About): Stop[] {
-  const today = { path: "/", area: "Today" };
+  const today = { path: "/", area: "Home" };
   const training = { path: "/training", area: "Training", hue: "train" as const };
-  const progress = { path: "/progress", area: "You" };
+  const progress = { path: "/progress", area: "Progress" };
   return [
     {
       ...today,
       at: "day",
       icon: Target,
       hue: "day",
-      title: "Your day, as one number",
-      body: `Training, protein and habits fill it up. At ${DAY_COUNTS_AT * 100}% the day counts.${
+      title: "Your week, a ring a day",
+      body: `Training, protein and habits fill today's ring. At ${DAY_COUNTS_AT * 100}% the day counts.${
         firstDay ? " Today, one thing is enough." : ""
       }`,
     },
@@ -63,7 +63,7 @@ function stopsFor({ day, firstDay, hasHabits, hasWorkouts }: About): Stop[] {
       icon: Camera,
       hue: "food",
       title: "Scan what you eat",
-      body: "Point the camera at your meal. You get the calories and protein to check, then log.",
+      body: "Tap the plus and point the camera at your meal. You get the calories and protein to check, then log.",
     },
     {
       ...today,
@@ -85,7 +85,7 @@ function stopsFor({ day, firstDay, hasHabits, hasWorkouts }: About): Stop[] {
         ? "Add one and it shows up on its day."
         : day.restDay
           ? "The next one shows up here on its day."
-          : "Press play and log each set. No time? Move it or skip it on Training.",
+          : "Press Start and log each set. No time? Tap the card to move or skip it.",
     },
     ...(hasWorkouts
       ? [
@@ -141,7 +141,7 @@ function stopsFor({ day, firstDay, hasHabits, hasWorkouts }: About): Stop[] {
       icon: TrendingUp,
       hue: "train",
       title: "See how far you've come",
-      body: "Tap your photo on Today to get here. Each card opens the detail behind it, muscle by muscle for the gym.",
+      body: "Each card opens the detail behind it, muscle by muscle for the gym.",
     },
     {
       ...progress,
@@ -169,7 +169,7 @@ const ease = (t: number) => 1 - Math.pow(1 - t, 4);
 const mix = (a: number, b: number, t: number) => a + (b - a) * t;
 
 /**
- * A walk through every tab and the You page, each stop lighting up one part of the real page. Nothing
+ * A walk through Today, the plan's three pages and Progress, each stop lighting up one part of the real page. Nothing
  * under it can be tapped. On an account with nothing logged the pages show example
  * history while it runs (see `lib/example.ts`), and say so.
  */
@@ -200,6 +200,11 @@ export function Tour({ example, ...about }: About & { example: boolean }) {
   useEffect(() => {
     if (!here) router.replace(path);
   }, [here, path, router]);
+
+  // A page that keeps this part off to one side brings it on screen first.
+  useLayoutEffect(() => {
+    if (ready && here) window.dispatchEvent(new CustomEvent(TOUR_STOP, { detail: at }));
+  }, [at, here, ready]);
 
   useLayoutEffect(() => {
     if (!ready || !here) return;

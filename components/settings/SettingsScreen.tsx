@@ -1,12 +1,12 @@
 "use client";
 
-import { ChevronRight, LogOut } from "lucide-react";
+import { ChevronRight, Dumbbell, ListChecks, LogOut, Scale, Target, Users, type LucideProps } from "lucide-react";
 import Link from "next/link";
-import { useSearchParams } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ComponentType } from "react";
 import { Button } from "@/components/ui/Button";
 import { FieldLabel, Segmented, ToggleRow } from "@/components/ui/controls";
-import { ErrorState, Screen, SectionLabel, Skeleton, SubHeader } from "@/components/ui/primitives";
+import { GoalsSheet } from "@/components/diet/MacroGoals";
+import { ErrorState, PageHeader, Screen, SectionLabel, Skeleton } from "@/components/ui/primitives";
 import { Sheet } from "@/components/ui/Sheet";
 import { ProfileCard } from "@/components/you/ProfileCard";
 import {
@@ -19,6 +19,7 @@ import {
 import { seedSampleData } from "@/lib/seed";
 import { useStore } from "@/lib/store";
 import { setTourDue } from "@/lib/tour";
+import { formatBodyWeight } from "@/lib/weight";
 import { DeleteAccount } from "./DeleteAccount";
 import { ExportData } from "./ExportData";
 import { Feedback } from "./Feedback";
@@ -26,18 +27,18 @@ import { Feedback } from "./Feedback";
 const IS_DEV = process.env.NODE_ENV === "development";
 
 export function SettingsScreen() {
-  const backHref = useSearchParams().get("from") === "today" ? "/" : "/progress";
   const { status, data, today, streak, unit, reload, updateProfile, signOut, pending, supabase, toast } = useStore();
   const [signingOut, setSigningOut] = useState(false);
   // Sign-out stopped because changes on this phone couldn't be sent.
   const [unsent, setUnsent] = useState(false);
   const [seeding, setSeeding] = useState(false);
   const [confirmSeed, setConfirmSeed] = useState(false);
+  const [goals, setGoals] = useState(false);
 
   if (status === "error") {
     return (
-      <Screen tabbed={false}>
-        <SubHeader title="Settings" backHref={backHref} />
+      <Screen>
+        <PageHeader title="Profile" />
         <ErrorState onRetry={reload} />
       </Screen>
     );
@@ -45,8 +46,8 @@ export function SettingsScreen() {
 
   if (status === "loading" || !data || !today) {
     return (
-      <Screen tabbed={false}>
-        <SubHeader title="Settings" backHref={backHref} />
+      <Screen>
+        <PageHeader title="Profile" />
         <div role="status" aria-label="Loading settings" className="space-y-3">
           <Skeleton className="h-[150px] w-full !rounded-card" />
           <Skeleton className="h-[130px] w-full !rounded-card" />
@@ -71,12 +72,57 @@ export function SettingsScreen() {
     }
   }
 
+  const { profile } = data;
+  const trainingDays = new Set(data.workouts.flatMap((w) => w.weekdays)).size;
+  const activeHabits = data.habits.filter((h) => h.active).length;
+
   return (
-    <Screen tabbed={false}>
-      <SubHeader title="Settings" backHref={backHref} />
+    <Screen>
+      <PageHeader title="Profile" />
 
       <ProfileCard profile={data.profile} streak={streak} />
       <p className="truncate px-1 text-callout text-ink-2">Signed in as {data.email}</p>
+
+      <SectionLabel>Goals and plan</SectionLabel>
+      <nav className="material divide-y divide-line" aria-label="Goals and plan">
+        <PlanRow
+          icon={Target}
+          label="Daily targets"
+          note={
+            profile.calorie_target === null
+              ? `${profile.protein_target_g} g protein`
+              : `${profile.calorie_target.toLocaleString("en-GB")} kcal · ${profile.protein_target_g} g protein`
+          }
+          onClick={() => setGoals(true)}
+        />
+        <PlanRow
+          icon={Scale}
+          label="Goal weight"
+          note={profile.goal_weight_kg === null ? "Not set" : formatBodyWeight(Number(profile.goal_weight_kg), unit)}
+          href="/weight"
+        />
+        <PlanRow
+          icon={Dumbbell}
+          label="Training plan"
+          note={
+            data.workouts.length === 0
+              ? "No workouts yet"
+              : `${data.workouts.length} workout${data.workouts.length === 1 ? "" : "s"} · ${trainingDays} day${trainingDays === 1 ? "" : "s"} a week`
+          }
+          href="/training"
+        />
+        <PlanRow
+          icon={ListChecks}
+          label="Habits"
+          note={activeHabits === 0 ? "None yet" : `${activeHabits} to keep`}
+          href="/habits"
+        />
+      </nav>
+
+      <SectionLabel>Invite friends</SectionLabel>
+      <nav className="material" aria-label="Invite friends">
+        <PlanRow icon={Users} label="Invite someone to your group" note="They see your streak, never your food" href="/social" />
+      </nav>
 
       <SectionLabel>Weight unit</SectionLabel>
       <section className="material space-y-2.5 p-4">
@@ -181,6 +227,7 @@ export function SettingsScreen() {
         </Button>
       </div>
       <DeleteAccount />
+      <GoalsSheet open={goals} onClose={() => setGoals(false)} />
       <Sheet open={unsent} onClose={() => setUnsent(false)} title="Not everything is saved yet">
         <div className="space-y-4">
           <p className="text-callout text-ink-2">
@@ -206,6 +253,42 @@ export function SettingsScreen() {
         </div>
       </Sheet>
     </Screen>
+  );
+}
+
+/** One line of the plan: what it is, where it stands now, and the way in to change it. */
+function PlanRow({
+  icon: Icon,
+  label,
+  note,
+  href,
+  onClick,
+}: {
+  icon: ComponentType<LucideProps>;
+  label: string;
+  note: string;
+  href?: string;
+  onClick?: () => void;
+}) {
+  const inner = (
+    <>
+      <Icon className="size-5 shrink-0 text-ink-2" strokeWidth={1.8} aria-hidden="true" />
+      <span className="min-w-0 flex-1">
+        <span className="block text-body font-semibold">{label}</span>
+        <span className="block truncate text-caption text-ink-2">{note}</span>
+      </span>
+      <ChevronRight className="size-5 shrink-0 text-ink-3" aria-hidden="true" />
+    </>
+  );
+  const classes = "pressable flex min-h-[60px] w-full items-center gap-3 px-4 py-2.5 text-left";
+  return href ? (
+    <Link href={href} className={classes}>
+      {inner}
+    </Link>
+  ) : (
+    <button type="button" onClick={onClick} className={classes}>
+      {inner}
+    </button>
   );
 }
 

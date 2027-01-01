@@ -577,6 +577,24 @@ export type Database = {
       };
     };
     Functions: {
+      create_group: { Args: { p_name: string }; Returns: string };
+      group_invite: { Args: { p_group: string }; Returns: string };
+      group_table: {
+        Args: { p_group: string; p_today: string };
+        Returns: {
+          avatar: string | null;
+          days_counted: number;
+          days_due: number;
+          me: boolean;
+          name: string | null;
+          streak: number;
+          user_id: string;
+          workouts: number;
+        }[];
+      };
+      join_group: { Args: { p_code: string }; Returns: string | null };
+      leave_group: { Args: { p_group: string }; Returns: undefined };
+      my_groups: { Args: never; Returns: { id: string; members: number; name: string }[] };
       delete_my_account: {
         Args: never;
         Returns: undefined;

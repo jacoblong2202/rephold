@@ -3,6 +3,8 @@ import { useSyncExternalStore } from "react";
 /** The short tutorial on Today. It is due once, right after setup, and whenever it is asked for again. */
 const KEY = "rephold.tour.v1";
 const CHANGED = "rephold:tour";
+/** Sent as the tutorial moves on, naming the part it is about to light, so a page can bring that part on screen. */
+export const TOUR_STOP = "rephold:tour-stop";
 
 // Kept here too, so it still runs where the phone won't let anything be stored.
 let due = false;

@@ -419,6 +419,13 @@ input[type="number"] {
   -webkit-backdrop-filter: blur(20px) saturate(170%);
   backdrop-filter: blur(20px) saturate(170%);
 }
+/* A row that is swiped sideways shows no scrollbar: the dots under it say where it is. */
+.no-scrollbar {
+  scrollbar-width: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
 /* The small capital label at the top of a card. */
 .eyebrow {
   font-size: 0.75rem;

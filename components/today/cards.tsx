@@ -1,23 +1,16 @@
 "use client";
 
 import { RollingNumber } from "@/components/ui/motion";
-import { Camera, Check, ChevronRight, Droplet, Drumstick, Flame, Minus, Play, Plus, Snowflake, Wheat } from "lucide-react";
+import { Check, ChevronRight, Droplet, Drumstick, Minus, Snowflake, Wheat } from "lucide-react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState, type ReactNode } from "react";
-import { Button, IconButton, Spinner } from "@/components/ui/Button";
-import { FlameMark } from "@/components/ui/FlameMark";
+import { useState, type ReactNode } from "react";
+import { Button } from "@/components/ui/Button";
 import { ProgressRing } from "@/components/ui/ProgressRing";
 import { cn } from "@/lib/cn";
 import { WEEKDAY_LONG, weekdayOf } from "@/lib/dates";
-import { DAY_COUNTS_AT, dayPercent } from "@/lib/day";
-import { canScanLive } from "@/lib/food";
-import { haptic } from "@/lib/haptics";
-import { handOffScan } from "@/lib/scanHandoff";
-import type { Row } from "@/lib/database.types";
-import type { DayInfo, Habit } from "@/lib/day";
+import type { Habit } from "@/lib/day";
 import { useStore } from "@/lib/store";
-import { inHue, type Hue } from "@/lib/habitLook";
+import { inHue } from "@/lib/habitLook";
 import { formatAmount, isCounted } from "@/lib/habits";
 import { countLabel } from "@/components/habits/Counter";
 import { HabitIcon } from "@/components/habits/HabitIcon";
@@ -30,194 +23,10 @@ const TIME_LABEL: Record<string, string> = {
 };
 export const timeLabel = (t: string) => TIME_LABEL[t] ?? "Any time";
 
-// ──────────────────────────────────────────────────────── the top pair ──
-
-/**
- * One of the two cards under the week. Every card on Today is laid out the same way: a small
- * label top left, one control top right, the value under them and a quiet line under that.
- * The whole card is a link; the control, when it is a button, is pressed on its own.
- */
-export function TopCard({
-  href,
-  aria,
-  label,
-  control,
-  value,
-  note,
-  hue = "signal",
-  tour,
-}: {
-  href: string;
-  aria: string;
-  label: string;
-  control?: ReactNode;
-  value: ReactNode;
-  note: string;
-  hue?: Hue;
-  tour?: string;
-}) {
-  return (
-    <section
-      className="pane relative min-w-0 transition-transform duration-300 ease-out-quint has-[>a:active]:scale-[0.975]"
-      style={inHue(hue)}
-      data-tour={tour}
-    >
-      <Link href={href} aria-label={aria} className="absolute inset-0 rounded-[24px]" />
-      <div className="pointer-events-none relative">
-        <div className="flex h-11 items-start justify-between gap-2">
-          <p className="eyebrow truncate">{label}</p>
-          {control}
-        </div>
-        <p className="truncate text-[1.375rem] font-bold leading-7 tracking-[-0.02em]">{value}</p>
-        <p className="truncate text-caption leading-[18px] text-ink-2">{note}</p>
-      </div>
-    </section>
-  );
-}
-
-/** How far today has got: the number large, and a ring beside it with the streak's flame inside. Opens the week. */
-export function DayCard({ day, streak }: { day: DayInfo; streak: number }) {
-  const pct = dayPercent(day.progress);
-  const counts = `Counts at ${DAY_COUNTS_AT * 100}%`;
-  // The number gives a small kick each time it goes up, not when the page opens.
-  const [was, setWas] = useState(pct);
-  const [ups, setUps] = useState(0);
-  if (was !== pct) {
-    setWas(pct);
-    if (pct > was) setUps((n) => n + 1);
-  }
-  return (
-    <section
-      className="pane relative min-w-0 transition-transform duration-300 ease-out-quint has-[>a:active]:scale-[0.975]"
-      style={inHue("signal")}
-      data-tour="day"
-    >
-      <Link
-        href="/progress?range=week"
-        aria-label={`${pct}% of today done. ${
-          day.complete ? "Today counts towards your streak" : day.firstDay ? "Log one thing and today counts" : `It ${counts.toLowerCase()}`
-        }. ${streak > 0 ? `${streak} day streak. ` : ""}Open your progress`}
-        className="absolute inset-0 rounded-[24px]"
-      />
-      <div className="pointer-events-none relative flex h-full flex-col">
-        <p className="eyebrow">Today</p>
-        <div className="flex flex-1 items-center justify-between gap-1 pt-1.5">
-          <p key={ups} className={cn("num flex items-baseline", ups > 0 && "bump")}>
-            <RollingNumber value={pct} className="text-[2.5rem] leading-[2.5rem]" />
-            <span className="pl-0.5 text-[1.375rem] leading-none">%</span>
-          </p>
-          <ProgressRing value={day.progress} size={60} stroke={6} track="rgb(245 245 242 / 0.16)">
-            <span key={`${streak}:${day.complete}`} className="pop-in grid text-ink">
-              <FlameMark size={24} lit={streak > 0 || day.complete} />
-            </span>
-          </ProgressRing>
-        </div>
-      </div>
-    </section>
-  );
-}
-
-/**
- * Today's workout, beside the day. The card opens the week, where a workout can be moved or
- * skipped; the round button starts it, carries on, or shows that it was done.
- */
-export function SessionCard({ day, hasWorkouts }: { day: DayInfo; hasWorkouts: boolean }) {
-  const router = useRouter();
-  const { startSession } = useStore();
-  const [starting, setStarting] = useState(false);
-  // The screen is kept, hidden, while the session is open, and its state with it. Left set,
-  // this would still be spinning on the way back, and a discarded workout couldn't be restarted.
-  useEffect(() => () => setStarting(false), []);
-
-  if (!hasWorkouts) {
-    return (
-      <TopCard
-        href="/training/workout"
-        aria="No workouts yet. Add one"
-        label="Workout"
-        value="Add one"
-        note="No workouts yet"
-        tour="workout"
-        control={
-          <span className="round grid size-11 shrink-0 place-items-center rounded-full" aria-hidden="true">
-            <Plus className="size-5" strokeWidth={1.8} />
-          </span>
-        }
-      />
-    );
-  }
-
-  if (day.restDay) {
-    return (
-      <TopCard
-        href="/training"
-        aria="Rest day. See your week"
-        label="Workout"
-        value="Rest day"
-        note="See your week"
-        tour="workout"
-      />
-    );
-  }
-
-  const workout = day.scheduled.find((w) => w.id === day.session?.workout_id) ?? day.scheduled[0];
-  const inProgress = Boolean(day.session && !day.session.completed_at);
-  const size = `${workout.exercises.length} exercise${workout.exercises.length === 1 ? "" : "s"}`;
-
-  async function start() {
-    haptic("medium");
-    setStarting(true);
-    const id = await startSession(workout);
-    if (id) router.push(`/training/session?id=${id}`);
-    else setStarting(false);
-  }
-
-  if (day.trained) {
-    const name = day.session?.workout_name ?? workout.name;
-    return (
-      <TopCard
-        href={day.session ? `/training/session?id=${day.session.id}` : "/training"}
-        aria={`${name}, done today. View it`}
-        label="Workout"
-        value={name}
-        note="Done today"
-        tour="workout"
-        control={
-          <span className="pop-in grid size-11 shrink-0 place-items-center rounded-full bg-accent text-on-hue" aria-hidden="true">
-            <Check className="size-5" strokeWidth={2.6} />
-          </span>
-        }
-      />
-    );
-  }
-
-  return (
-    <TopCard
-      href="/training"
-      aria={`${workout.name}${inProgress ? ", in progress" : ""}. Open your week to move or skip it`}
-      label={inProgress ? "In progress" : "Workout"}
-      value={workout.name}
-      note={size}
-      tour="workout"
-      control={
-        <button
-          type="button"
-          onClick={start}
-          disabled={starting}
-          aria-label={`${inProgress ? "Continue" : "Start"} ${workout.name}`}
-          className="pressable pointer-events-auto grid size-11 shrink-0 place-items-center rounded-full bg-accent text-on-hue"
-        >
-          {starting ? <Spinner /> : <Play className="ml-0.5 size-5 fill-current" aria-hidden="true" />}
-        </button>
-      }
-    />
-  );
-}
-
 // ─────────────────────────────────────────────────────────── nutrition ──
 
 /** What each macro is drawn in on Today, so the three read apart at a glance. */
-const MACRO = {
+export const MACRO = {
   protein: { name: "Protein", color: "#e8ae72", icon: Drumstick },
   carbs: { name: "Carbs", color: "#a99af0", icon: Wheat },
   fat: { name: "Fat", color: "#86d79a", icon: Droplet },
@@ -298,84 +107,6 @@ export function MacroTile({ kind, total, goal }: { kind: keyof typeof MACRO; tot
         </Gauge>
       </div>
     </li>
-  );
-}
-
-/** The day's food: calories against the goal, a dial for each macro, and the camera. */
-export function NutritionCard({ day, profile }: { day: DayInfo; profile: Row<"profiles"> }) {
-  const router = useRouter();
-  const cameraRef = useRef<HTMLInputElement>(null);
-  const goal = profile.calorie_target;
-  const whole = (n: number) => n.toLocaleString("en-GB");
-
-  // The Diet page does the scan. With no live camera to open there, the phone's own
-  // camera takes the photo here, while this is still the tap that asked for it.
-  const scan = () => {
-    haptic("medium");
-    if (canScanLive()) {
-      handOffScan({ kind: "live" });
-      router.push("/diet");
-    } else {
-      cameraRef.current?.click();
-    }
-  };
-
-  return (
-    <section className="pane relative" style={inHue("signal")} aria-label="Food" data-tour="food">
-      <div className="relative transition-transform duration-300 ease-out-quint has-[>a:active]:scale-[0.985]">
-        <Link
-          href="/diet"
-          aria-label={`${whole(day.calories)}${goal === null ? "" : ` of ${whole(goal)}`} calories eaten today. Open Diet`}
-          className="absolute inset-0 rounded-[18px]"
-        />
-        <div className="pointer-events-none relative">
-          <div className="flex items-center justify-between gap-3">
-            <div className="min-w-0">
-              <h2 className="eyebrow">Calories</h2>
-              <p className="num flex items-baseline gap-1.5 pt-2 text-[2.25rem] leading-10">
-                <RollingNumber value={day.calories} className="hero-in" />
-                {goal !== null ? <span className="text-ink-3">/ {whole(goal)}</span> : null}
-              </p>
-            </div>
-            <Gauge value={goal ? day.calories / goal : 0} size={76} stroke={8} color="var(--color-ink)">
-              <span className="grid size-8 place-items-center rounded-full bg-cta text-on-cta">
-                <Flame className="size-[18px] fill-current" strokeWidth={0} />
-              </span>
-            </Gauge>
-          </div>
-          <ul className="mt-3 grid grid-cols-3 gap-2 border-t border-line pt-3">
-            <MacroTile kind="protein" total={day.proteinTotal} goal={day.proteinTarget} />
-            <MacroTile kind="carbs" total={day.carbs} goal={profile.carbs_target_g} />
-            <MacroTile kind="fat" total={day.fat} goal={profile.fat_target_g} />
-          </ul>
-        </div>
-      </div>
-      <div className="flex gap-2 pt-3">
-        <Button variant="primary" size="md" className="flex-1 !px-4 !shadow-none" onClick={scan}>
-          <Camera className="size-5" strokeWidth={1.8} aria-hidden="true" />
-          Scan food
-        </Button>
-        <IconButton label="Log food" href="/diet" className="!size-[52px]">
-          <Plus className="size-5" strokeWidth={1.8} aria-hidden="true" />
-        </IconButton>
-      </div>
-      <input
-        ref={cameraRef}
-        type="file"
-        accept="image/*"
-        capture="environment"
-        className="hidden"
-        tabIndex={-1}
-        aria-hidden="true"
-        onChange={(e) => {
-          const file = e.target.files?.[0];
-          e.target.value = "";
-          if (!file) return;
-          handOffScan({ kind: "file", file });
-          router.push("/diet");
-        }}
-      />
-    </section>
   );
 }
 

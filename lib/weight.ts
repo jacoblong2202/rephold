@@ -145,3 +145,17 @@ export function movedGoalDate(
   const days = Math.round((daysBetween(today, goalDate) * now) / was);
   return days >= 1 && days <= FURTHEST_DAYS ? addDays(today, days) : null;
 }
+
+/**
+ * How far the latest weigh-in is from where the weight stood `days` ago: the last weigh-in on
+ * or before that day. `null` days means the very first weigh-in. Null when there is nothing
+ * that far back to compare with.
+ */
+export function changeOver(weighIns: WeighIn[], days: number | null, today: string): number | null {
+  const latest = weighIns[weighIns.length - 1];
+  if (!latest || weighIns.length < 2) return null;
+  const from =
+    days === null ? weighIns[0] : weighIns.filter((w) => w.date <= addDays(today, -days)).at(-1);
+  if (!from || from.id === latest.id) return null;
+  return Number(latest.weight_kg) - Number(from.weight_kg);
+}

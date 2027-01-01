@@ -14,7 +14,7 @@ import { keepHistory } from "@/lib/sessionCache";
 import { useStore } from "@/lib/store";
 import { useTourDue } from "@/lib/tour";
 
-const TAB_ROUTES = ["/", "/training", "/diet", "/habits"];
+const TAB_ROUTES = ["/", "/progress", "/social", "/settings", "/plan", "/training", "/diet", "/habits"];
 
 export function AppShell({ children }: { children: ReactNode }) {
   const pathname = usePathname();

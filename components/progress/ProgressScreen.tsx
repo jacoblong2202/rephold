@@ -1,16 +1,13 @@
 "use client";
 
-import { ChevronLeft, Settings } from "lucide-react";
 import { useSearchParams } from "next/navigation";
 import { startTransition, useCallback, useEffect, useMemo, useState } from "react";
 import { HabitDetail } from "@/components/habits/HabitDetail";
 import { ExerciseHistory } from "@/components/training/ExerciseHistory";
 import { CustomExerciseForm } from "@/components/training/ExerciseLibrary";
-import { IconButton } from "@/components/ui/Button";
 import { Segmented } from "@/components/ui/controls";
 import { GrowSheet } from "@/components/ui/GrowSheet";
-import { ErrorState, PageHeader, Screen, Skeleton } from "@/components/ui/primitives";
-import { ProfileCard } from "@/components/you/ProfileCard";
+import { ErrorState, PageHeader, Screen, SectionLabel, Skeleton } from "@/components/ui/primitives";
 import { Sheet } from "@/components/ui/Sheet";
 import { WeightLogSheet } from "@/components/weight/WeightLogSheet";
 import type { Row } from "@/lib/database.types";
@@ -25,7 +22,9 @@ import { FoodCard, GymCard, HabitsCard, WeightProgressCard } from "./cards";
 import { FoodDayEntries, FoodDetail } from "./FoodDetail";
 import { GymDetail, WorkoutSets } from "./GymDetail";
 import { HabitsDetail } from "./HabitsDetail";
+import { useMilestones } from "@/components/milestones/useMilestones";
 import { Loading, Retry } from "./parts";
+import { CurrentWeight, StreakBadges, WeeklyTraining, WeightChanges } from "./summary";
 import { WeightDetail } from "./WeightDetail";
 
 const SPANS: { value: Span; label: string }[] = [
@@ -62,11 +61,8 @@ function show(next: { range?: Span; open?: Area | null }) {
   window.history.replaceState(null, "", search ? `/progress?${search}` : "/progress");
 }
 
-/** The tab this page was opened from, which is where its back button returns. */
-const BACK: Record<string, string> = { training: "/training", diet: "/diet", habits: "/habits" };
-
 /**
- * You: who you are, then your progress. One range at the top, a card for each part of the
+ * Progress: is the plan working. One range at the top, a card for each part of the
  * app, and the whole story of each behind a tap.
  */
 export function ProgressScreen() {
@@ -75,6 +71,7 @@ export function ProgressScreen() {
   const [loaded, setSessions] = useState<ProgressSession[] | null>(null);
   // The tutorial's example history never reaches the database, so it is read from the store.
   const sessions: ProgressSession[] | null = example ? example.sessions : loaded;
+  const milestones = useMilestones(sessions);
   const [sessionsFailed, setSessionsFailed] = useState(false);
   const [food, setFood] = useState<Record<string, FoodDay[] | null>>({});
   const [olderTicks, setOlderTicks] = useState<Record<string, Row<"habit_logs">[] | null>>({});
@@ -171,27 +168,11 @@ export function ProgressScreen() {
   }, []);
   const back = useCallback(() => setTrail((t) => t.slice(0, -1)), []);
 
-  const header = (
-    <div className="flex items-center gap-3">
-      <IconButton label="Back" href={BACK[params.get("from") ?? ""] ?? "/"}>
-        <ChevronLeft className="size-[22px]" strokeWidth={1.9} aria-hidden="true" />
-      </IconButton>
-      <div className="min-w-0 flex-1">
-        <PageHeader
-          title="You"
-          trailing={
-            <IconButton label="Settings" href="/settings">
-              <Settings className="size-[21px]" strokeWidth={1.9} aria-hidden="true" />
-            </IconButton>
-          }
-        />
-      </div>
-    </div>
-  );
+  const header = <PageHeader title="Progress" />;
 
   if (status === "error") {
     return (
-      <Screen tabbed={false}>
+      <Screen>
         {header}
         <ErrorState onRetry={reload} />
       </Screen>
@@ -200,10 +181,9 @@ export function ProgressScreen() {
 
   if (status === "loading" || !data || !today || !period || !habitWork) {
     return (
-      <Screen tabbed={false}>
+      <Screen>
         {header}
         <div role="status" aria-label="Loading your progress" className="space-y-3">
-          <Skeleton className="h-24 w-full !rounded-card" />
           <Skeleton className="h-11 w-full !rounded-full" />
           <Skeleton className="h-[260px] w-full !rounded-hero" />
           <div className="grid grid-cols-2 gap-3">
@@ -311,9 +291,22 @@ export function ProgressScreen() {
   );
 
   return (
-    <Screen tabbed={false}>
+    <Screen>
       {header}
-      <ProfileCard profile={profile} streak={streak} />
+
+      <StreakBadges streak={streak} earned={milestones.badges ? milestones.earned : null} />
+      <CurrentWeight
+        weighIns={weighIns}
+        goalKg={goalKg}
+        goalDate={profile.goal_date}
+        unit={unit}
+        today={today}
+        onLog={() => setLogging(true)}
+      />
+      {sessions ? <WeeklyTraining sessions={sessions} volumeOf={volumeOf} unit={unit} today={today} /> : null}
+      <WeightChanges weighIns={weighIns} unit={unit} today={today} />
+
+      <SectionLabel>Over time</SectionLabel>
       {range}
 
       <div data-tour="progress-gym">
