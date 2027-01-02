@@ -19,6 +19,8 @@ import { FoodCard, GymCard, WeightProgressCard } from "./cards";
 import { FoodDayEntries, FoodDetail } from "./FoodDetail";
 import { GymDetail, WorkoutSets } from "./GymDetail";
 import { useMilestones } from "@/components/milestones/useMilestones";
+import { PhotosCard, PhotosDetail, PhotoView, useAddPhoto } from "@/components/photos/Photos";
+import { usePhotos } from "@/components/photos/usePhotos";
 import { Loading, Retry } from "./parts";
 import { StreakBadges } from "./summary";
 import { WeightDetail } from "./WeightDetail";
@@ -30,7 +32,7 @@ const SPANS: { value: Span; label: string }[] = [
   { value: "year", label: "Y" },
 ];
 
-const AREAS = { gym: "Gym", food: "Calories and protein", weight: "Weight" } as const;
+const AREAS = { gym: "Gym", food: "Calories and protein", weight: "Weight", photos: "Progress photos" } as const;
 /** The colour each part wears in its card and its pop-up. */
 const AREA_HUE: Partial<Record<keyof typeof AREAS, Hue>> = {
   gym: "train",
@@ -43,7 +45,8 @@ type Area = keyof typeof AREAS;
 type Item =
   | { kind: "lift"; name: string }
   | { kind: "workout"; id: string }
-  | { kind: "food"; date: string };
+  | { kind: "food"; date: string }
+  | { kind: "photo"; id: string };
 
 /** The address holds the range and the open pop-up, so a page opened from here can come back to it. */
 function show(next: { range?: Span; open?: Area | null }) {
@@ -66,6 +69,8 @@ export function ProgressScreen() {
   // The tutorial's example history never reaches the database, so it is read from the store.
   const sessions: ProgressSession[] | null = example ? example.sessions : loaded;
   const milestones = useMilestones(sessions);
+  const { photos, reload: reloadPhotos, add: addPhoto, remove: removePhoto } = usePhotos();
+  const savePhoto = useAddPhoto(addPhoto);
   const [sessionsFailed, setSessionsFailed] = useState(false);
   const [food, setFood] = useState<Record<string, FoodDay[] | null>>({});
   const [attempt, setAttempt] = useState(0);
@@ -172,6 +177,9 @@ export function ProgressScreen() {
   const push = (next: Item) => setTrail((t) => [...t, next]);
   const onLift = (name: string) => push({ kind: "lift", name });
   const workout = item?.kind === "workout" ? sessions?.find((s) => s.id === item.id) : undefined;
+  const photo = item?.kind === "photo" ? photos?.find((p) => p.id === item.id) : undefined;
+  // A photo added from here is for today.
+  const addToday = (file: File) => savePhoto(file, today);
   const title = !area
     ? ""
     : !item
@@ -180,16 +188,33 @@ export function ProgressScreen() {
         ? item.name
         : item.kind === "food"
           ? formatLong(item.date)
-          : (workout?.workout_name ?? AREAS[area]);
+          : item.kind === "photo"
+            ? photo
+              ? formatLong(photo.date)
+              : AREAS[area]
+            : (workout?.workout_name ?? AREAS[area]);
 
   const body = item ? (
     item.kind === "lift" ? (
       <ExerciseHistory name={item.name} inSheet />
     ) : item.kind === "food" ? (
       <FoodDayEntries date={item.date} />
+    ) : item.kind === "photo" ? (
+      photo ? (
+        <PhotoView
+          photo={photo}
+          onDelete={async () => {
+            const ok = await removePhoto(photo);
+            if (ok) back();
+            return ok;
+          }}
+        />
+      ) : null
     ) : workout ? (
       <WorkoutSets session={workout} onLift={onLift} />
     ) : null
+  ) : area === "photos" ? (
+    <PhotosDetail photos={photos ?? []} today={today} onPhoto={(id) => push({ kind: "photo", id })} onAdd={addToday} />
   ) : (
     <div className="space-y-3">
       {range}
@@ -267,6 +292,13 @@ export function ProgressScreen() {
           onLog={() => setLogging(true)}
         />
       </div>
+      <PhotosCard
+        photos={photos}
+        today={today}
+        onOpen={() => open("photos")}
+        onAdd={addToday}
+        onRetry={reloadPhotos}
+      />
       <GrowSheet
         open={area !== null}
         onClose={close}

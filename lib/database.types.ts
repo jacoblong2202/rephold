@@ -292,6 +292,44 @@ export type Database = {
         };
         Relationships: [];
       };
+      progress_photos: {
+        Row: {
+          created_at: string;
+          date: string;
+          id: string;
+          path: string;
+          session_id: string | null;
+          thumb: string;
+          user_id: string;
+        };
+        Insert: {
+          created_at?: string;
+          date: string;
+          id?: string;
+          path: string;
+          session_id?: string | null;
+          thumb: string;
+          user_id?: string;
+        };
+        Update: {
+          created_at?: string;
+          date?: string;
+          id?: string;
+          path?: string;
+          session_id?: string | null;
+          thumb?: string;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "progress_photos_session_id_fkey";
+            columns: ["session_id"];
+            isOneToOne: false;
+            referencedRelation: "workout_sessions";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       protein_logs: {
         Row: {
           calories: number | null;

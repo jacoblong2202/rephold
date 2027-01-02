@@ -231,6 +231,18 @@ The paywall has no close button.
   numbers, one part at a time. A tap anywhere skips to that. With reduced motion there is no
   count and no paper: the finished page is simply there. If finishing also made the day count,
   that celebration waits until the session screen is left (`lib/moments.ts`), so the two never stack.
+- **Sharing.** Under a finished workout's numbers, once the count is over, sit two tiles
+  (`AfterWorkout`): Share, and Progress photo straight after finishing. Share opens a sheet
+  (`ShareWorkout`) with the picture that will be sent, drawn on a canvas on the phone
+  (`lib/shareCard.ts`) in the app's own fonts and colours. Three looks: Stats (three numbers
+  stacked) and Strip (one band), both see-through PNGs sized to what is on them, shown on grey
+  squares, and Card, a whole 1080 by 1920 story. A photo can go behind any of them, which makes a
+  whole story. Share opens the phone's share sheet; Copy puts a see-through one on the clipboard
+  to paste into a story. In the phone shell both go through `mobile/App.tsx`.
+- **Progress photos.** Kept in a private storage bucket with a small thumbnail on the row
+  (`lib/photos.ts`). Progress has a card with the latest four; its pop-up sets the first beside
+  the latest, then lists them all, and a photo opens full size with Delete, which asks first.
+  They wear no area colour and are never shown to a group.
 - **Afterwards.** A finished workout can be moved to another day or deleted, from its own page
   (the three dots) or from its row in History (`SessionActions`). Moving lists the last two weeks
   and takes any earlier date; it offers Undo. Deleting asks first and says how many sets go with it.

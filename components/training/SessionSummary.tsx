@@ -189,12 +189,15 @@ export function SessionSummary({
   unit,
   justFinished,
   tally = null,
+  actions,
 }: {
   session: Row<"workout_sessions">;
   stats: SessionStats;
   unit: Unit;
   justFinished: boolean;
   tally?: Tally | null;
+  /** What can be done with the workout now, shown straight under its numbers. */
+  actions?: ReactNode;
 }) {
   const { data, today } = useStore();
   const next = justFinished && data && today ? nextWorkout(data.workouts, data.moves, today) : null;
@@ -336,6 +339,8 @@ export function SessionSummary({
           </p>
         ) : null}
       </section>
+
+      {rest && actions ? rise(actions) : null}
 
       {rest && details.length > 0
         ? rise(

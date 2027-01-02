@@ -4,12 +4,13 @@ import { useState } from "react";
 import { Button } from "@/components/ui/Button";
 import { Sheet } from "@/components/ui/Sheet";
 import { haptic } from "@/lib/haptics";
+import { removeAllPhotoFiles } from "@/lib/photos";
 import { PAYMENTS_LIVE } from "@/lib/purchases";
 import { useStore } from "@/lib/store";
 
 /** Deletes the account and everything in it, after one clear warning. It can't be undone. */
 export function DeleteAccount() {
-  const { supabase, signOut } = useStore();
+  const { supabase, signOut, data } = useStore();
   const [open, setOpen] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
@@ -17,7 +18,9 @@ export function DeleteAccount() {
   async function remove() {
     setDeleting(true);
     setProblem(null);
-    const { error } = await supabase.rpc("delete_my_account");
+    // Progress photos are files, which don't go with the account by themselves, so they go first.
+    const cleared = data ? await removeAllPhotoFiles(supabase, data.userId) : true;
+    const { error } = cleared ? await supabase.rpc("delete_my_account") : { error: true };
     if (error) {
       haptic("warning");
       setDeleting(false);
@@ -40,8 +43,8 @@ export function DeleteAccount() {
       <Sheet open={open} onClose={() => (deleting ? undefined : setOpen(false))} title="Delete your account?">
         <div className="space-y-4">
           <p className="text-callout text-ink-2">
-            This removes your account and everything in it for good: workouts, meals, weights and your
-            streak. It can&apos;t be undone.
+            This removes your account and everything in it for good: workouts, meals, weights, progress
+            photos and your streak. It can&apos;t be undone.
           </p>
           {PAYMENTS_LIVE ? (
             <p className="text-callout text-ink-2">

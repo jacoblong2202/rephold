@@ -59,6 +59,7 @@ import { SetRow } from "./SetRow";
 import { useHoldTimer } from "./useHoldTimer";
 import { useNow } from "./useNow";
 import { useRestTimer } from "./useRestTimer";
+import { AfterWorkout } from "./AfterWorkout";
 import { WorkoutComplete } from "./WorkoutComplete";
 
 type SetLog = Row<"set_logs">;
@@ -693,7 +694,14 @@ export function SessionScreen() {
               </>
             }
           />
-          <SessionSummary session={session} stats={stats} unit={unit} justFinished={justFinished} tally={tally} />
+          <SessionSummary
+            session={session}
+            stats={stats}
+            unit={unit}
+            justFinished={justFinished}
+            tally={tally}
+            actions={<AfterWorkout session={session} stats={stats} unit={unit} justFinished={justFinished} />}
+          />
           {/* The way out waits for the count to finish, so nothing sits over the numbers. */}
           {tally && !tally.done ? null : (
             <BottomBar>
