@@ -464,39 +464,66 @@ export function LoggedToday({ logs, onOpen }: { logs: Row<"protein_logs">[]; onO
     );
   }
   return (
-    <ul className="space-y-2">
+    <ul className="space-y-2.5">
       {[...logs]
         .sort((a, b) => b.created_at.localeCompare(a.created_at))
-        .map((log) => (
-          <li key={log.id}>
-            <button
-              type="button"
-              onClick={() => onOpen(log.id)}
-              aria-label={`${log.label?.trim() || "Protein"}. Open its nutrition`}
-              className="pane pressable flex w-full items-center gap-3 !rounded-[22px] !px-3.5 !py-3 text-left"
-            >
-              {log.thumb ? (
-                // eslint-disable-next-line @next/next/no-img-element -- a tiny data URL made on the device
-                <img src={log.thumb} alt="" className="size-11 shrink-0 rounded-[14px] object-cover" />
-              ) : (
-                <span className="grid size-11 shrink-0 place-items-center rounded-[14px] bg-fill text-[var(--color-signal)]" aria-hidden="true">
-                  <Utensils className="size-5" strokeWidth={1.9} />
+        .map((log) => {
+          const name = log.label?.trim() || "Protein";
+          const full = log.calories !== null;
+          return (
+            <li key={log.id}>
+              <button
+                type="button"
+                onClick={() => onOpen(log.id)}
+                aria-label={`${name}, ${formatTime(log.created_at)}: ${
+                  full
+                    ? `${whole(log.calories ?? 0)} kilocalories, ${Math.round(log.grams)} grams of protein, ${Math.round(log.carbs_g ?? 0)} of carbs, ${Math.round(log.fat_g ?? 0)} of fat`
+                    : `${Math.round(log.grams)} grams of protein`
+                }. Open its nutrition`}
+                className="pane pressable flex min-h-[108px] w-full items-stretch overflow-hidden !rounded-[22px] !p-0 text-left"
+              >
+                {log.thumb ? (
+                  // eslint-disable-next-line @next/next/no-img-element -- a small data URL made on the device
+                  <img src={log.thumb} alt="" className="w-[108px] shrink-0 self-stretch object-cover" />
+                ) : (
+                  <span className="grid w-[108px] shrink-0 place-items-center bg-fill text-[var(--color-signal)]" aria-hidden="true">
+                    <Utensils className="size-7" />
+                  </span>
+                )}
+                <span className="flex min-w-0 flex-1 flex-col justify-between gap-2 px-4 py-3.5" aria-hidden="true">
+                  <span className="flex items-baseline justify-between gap-3">
+                    <span className="truncate text-body font-semibold leading-5">{name}</span>
+                    <span className="num shrink-0 text-xs text-ink-3">{formatTime(log.created_at)}</span>
+                  </span>
+                  <span className="flex items-baseline gap-1.5">
+                    <span className="num text-[1.375rem] leading-6">{full ? whole(log.calories ?? 0) : Math.round(log.grams)}</span>
+                    <span className="text-callout text-ink-2">{full ? "kcal" : "g protein"}</span>
+                  </span>
+                  {full ? (
+                    <span className="flex items-center gap-4">
+                      <Macro kind="protein" grams={log.grams} />
+                      <Macro kind="carbs" grams={log.carbs_g ?? 0} />
+                      <Macro kind="fat" grams={log.fat_g ?? 0} />
+                    </span>
+                  ) : (
+                    <span className="text-xs text-ink-3">Protein only</span>
+                  )}
                 </span>
-              )}
-              <span className="min-w-0 flex-1">
-                <span className="block truncate text-body font-semibold leading-5">{log.label?.trim() || "Protein"}</span>
-                <span className="block truncate text-xs leading-4 text-ink-2">
-                  {formatTime(log.created_at)} · {Math.round(log.grams)} g protein
-                </span>
-              </span>
-              {log.calories !== null ? (
-                <span className="num shrink-0 text-[1.0625rem]">
-                  {whole(log.calories)} <span className="text-xs font-medium text-ink-2">kcal</span>
-                </span>
-              ) : null}
-            </button>
-          </li>
-        ))}
+              </button>
+            </li>
+          );
+        })}
     </ul>
+  );
+}
+
+/** One macro on a logged food: its icon in its own colour, then the grams. */
+function Macro({ kind, grams }: { kind: keyof typeof MACRO; grams: number }) {
+  const { color, icon: Icon } = MACRO[kind];
+  return (
+    <span className="flex items-center gap-1.5">
+      <Icon className="size-4 shrink-0" style={{ color }} />
+      <span className="num text-[0.8125rem] leading-4 text-ink-2">{Math.round(grams)}g</span>
+    </span>
   );
 }
