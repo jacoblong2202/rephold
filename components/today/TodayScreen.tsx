@@ -4,7 +4,7 @@ import { Sparkles } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useState, type ReactNode } from "react";
 import { FoodEntrySheet } from "@/components/diet/FoodEntrySheet";
-import { RunCard, RunningTiles, WeekRuns } from "@/components/running/home";
+import { RunCard } from "@/components/running/home";
 import { FlameMark } from "@/components/ui/FlameMark";
 import { ErrorState, Screen, Skeleton } from "@/components/ui/primitives";
 import { cn } from "@/lib/cn";
@@ -15,20 +15,20 @@ import { TOUR_STOP } from "@/lib/tour";
 import { PAGER, PAGER_PAGE, usePager } from "@/lib/usePager";
 import { DayHero } from "./DayHero";
 import { FreezeOffer } from "./cards";
-import { CaloriesCard, ListHead, LoggedToday, MacroCards, TrainingTiles, WeekWorkouts, WorkoutCard } from "./home";
+import { CaloriesCard, ListHead, LoggedToday, MacroCards, TrainingTiles, WeekPlan, WorkoutCard } from "./home";
 
 const FREEZE_DISMISSED_KEY = "rephold:freeze-dismissed";
-/** The three sets of cards under the week: food first, then training, then running. */
-const PAGES = ["Food", "Training", "Running"] as const;
+/** The two sets of cards under the week: food first, then training and running together. */
+const PAGES = ["Food", "Training and running"] as const;
 /** The tutorial's stops that sit on the second set. */
 const ON_SECOND = new Set(["workout"]);
 
 /**
  * Home: the week, then one big number with three small cards under it. Swiping the cards
- * changes the subject from food to training, and the list below follows.
+ * changes the subject from food to the day's workout and run, side by side, and the list below follows.
  */
 export function TodayScreen() {
-  const { status, data, day, days, streak, today, unit, reload, applyFreeze } = useStore();
+  const { status, data, day, days, streak, today, reload, applyFreeze } = useStore();
   const [dismissed, setDismissed] = useState<string | null>(() => {
     try {
       return typeof window === "undefined" ? null : localStorage.getItem(FREEZE_DISMISSED_KEY);
@@ -98,25 +98,19 @@ export function TodayScreen() {
             <MacroCards day={day} profile={data.profile} />
           </div>
           <div className={cn(PAGER_PAGE, "space-y-3 px-4 py-1")}>
-            <WorkoutCard day={day} hasWorkouts={data.workouts.length > 0} />
+            <div className="grid grid-cols-2 gap-2">
+              <WorkoutCard day={day} hasWorkouts={data.workouts.length > 0} />
+              <RunCard today={today} runs={data.runs} plans={data.runPlans} />
+            </div>
             <TrainingTiles
               today={today}
               streak={streak}
               workouts={data.workouts}
               moves={data.moves}
               sessions={data.sessions}
-              weights={data.bodyWeights}
-              goalKg={data.profile.goal_weight_kg === null ? null : Number(data.profile.goal_weight_kg)}
-              unit={unit}
-            />
-          </div>
-          <div className={cn(PAGER_PAGE, "space-y-3 px-4 py-1")}>
-            <RunCard today={today} runs={data.runs} plans={data.runPlans} />
-            <RunningTiles
-              today={today}
               runs={data.runs}
               plans={data.runPlans}
-              goalKm={data.profile.run_goal_km === null ? null : Number(data.profile.run_goal_km)}
+              runGoalKm={data.profile.run_goal_km === null ? null : Number(data.profile.run_goal_km)}
             />
           </div>
         </div>
@@ -138,7 +132,7 @@ export function TodayScreen() {
         </div>
 
         {/*
-          The list follows the cards as they move, not once they stop. All three are kept ready
+          The list follows the cards as they move, not once they stop. Both are kept ready
           and share one place. Mid-swipe the one being left stays in the layout, unseen, so the
           page only ever grows under a moving finger: a page that shrinks there drops the swipe.
         */}
@@ -150,11 +144,14 @@ export function TodayScreen() {
             </>,
             <>
               <ListHead title="This week" href="/training" link="Training" />
-              <WeekWorkouts today={today} workouts={data.workouts} moves={data.moves} sessions={data.sessions} />
-            </>,
-            <>
-              <ListHead title="Runs this week" href="/running" link="Running" />
-              <WeekRuns today={today} runs={data.runs} plans={data.runPlans} />
+              <WeekPlan
+                today={today}
+                workouts={data.workouts}
+                moves={data.moves}
+                sessions={data.sessions}
+                runs={data.runs}
+                plans={data.runPlans}
+              />
             </>,
           ].map((list, i) => (
             <div

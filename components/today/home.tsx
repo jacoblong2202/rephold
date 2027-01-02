@@ -1,6 +1,6 @@
 "use client";
 
-import { Check, Dumbbell, Flame, Play, Plus, Scale, Utensils } from "lucide-react";
+import { Check, Dumbbell, Flame, Footprints, Play, Plus, Utensils, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
@@ -12,12 +12,11 @@ import { nextStreakBadge } from "@/lib/badges";
 import type { Row } from "@/lib/database.types";
 import { formatTime, WEEKDAY_LONG, weekDates, weekdayOf } from "@/lib/dates";
 import type { DayInfo, Workout } from "@/lib/day";
-import { inHue } from "@/lib/habitLook";
+import { inHue, type Hue } from "@/lib/habitLook";
 import { haptic } from "@/lib/haptics";
+import { formatKm, formatPace, formatRunTime, paceOf, plannedRunsFor, planName, weekRuns, type Run, type RunPlan } from "@/lib/run";
 import { scheduledFor, type WorkoutMove } from "@/lib/schedule";
 import { useStore } from "@/lib/store";
-import type { Unit } from "@/lib/units";
-import { bodyWeightNumber, type WeighIn } from "@/lib/weight";
 import { Gauge, MACRO } from "./cards";
 
 const whole = (n: number) => Math.round(n).toLocaleString("en-GB");
@@ -122,9 +121,59 @@ export function MacroCards({ day, profile }: { day: DayInfo; profile: Row<"profi
   );
 }
 
-// ──────────────────────────────────────────────────────────── training ──
+// ──────────────────────────────────────────────── training and running ──
 
-/** Today's workout, large, with the one button that starts it, carries on, or shows it done. */
+/** The button at the foot of a half card: the one that starts something, a tick once it is done, or a quiet word. */
+export const HALF_CTA = "pressable relative flex h-11 w-full items-center justify-center gap-1.5 rounded-full bg-cta text-sm font-bold text-on-cta";
+export const HALF_DONE = "pop-in pointer-events-none flex h-11 w-full items-center justify-center gap-1.5 rounded-full bg-accent text-sm font-bold text-on-hue";
+export const HALF_QUIET = "pointer-events-none flex h-11 w-full items-center justify-center gap-1.5 rounded-full bg-fill text-sm font-semibold text-ink";
+
+/**
+ * Half of Home's second page: today's workout on the left, today's run on the right. The whole
+ * card opens its area; the button at its foot does the one thing that matters now.
+ */
+export function HalfCard({
+  hue,
+  icon: Icon,
+  href,
+  aria,
+  eyebrow,
+  title,
+  note,
+  tour,
+  children,
+}: {
+  hue: Hue;
+  icon: LucideIcon;
+  href: string;
+  aria: string;
+  eyebrow: string;
+  title: string;
+  note: string;
+  tour?: string;
+  children: ReactNode;
+}) {
+  return (
+    <section
+      className="pane relative flex min-h-[172px] min-w-0 flex-col gap-3 !rounded-[26px] !px-3.5 !pb-3.5 !pt-4 transition-transform duration-300 ease-out-quint has-[>a:active]:scale-[0.985]"
+      style={inHue(hue)}
+      data-tour={tour}
+    >
+      <Link href={href} aria-label={aria} className="absolute inset-0 rounded-[26px]" />
+      <p className="eyebrow pointer-events-none flex items-center gap-2 !text-accent">
+        <Icon className="size-[18px] shrink-0" strokeWidth={2} aria-hidden="true" />
+        <span className="truncate">{eyebrow}</span>
+      </p>
+      <div className="pointer-events-none min-w-0 flex-1">
+        <p className="line-clamp-2 text-[1.625rem] font-bold leading-[1.875rem] tracking-[-0.03em] [overflow-wrap:anywhere]">{title}</p>
+        <p className="truncate pt-1 text-xs leading-4 text-ink-2">{note}</p>
+      </div>
+      {children}
+    </section>
+  );
+}
+
+/** Today's workout, with the one button that starts it, carries on, or shows it done. */
 export function WorkoutCard({ day, hasWorkouts }: { day: DayInfo; hasWorkouts: boolean }) {
   const router = useRouter();
   const { startSession } = useStore();
@@ -135,53 +184,37 @@ export function WorkoutCard({ day, hasWorkouts }: { day: DayInfo; hasWorkouts: b
 
   const workout = day.scheduled.find((w) => w.id === day.session?.workout_id) ?? day.scheduled[0];
   const inProgress = Boolean(day.session && !day.session.completed_at);
-
-  const frame = (href: string, aria: string, eyebrow: string, title: string, note: string, control: ReactNode) => (
-    <section
-      className={`${BIG} transition-transform duration-300 ease-out-quint has-[>a:active]:scale-[0.985]`}
-      style={inHue("signal")}
-      data-tour="workout"
-    >
-      <Link href={href} aria-label={aria} className="absolute inset-0 rounded-[26px]" />
-      <div className="pointer-events-none min-w-0">
-        <p className="eyebrow !text-accent">{eyebrow}</p>
-        <p className="line-clamp-2 pt-1 text-[2.25rem] font-bold leading-[2.5rem] tracking-[-0.03em] [overflow-wrap:anywhere]">
-          {title}
-        </p>
-        <p className="truncate pt-1.5 text-callout text-ink-2">{note}</p>
-      </div>
+  const card = (href: string, aria: string, title: string, note: string, control: ReactNode) => (
+    <HalfCard hue="signal" icon={Dumbbell} href={href} aria={aria} eyebrow="Workout" title={title} note={note} tour="workout">
       {control}
-    </section>
-  );
-  const mark = (children: ReactNode) => (
-    <span className="round pointer-events-none grid size-24 shrink-0 place-items-center rounded-full" aria-hidden="true">
-      {children}
-    </span>
+    </HalfCard>
   );
 
   if (!hasWorkouts) {
-    return frame(
+    return card(
       "/training/workout",
       "No workouts yet. Add one",
-      "Workout",
       "Add one",
       "No workouts yet",
-      mark(<Plus className="size-7" strokeWidth={1.8} />),
+      <span className={HALF_QUIET} aria-hidden="true">
+        <Plus className="size-4" strokeWidth={2.4} />
+        Add
+      </span>,
     );
   }
   if (day.restDay || !workout) {
-    return frame("/training", "Rest day. See your week", "Today", "Rest day", "See your week", mark(<Dumbbell className="size-7 text-ink-2" strokeWidth={1.8} />));
+    return card("/training", "Rest day. See your week", "Rest day", "Nothing planned today", <span className={HALF_QUIET} aria-hidden="true">See the week</span>);
   }
   if (day.trained) {
     const name = day.session?.workout_name ?? workout.name;
-    return frame(
+    return card(
       day.session ? `/training/session?id=${day.session.id}` : "/training",
       `${name}, done today. View it`,
-      "Done today",
       name,
-      "View the workout",
-      <span className="pop-in pointer-events-none grid size-24 shrink-0 place-items-center rounded-full bg-accent text-on-hue" aria-hidden="true">
-        <Check className="size-9" strokeWidth={2.6} />
+      "Done today",
+      <span className={HALF_DONE} aria-hidden="true">
+        <Check className="size-4" strokeWidth={2.8} />
+        Done
       </span>,
     );
   }
@@ -194,57 +227,43 @@ export function WorkoutCard({ day, hasWorkouts }: { day: DayInfo; hasWorkouts: b
     else setStarting(false);
   }
   const size = `${workout.exercises.length} exercise${workout.exercises.length === 1 ? "" : "s"}`;
-  return frame(
+  return card(
     "/training",
     `${workout.name}${inProgress ? ", in progress" : ""}. Open your week to move or skip it`,
-    inProgress ? "In progress" : "Today's workout",
     workout.name,
-    size,
-    <button
-      type="button"
-      onClick={start}
-      disabled={starting}
-      aria-label={`${inProgress ? "Continue" : "Start"} ${workout.name}`}
-      className="pressable relative flex size-24 shrink-0 flex-col items-center justify-center gap-1 rounded-full bg-cta text-sm font-bold text-on-cta"
-    >
-      {starting ? <Spinner /> : <Play className="ml-0.5 size-6 fill-current" aria-hidden="true" />}
+    inProgress ? "In progress" : size,
+    <button type="button" onClick={start} disabled={starting} aria-label={`${inProgress ? "Continue" : "Start"} ${workout.name}`} className={HALF_CTA}>
+      {starting ? <Spinner /> : <Play className="size-4 fill-current" aria-hidden="true" />}
       {starting ? null : inProgress ? "Continue" : "Start"}
     </button>,
   );
 }
 
-/** The week's workouts, body weight and the streak, beside each other under the workout. */
+/** The week's workouts, its running and the streak, beside each other under the two cards. */
 export function TrainingTiles({
   today,
   streak,
   workouts,
   moves,
   sessions,
-  weights,
-  goalKg,
-  unit,
+  runs,
+  plans,
+  runGoalKm,
 }: {
   today: string;
   streak: number;
   workouts: Workout[];
   moves: WorkoutMove[];
   sessions: Row<"workout_sessions">[];
-  /** Every weigh-in, oldest first. */
-  weights: WeighIn[];
-  goalKg: number | null;
-  unit: Unit;
+  runs: Run[];
+  plans: RunPlan[];
+  runGoalKm: number | null;
 }) {
   const week = weekDates(today);
   const planned = week.reduce((sum, date) => sum + scheduledFor(workouts, moves, date).length, 0);
   const done = sessions.filter((s) => s.completed_at && s.date >= week[0] && s.date <= week[6]).length;
-  const latest = weights.at(-1);
-  // How far the weight has come from the first weigh-in towards the goal.
-  const startKg = weights[0] ? Number(weights[0].weight_kg) : null;
-  const nowKg = latest ? Number(latest.weight_kg) : null;
-  const toGoal =
-    goalKg === null || startKg === null || nowKg === null || startKg === goalKg
-      ? 0
-      : Math.max(0, Math.min(1, (startKg - nowKg) / (startKg - goalKg)));
+  const ran = weekRuns(runs, plans, today);
+  const target = runGoalKm ?? (ran.plannedKm > 0 ? ran.plannedKm : null);
   const next = nextStreakBadge(streak);
   return (
     <div className="grid grid-cols-3 gap-2" style={inHue("signal")}>
@@ -260,14 +279,14 @@ export function TrainingTiles({
         </Gauge>
       </Tile>
       <Tile
-        href="/weight?from=today"
-        aria={latest ? `Body weight ${bodyWeightNumber(latest.weight_kg, unit)} ${unit}. Open Weight` : "No weigh-in yet. Open Weight"}
-        value={latest ? bodyWeightNumber(latest.weight_kg, unit) : "–"}
-        unit={latest ? ` ${unit}` : undefined}
-        label="Weight"
+        href="/running"
+        aria={`${formatKm(ran.distanceM, 1)} kilometres run this week${target ? ` of ${Math.round(target)}` : ""}. Open Running`}
+        value={formatKm(ran.distanceM, 1)}
+        unit={target ? ` / ${Math.round(target)} km` : " km"}
+        label="Running"
       >
-        <Gauge value={toGoal} size={60} stroke={6} color="var(--color-habit)">
-          <Scale className="size-5 text-habit" strokeWidth={2} />
+        <Gauge value={target ? ran.distanceM / (target * 1000) : ran.distanceM > 0 ? 1 : 0} size={60} stroke={6} color="var(--color-run)">
+          <Footprints className="size-5 text-run" strokeWidth={2} />
         </Gauge>
       </Tile>
       <Tile
@@ -287,25 +306,65 @@ export function TrainingTiles({
 
 // ─────────────────────────────────────────────────────────────── lists ──
 
-/** This week's planned workouts, a row a day: done, today, or still to come. */
-export function WeekWorkouts({
+type WeekRow = { key: string; date: string; run: boolean; href: string; name: string; detail?: string; state: string; done: boolean; km?: string };
+
+/** The week's workouts and runs in one list, in day order: done, today, or still to come. */
+export function WeekPlan({
   today,
   workouts,
   moves,
   sessions,
+  runs,
+  plans,
 }: {
   today: string;
   workouts: Workout[];
   moves: WorkoutMove[];
   sessions: Row<"workout_sessions">[];
+  runs: Run[];
+  plans: RunPlan[];
 }) {
-  const rows = weekDates(today).flatMap((date) =>
-    scheduledFor(workouts, moves, date).map((workout) => ({
+  const dates = weekDates(today);
+  const open = (date: string) => (date < today ? "Not done" : date === today ? "Up next" : "Planned");
+  const ranThisWeek = runs.filter((r) => r.date >= dates[0] && r.date <= dates[6]);
+  const rows = dates.flatMap((date): WeekRow[] => [
+    ...scheduledFor(workouts, moves, date).map((workout) => {
+      const done = sessions.some((s) => s.date === date && s.completed_at && s.workout_id === workout.id);
+      return {
+        key: `w:${date}:${workout.id}`,
+        date,
+        run: false,
+        href: "/training",
+        name: workout.name,
+        detail: `${workout.exercises.length} ${workout.exercises.length === 1 ? "exercise" : "exercises"}`,
+        state: done ? "Done" : open(date),
+        done,
+      };
+    }),
+    ...ranThisWeek
+      .filter((r) => r.date === date)
+      .map((run) => ({
+        key: `r:${run.id}`,
+        date,
+        run: true,
+        href: `/running/summary?id=${run.id}`,
+        name: run.name,
+        detail: `${formatRunTime(run.duration_s)} · ${formatPace(paceOf(run.distance_m, run.duration_s))} /km`,
+        state: "Done",
+        done: true,
+        km: formatKm(run.distance_m),
+      })),
+    // A planned run is taken as done by a run on its day, whether or not it was started from the plan.
+    ...(ranThisWeek.some((r) => r.date === date) ? [] : plannedRunsFor(plans, date)).map((plan) => ({
+      key: `p:${date}:${plan.id}`,
       date,
-      workout,
-      done: sessions.some((s) => s.date === date && s.completed_at && s.workout_id === workout.id),
+      run: true,
+      href: date === today ? `/running/run?plan=${plan.id}` : "/running",
+      name: planName(plan),
+      state: open(date),
+      done: false,
     })),
-  );
+  ]);
   if (rows.length === 0) {
     return (
       <Link href="/training" className="pane pressable flex flex-col items-center gap-3 !rounded-[22px] !py-7 text-center">
@@ -313,40 +372,46 @@ export function WeekWorkouts({
           <Dumbbell className="size-5" strokeWidth={1.8} />
         </span>
         <span className="text-callout text-ink-2">
-          {workouts.length === 0 ? "Add a workout and it shows up on its day" : "Nothing planned this week"}
+          {workouts.length === 0 && plans.length === 0 ? "Add a workout or plan a run and it shows up on its day" : "Nothing planned this week"}
         </span>
       </Link>
     );
   }
   return (
-    <ul className="space-y-2" style={inHue("signal")}>
-      {rows.map(({ date, workout, done }) => {
-        const when = date === today ? "Today" : WEEKDAY_LONG[weekdayOf(date)];
-        const state = done ? "Done" : date < today ? "Not done" : date === today ? "Up next" : "Planned";
+    <ul className="space-y-2">
+      {rows.map((row) => {
+        const when = row.date === today ? "Today" : WEEKDAY_LONG[weekdayOf(row.date)];
+        const Icon = row.run ? Footprints : Dumbbell;
         return (
-          <li key={`${date}:${workout.id}`}>
+          <li key={row.key}>
             <Link
-              href="/training"
-              aria-label={`${when}: ${workout.name}. ${state}. Open Training`}
+              href={row.href}
+              aria-label={`${when}: ${row.name}${row.km ? `, ${row.km} kilometres` : ""}. ${row.state}`}
               className="pane pressable flex w-full items-center gap-3 !rounded-[22px] !px-3.5 !py-3"
             >
               <span
                 className={`grid size-11 shrink-0 place-items-center rounded-[14px] ${
-                  done ? "bg-cta text-on-cta" : "bg-fill text-[var(--color-signal)]"
+                  row.done ? "bg-cta text-on-cta" : row.run ? "bg-fill text-run" : "bg-fill text-[var(--color-signal)]"
                 }`}
                 aria-hidden="true"
               >
-                {done ? <Check className="size-5" strokeWidth={2.4} /> : <Dumbbell className="size-5" strokeWidth={1.9} />}
+                {row.done ? <Check className="size-5" strokeWidth={2.4} /> : <Icon className="size-5" strokeWidth={1.9} />}
               </span>
               <span className="min-w-0 flex-1">
-                <span className="block truncate text-body font-semibold leading-5">{workout.name}</span>
-                <span className="block truncate text-xs leading-4 text-ink-2">
-                  {when} · {workout.exercises.length} {workout.exercises.length === 1 ? "exercise" : "exercises"}
+                <span className="block truncate text-body font-semibold leading-5">{row.name}</span>
+                <span className="flex min-w-0 items-center gap-1 text-xs leading-4 text-ink-2">
+                  {row.done ? <Icon className={`size-3 shrink-0 ${row.run ? "text-run" : "text-[var(--color-signal)]"}`} strokeWidth={2.2} aria-hidden="true" /> : null}
+                  <span className="truncate">
+                    {when}
+                    {row.detail ? ` · ${row.detail}` : ""}
+                  </span>
                 </span>
               </span>
-              <span className={`shrink-0 text-xs font-semibold ${done || date === today ? "text-ink" : "text-ink-2"}`}>
-                {state}
-              </span>
+              {row.km ? (
+                <span className="num shrink-0 text-[1.0625rem]">{row.km} km</span>
+              ) : (
+                <span className={`shrink-0 text-xs font-semibold ${row.done || row.date === today ? "text-ink" : "text-ink-2"}`}>{row.state}</span>
+              )}
             </Link>
           </li>
         );
