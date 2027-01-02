@@ -5,6 +5,9 @@ import { usePathname, useRouter } from "next/navigation";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { MonthReview } from "@/components/coach/MonthReview";
 import { ScanConsent } from "@/components/diet/ScanConsent";
+import { BadgeEarned } from "@/components/milestones/BadgeEarned";
+import { useNewBadges } from "@/components/milestones/useNewBadges";
+import { RunBar } from "@/components/running/RunBar";
 import { DayComplete } from "@/components/today/DayComplete";
 import { Tour } from "@/components/Tour";
 import { LiveWorkoutBar } from "@/components/training/LiveWorkoutBar";
@@ -92,6 +95,11 @@ export function AppShell({ children }: { children: ReactNode }) {
   // The tutorial walks the tabs, so it waits for setup to be over and never opens on top of it.
   const touring = tourDue && status === "ready" && onboarded === true && !onOnboarding;
 
+  // A badge earned by the same tap waits for the day's and the workout's moments, then takes the screen.
+  const settled = launched && onboarded === true && !touring && !onOnboarding;
+  const newBadges = useNewBadges(settled);
+  const badgeShown = settled && !celebrating && !dayMomentHeld ? newBadges.badge : null;
+
   const showTabs = TAB_ROUTES.includes(pathname) && onboarded !== false;
 
   return (
@@ -100,12 +108,14 @@ export function AppShell({ children }: { children: ReactNode }) {
       <div style={{ display: launched ? "contents" : "none" }}>{heading ? null : children}</div>
       <AnimatePresence initial={false}>{showTabs && launched ? <TabBar key="tabs" /> : null}</AnimatePresence>
       {launched && onboarded && !touring && !onOnboarding ? <LiveWorkoutBar /> : null}
+      {launched && onboarded && !touring && !onOnboarding ? <RunBar /> : null}
       <DayComplete
         open={celebrating && !dayMomentHeld}
         full={day?.full ?? false}
         streak={streak}
         onClose={closeCelebration}
       />
+      <BadgeEarned badge={badgeShown} more={newBadges.more} onNext={newBadges.dismiss} onCloseAll={newBadges.dismissAll} />
       {touring && launched && data && day ? (
         <Tour
           day={day}
@@ -113,7 +123,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           example={showingExample}
         />
       ) : null}
-      {launched && onboarded && !touring && !onOnboarding && !celebrating ? <MonthReview /> : null}
+      {launched && onboarded && !touring && !onOnboarding && !celebrating && !badgeShown ? <MonthReview /> : null}
       {/* Last, so it sits over the camera when the first photo is about to be sent. */}
       <ScanConsent />
     </>

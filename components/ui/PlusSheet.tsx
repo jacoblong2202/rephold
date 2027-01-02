@@ -1,12 +1,14 @@
 "use client";
 
-import { Camera, Dumbbell, Keyboard, Scale, Sparkles, type LucideProps } from "lucide-react";
+import { Camera, Dumbbell, Footprints, Keyboard, Scale, Sparkles, type LucideProps } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useRef, useState, type ComponentType } from "react";
 import { Spinner } from "@/components/ui/Button";
 import { Sheet } from "@/components/ui/Sheet";
 import { canScanLive } from "@/lib/food";
 import { haptic } from "@/lib/haptics";
+import { plannedRunsFor, planName } from "@/lib/run";
+import { useTracker } from "@/lib/runTracker";
 import { handOffScan } from "@/lib/scanHandoff";
 import { useStore } from "@/lib/store";
 
@@ -25,7 +27,9 @@ export function PlusSheet({
   onWeight: () => void;
 }) {
   const router = useRouter();
-  const { data, day, example, startSession } = useStore();
+  const { data, day, today, example, startSession } = useStore();
+  const { run: liveRun } = useTracker();
+  const plannedRun = data && today && !data.runs.some((r) => r.date === today) ? plannedRunsFor(data.runPlans, today)[0] : undefined;
   const cameraRef = useRef<HTMLInputElement>(null);
   const [starting, setStarting] = useState(false);
 
@@ -68,7 +72,7 @@ export function PlusSheet({
         <Tile
           icon={Keyboard}
           label="Type food"
-          note="Describe it, get the numbers"
+          note="Describe your meal"
           onClick={() => {
             haptic("light");
             handOffScan({ kind: "type" });
@@ -81,6 +85,15 @@ export function PlusSheet({
           note={live ? live.workout_name : planned ? planned.name : day?.trained ? "Done today" : "Pick one to start"}
           busy={starting}
           onClick={workout}
+        />
+        <Tile
+          icon={Footprints}
+          label={liveRun ? "Continue run" : "Start run"}
+          note={liveRun ? liveRun.name : plannedRun ? planName(plannedRun) : "Track it or log it"}
+          onClick={() => {
+            haptic("medium");
+            go(liveRun ? "/running/run" : plannedRun ? `/running/run?plan=${plannedRun.id}` : "/running/run");
+          }}
         />
         <Tile
           icon={Scale}
@@ -96,7 +109,6 @@ export function PlusSheet({
           icon={Sparkles}
           label="AI coach"
           note="Ask about your progress"
-          wide
           onClick={() => {
             haptic("light");
             go("/coach");

@@ -4,6 +4,7 @@ import { Sparkles } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useState, type ReactNode } from "react";
 import { FoodEntrySheet } from "@/components/diet/FoodEntrySheet";
+import { RunCard, RunningTiles, WeekRuns } from "@/components/running/home";
 import { FlameMark } from "@/components/ui/FlameMark";
 import { ErrorState, Screen, Skeleton } from "@/components/ui/primitives";
 import { cn } from "@/lib/cn";
@@ -17,8 +18,8 @@ import { FreezeOffer } from "./cards";
 import { CaloriesCard, ListHead, LoggedToday, MacroCards, TrainingTiles, WeekWorkouts, WorkoutCard } from "./home";
 
 const FREEZE_DISMISSED_KEY = "rephold:freeze-dismissed";
-/** The two sets of cards under the week: food first, then training. */
-const PAGES = ["Food", "Training"] as const;
+/** The three sets of cards under the week: food first, then training, then running. */
+const PAGES = ["Food", "Training", "Running"] as const;
 /** The tutorial's stops that sit on the second set. */
 const ON_SECOND = new Set(["workout"]);
 
@@ -88,7 +89,7 @@ export function TodayScreen() {
         <div
           ref={pager}
           role="group"
-          aria-label="Today's cards. Swipe for training"
+          aria-label="Today's cards. Swipe for training and running"
           {...bind}
           className={cn(PAGER, "-mx-4")}
         >
@@ -107,6 +108,15 @@ export function TodayScreen() {
               weights={data.bodyWeights}
               goalKg={data.profile.goal_weight_kg === null ? null : Number(data.profile.goal_weight_kg)}
               unit={unit}
+            />
+          </div>
+          <div className={cn(PAGER_PAGE, "space-y-3 px-4 py-1")}>
+            <RunCard today={today} runs={data.runs} plans={data.runPlans} />
+            <RunningTiles
+              today={today}
+              runs={data.runs}
+              plans={data.runPlans}
+              goalKm={data.profile.run_goal_km === null ? null : Number(data.profile.run_goal_km)}
             />
           </div>
         </div>
@@ -132,10 +142,15 @@ export function TodayScreen() {
             <ListHead title="Logged today" href="/diet" link="Diet" />
             <LoggedToday logs={eaten} onOpen={setFoodId} />
           </>
-        ) : (
+        ) : page === 1 ? (
           <>
             <ListHead title="This week" href="/training" link="Training" />
             <WeekWorkouts today={today} workouts={data.workouts} moves={data.moves} sessions={data.sessions} />
+          </>
+        ) : (
+          <>
+            <ListHead title="Runs this week" href="/running" link="Running" />
+            <WeekRuns today={today} runs={data.runs} plans={data.runPlans} />
           </>
         )}
       </Screen>

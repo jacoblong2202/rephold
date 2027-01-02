@@ -18,6 +18,13 @@ describe("dayPercent", () => {
 });
 
 describe("computeDay", () => {
+  it("a run on the day counts it, and a run on another day does not", () => {
+    const ran = computeDay({ ...dayInput(), runs: [{ date: DAY }] }, DAY);
+    expect(ran).toMatchObject({ ran: true, complete: true, trained: false, full: false });
+    const other = computeDay({ ...dayInput(), runs: [{ date: "2026-06-09" }] }, DAY);
+    expect(other).toMatchObject({ ran: false, complete: false });
+  });
+
   it("an empty rest day has nothing done and does not count", () => {
     const day = computeDay(dayInput(), DAY);
     expect(day).toMatchObject({

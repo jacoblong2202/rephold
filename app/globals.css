@@ -75,6 +75,8 @@
   --color-train: #93a4f0;
   --color-habit: #88d4c3;
   --color-weight: #d46f9b;
+  /* Running: the one cool colour, so a run is never taken for a workout. */
+  --color-run: #62b6ff;
   /* The light behind Today and Progress, which hold every part. */
   --color-glow: #8c8f96;
 }
@@ -104,6 +106,7 @@ body {
 :root[data-area="habits"] { --area: var(--color-habit); }
 :root[data-area="progress"] { --area: var(--color-day); }
 :root[data-area="weight"] { --area: var(--color-weight); }
+:root[data-area="running"] { --area: var(--color-run); }
 :root {
   --color-accent: var(--area);
   --color-accent-dim: color-mix(in oklab, var(--area) 18%, transparent);
@@ -925,10 +928,43 @@ body:has([data-bottom-bar]) .live-bar {
 html[data-live] {
   --live-bar: 66px;
 }
+/* A run under way has a bar of its own. With a workout open too, it sits above that one. */
+.run-bar {
+  bottom: var(--float-bottom);
+}
+body:has([data-bottom-bar]) .run-bar {
+  bottom: calc(var(--float-bottom) + 80px);
+}
+html[data-live] .run-bar {
+  translate: 0 -66px;
+}
+html[data-run] {
+  --live-bar: 66px;
+}
+html[data-live][data-run] {
+  --live-bar: 132px;
+}
+html[data-run]:not([data-live]) main::after {
+  content: "";
+  flex: none;
+  height: calc(var(--live-bar) - 12px);
+}
 html[data-live] main::after {
   content: "";
   flex: none;
   height: calc(var(--live-bar) - 12px);
+}
+/* Where a run's line is drawn: a quiet grid, like squared paper, with the run's light in a corner. */
+.run-map {
+  position: relative;
+  overflow: hidden;
+  border-radius: 24px;
+  border: 1px solid var(--color-line);
+  background:
+    radial-gradient(120% 90% at 85% 0%, color-mix(in oklab, var(--color-run) 14%, transparent), transparent 60%),
+    linear-gradient(rgb(245 245 242 / 0.045) 1px, transparent 1px) 0 0 / 28px 28px,
+    linear-gradient(90deg, rgb(245 245 242 / 0.045) 1px, transparent 1px) 0 0 / 28px 28px,
+    rgb(245 245 242 / 0.03);
 }
 .live-dot {
   animation: live-dot 1.6s ease-out infinite;

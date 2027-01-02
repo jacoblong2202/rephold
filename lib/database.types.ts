@@ -256,6 +256,7 @@ export type Database = {
           id: string;
           onboarding_complete: boolean;
           protein_target_g: number;
+          run_goal_km: number | null;
           supplements_first: boolean;
         };
         Insert: {
@@ -272,6 +273,7 @@ export type Database = {
           id: string;
           onboarding_complete?: boolean;
           protein_target_g?: number;
+          run_goal_km?: number | null;
           supplements_first?: boolean;
         };
         Update: {
@@ -288,6 +290,7 @@ export type Database = {
           id?: string;
           onboarding_complete?: boolean;
           protein_target_g?: number;
+          run_goal_km?: number | null;
           supplements_first?: boolean;
         };
         Relationships: [];
@@ -371,6 +374,110 @@ export type Database = {
           user_id?: string;
         };
         Relationships: [];
+      };
+      run_plans: {
+        Row: {
+          created_at: string;
+          distance_km: number;
+          id: string;
+          kind: string;
+          user_id: string;
+          weekdays: number[];
+        };
+        Insert: {
+          created_at?: string;
+          distance_km: number;
+          id?: string;
+          kind: string;
+          user_id?: string;
+          weekdays?: number[];
+        };
+        Update: {
+          created_at?: string;
+          distance_km?: number;
+          id?: string;
+          kind?: string;
+          user_id?: string;
+          weekdays?: number[];
+        };
+        Relationships: [];
+      };
+      runs: {
+        Row: {
+          climb_m: number | null;
+          completed_at: string;
+          created_at: string;
+          date: string;
+          distance_m: number;
+          duration_s: number;
+          effort: number | null;
+          goal_km: number | null;
+          goal_seconds: number | null;
+          id: string;
+          name: string;
+          note: string | null;
+          paused_s: number;
+          plan_id: string | null;
+          route: Json | null;
+          source: string;
+          splits: Json;
+          started_at: string;
+          treadmill: boolean;
+          user_id: string;
+        };
+        Insert: {
+          climb_m?: number | null;
+          completed_at: string;
+          created_at?: string;
+          date: string;
+          distance_m: number;
+          duration_s: number;
+          effort?: number | null;
+          goal_km?: number | null;
+          goal_seconds?: number | null;
+          id?: string;
+          name: string;
+          note?: string | null;
+          paused_s?: number;
+          plan_id?: string | null;
+          route?: Json | null;
+          source?: string;
+          splits?: Json;
+          started_at: string;
+          treadmill?: boolean;
+          user_id?: string;
+        };
+        Update: {
+          climb_m?: number | null;
+          completed_at?: string;
+          created_at?: string;
+          date?: string;
+          distance_m?: number;
+          duration_s?: number;
+          effort?: number | null;
+          goal_km?: number | null;
+          goal_seconds?: number | null;
+          id?: string;
+          name?: string;
+          note?: string | null;
+          paused_s?: number;
+          plan_id?: string | null;
+          route?: Json | null;
+          source?: string;
+          splits?: Json;
+          started_at?: string;
+          treadmill?: boolean;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "runs_plan_id_fkey";
+            columns: ["plan_id"];
+            isOneToOne: false;
+            referencedRelation: "run_plans";
+            referencedColumns: ["id"];
+          },
+        ];
       };
       saved_meals: {
         Row: {
@@ -657,6 +764,31 @@ export type Database = {
       join_group: { Args: { p_code: string }; Returns: string | null };
       leave_group: { Args: { p_group: string }; Returns: undefined };
       my_groups: { Args: never; Returns: { id: string; members: number; name: string }[] };
+      join_partner: { Args: { p_code: string }; Returns: boolean };
+      leave_partner: { Args: never; Returns: undefined };
+      partner_invite: { Args: never; Returns: string };
+      partner_view: {
+        Args: { p_today: string };
+        Returns: {
+          avatar: string | null;
+          calorie_target: number | null;
+          calories: number;
+          fat: number;
+          fat_target: number | null;
+          lifted_kg: number;
+          me: boolean;
+          name: string | null;
+          planned_today: string | null;
+          protein: number;
+          protein_target: number;
+          session_today: string | null;
+          streak: number;
+          trained_today: boolean;
+          user_id: string;
+          week: string[];
+          weights: Json;
+        }[];
+      };
       delete_my_account: {
         Args: never;
         Returns: undefined;

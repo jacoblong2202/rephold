@@ -4,7 +4,7 @@
 
 A consistency app for people who lift. Training and food live on one Home screen and get
 logged in under 30 seconds a day. Habits were removed on 2 January 2027: the app tracks gym,
-food, body weight and (next) runs. The habit tables and their rows are still in the database.
+food, body weight and runs. The habit tables and their rows are still in the database.
 
 ## Who it's for
 
@@ -20,12 +20,19 @@ standing in a kitchen or between sets, one-handed, for a few seconds at a time.
 
 ## Rules
 
-- **A day counts** when a workout is finished or any food is logged. Showing up is enough, so a
+- **A day counts** when a workout or a run is finished, or any food is logged. Showing up is enough, so a
   streak is easy to start and keep. The ring is separate: the average of training (done or not)
   and food (protein as a share of the target), with training left out on a rest day. The rule
   lives in `computeDay` (`lib/day.ts`) and `recompute_day` (SQL); change both together.
 - **A workout stays open until it is finished or discarded.** Leaving the session doesn't end it:
   a bar on every other page shows it running and opens it again. Finishing always asks first.
+- **A run lives on the phone until it is finished.** Distance, time, pace and each kilometre are
+  worked out from the phone's location in `lib/runTracker.ts`; nothing is sent while running, and a
+  run closed half-way comes back paused. Finishing asks first, and under 100 metres there is nothing
+  to save. Location is asked for only on the way into a run, after a screen that says why, and a run
+  logged by hand needs none. The route is the owner's alone: groups may see distance and time,
+  never the line. It is drawn as a shape on squared paper, so no map service learns where it was.
+  The screen stays on during a run, because a locked phone stops reporting where it is.
 - **A finished workout can still be put right.** It can be edited, moved to the day it was really
   done, or deleted. Both days are counted again, so the streak follows what actually happened.
 - **Moving a workout** to another day, or skipping it, changes that one day and never the plan.

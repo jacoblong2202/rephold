@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { badgesFor, earlyWorkouts, longestStreak, nextStreakBadge, NO_TALLY } from "@/lib/badges";
+import { newlyEarned } from "@/lib/newBadges";
 import { changeOver } from "@/lib/weight";
 
 const day = (date: string, complete = true, freeze_used = false) => ({ date, complete, freeze_used });
@@ -102,5 +103,22 @@ describe("changeOver", () => {
     expect(changeOver(weighIns, 90, "2026-03-10")).toBeNull();
     expect(changeOver([w("2026-03-10", 82)], null, "2026-03-10")).toBeNull();
     expect(changeOver([], 7, "2026-03-10")).toBeNull();
+  });
+});
+
+describe("newlyEarned", () => {
+  const badges = badgesFor({ ...NO_TALLY, streak: 7, workouts: 1 });
+
+  it("celebrates nothing the first time a phone looks", () => {
+    expect(newlyEarned(badges, null)).toEqual([]);
+  });
+
+  it("gives the earned badges not yet celebrated, in order", () => {
+    expect(newlyEarned(badges, ["streak-3"]).map((b) => b.id)).toEqual(["streak-7", "workout-1"]);
+  });
+
+  it("gives nothing once all are celebrated, and never one not earned", () => {
+    expect(newlyEarned(badges, ["streak-3", "streak-7", "workout-1"])).toEqual([]);
+    expect(newlyEarned(badges, []).some((b) => !b.earned)).toBe(false);
   });
 });

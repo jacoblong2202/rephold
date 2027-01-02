@@ -12,6 +12,8 @@ export type DayInput = {
   moves: WorkoutMove[];
   proteinLogs: Row<"protein_logs">[];
   sessions: Row<"workout_sessions">[];
+  /** Finished runs. Only the day each is on matters here. */
+  runs?: { date: string }[];
 };
 
 export type DayInfo = {
@@ -30,7 +32,9 @@ export type DayInfo = {
   fat: number;
   /** 0–1 across the planned workout and protein, each carrying the same weight. */
   progress: number;
-  /** The day counts towards the streak: a workout finished or any food logged. */
+  /** A run was finished or logged on this day. */
+  ran: boolean;
+  /** The day counts towards the streak: a workout or run finished, or any food logged. */
   complete: boolean;
   /** Everything planned for the day is done. */
   full: boolean;
@@ -44,7 +48,7 @@ export const dayPercent = (progress: number) => Math.floor(progress * 100 + 1e-6
 
 /**
  * The single rule for whether a day counts, mirrored by the `recompute_day` SQL function:
- * a workout was finished or any food was logged. Showing up is enough, so a streak is easy
+ * a workout or a run was finished, or any food was logged. Showing up is enough, so a streak is easy
  * to start and to keep. The ring is separate: it fills with the planned workout and protein
  * against its target, and training is left out of it on a rest day.
  */
@@ -70,7 +74,8 @@ export function computeDay(input: DayInput, date: string): DayInfo {
   const share = done / parts;
 
   const full = (trained || restDay) && proteinHit;
-  const complete = trained || eaten.length > 0;
+  const ran = (input.runs ?? []).some((r) => r.date === date);
+  const complete = trained || ran || eaten.length > 0;
 
   return {
     date,
@@ -78,6 +83,7 @@ export function computeDay(input: DayInput, date: string): DayInfo {
     restDay,
     session,
     trained,
+    ran,
     proteinTotal,
     proteinTarget,
     proteinHit,

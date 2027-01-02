@@ -2,9 +2,10 @@
 
 import { Copy, Plus, Share, UserPlus, Users } from "lucide-react";
 import { usePathname } from "next/navigation";
-import { useCallback, useEffect, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useState, type FormEvent, type ReactNode } from "react";
+import { PartnerScreen } from "@/components/social/PartnerScreen";
 import { Button, IconButton } from "@/components/ui/Button";
-import { FieldLabel } from "@/components/ui/controls";
+import { FieldLabel, Segmented } from "@/components/ui/controls";
 import { ErrorState, PageHeader, Screen, Skeleton } from "@/components/ui/primitives";
 import { Sheet } from "@/components/ui/Sheet";
 import { cn } from "@/lib/cn";
@@ -14,11 +15,36 @@ import { useStore } from "@/lib/store";
 
 type Asking = "new" | "join" | "invite" | "leave" | null;
 
-/**
- * Social: the groups a person is in, and each group's week as a table. Everyone has their
- * own plan, so the table ranks on the share of days that counted against it.
- */
+type Tab = "partner" | "groups";
+
+/** The side of Social last looked at, kept while the app stays open. */
+let lastTab: Tab = "partner";
+
+/** Social: one partner, who sees everything, and groups, which see only how the week is going. */
 export function SocialScreen() {
+  const [tab, setTab] = useState<Tab>(lastTab);
+  const tabs = (
+    <Segmented
+      label="Partner or groups"
+      value={tab}
+      options={[
+        { value: "partner", label: "Partner" },
+        { value: "groups", label: "Groups" },
+      ]}
+      onChange={(next) => {
+        lastTab = next;
+        setTab(next);
+      }}
+    />
+  );
+  return tab === "partner" ? <PartnerScreen tabs={tabs} /> : <GroupsScreen tabs={tabs} />;
+}
+
+/**
+ * The groups a person is in, and each group's week as a table. Everyone has their own plan,
+ * so the table ranks on the share of days that counted against it.
+ */
+function GroupsScreen({ tabs }: { tabs: ReactNode }) {
   const pathname = usePathname();
   const { status, data, today, supabase, toast, reload } = useStore();
   const userId = data?.userId;
@@ -79,6 +105,7 @@ export function SocialScreen() {
     return (
       <Screen>
         <PageHeader title="Social" />
+        {tabs}
         <ErrorState title="Couldn't load your groups" onRetry={retry} />
       </Screen>
     );
@@ -88,6 +115,7 @@ export function SocialScreen() {
     return (
       <Screen>
         <PageHeader title="Social" />
+        {tabs}
         <div role="status" aria-label="Loading your groups" className="space-y-3">
           <Skeleton className="h-11 w-2/3 !rounded-full" />
           <Skeleton className="h-[300px] w-full !rounded-[24px]" />
@@ -152,6 +180,7 @@ export function SocialScreen() {
     return (
       <Screen>
         <PageHeader title="Social" />
+        {tabs}
         <section className="pane flex flex-col gap-4 !p-5">
           <span className="grid size-12 place-items-center rounded-full bg-fill-strong" aria-hidden="true">
             <Users className="size-6" strokeWidth={1.8} />
@@ -159,7 +188,7 @@ export function SocialScreen() {
           <div className="space-y-1.5">
             <h2 className="text-title2 font-bold tracking-[-0.02em]">Keep each other going</h2>
             <p className="text-callout text-ink-2">
-              Start a group with a partner or a few friends and see how everyone&apos;s week is going. Each person is
+              Start a group with a few friends and see how everyone&apos;s week is going. Each person is
               scored against their own plan, so different goals compare fairly.
             </p>
           </div>
@@ -201,6 +230,7 @@ export function SocialScreen() {
           </IconButton>
         }
       />
+      {tabs}
 
       <div className="-mx-6 flex gap-2 overflow-x-auto px-6 [scrollbar-width:none]" role="tablist" aria-label="Your groups">
         {groups.map((g) => {
@@ -274,7 +304,7 @@ export function SocialScreen() {
         <h2 className="eyebrow">{alone ? "Just you so far" : `${group.members} of 12 in ${group.name}`}</h2>
         {alone ? (
           <p className="text-callout text-ink-2">
-            Invite a partner or a friend. The table starts the moment they join.
+            Invite a friend. The table starts the moment they join.
           </p>
         ) : null}
         <Button

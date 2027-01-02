@@ -23,8 +23,9 @@ export type Milestones = {
 /**
  * The streak and the badges. Workouts and meals are counted over the whole history, which the
  * phone doesn't keep, so they are read here. A page that has the workouts already passes them in.
+ * `recount` is any string that changes when something was logged, to count again.
  */
-export function useMilestones(given?: ProgressSession[] | null): Milestones {
+export function useMilestones(given?: ProgressSession[] | null, options?: { recount?: string; wait?: boolean }): Milestones {
   const { data, days, streak, today, example, supabase, exerciseInfo, volumeOf } = useStore();
   const [fetched, setFetched] = useState<ProgressSession[] | null>(null);
   const [counted, setCounted] = useState<Counted | null>(null);
@@ -35,9 +36,12 @@ export function useMilestones(given?: ProgressSession[] | null): Milestones {
   const showingExample = example !== null;
   const calorieGoal = data?.profile.calorie_target ?? null;
   const proteinGoal = data?.profile.protein_target_g ?? 0;
+  /** Counts again whenever this changes, and not at all while waiting. */
+  const recount = options?.recount;
+  const wait = options?.wait ?? false;
 
   useEffect(() => {
-    if (!userId || showingExample || !today) return;
+    if (!userId || showingExample || !today || wait) return;
     let live = true;
     if (own) {
       void fetchProgressSessions(supabase).then((rows) => {
@@ -72,7 +76,7 @@ export function useMilestones(given?: ProgressSession[] | null): Milestones {
     return () => {
       live = false;
     };
-  }, [userId, showingExample, own, supabase, attempt, today, calorieGoal, proteinGoal]);
+  }, [userId, showingExample, own, supabase, attempt, today, calorieGoal, proteinGoal, recount, wait]);
 
   const sessions = example ? example.sessions : own ? fetched : given;
   const exampleMeals = example ? example.data.proteinLogs.length : null;

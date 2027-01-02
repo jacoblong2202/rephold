@@ -61,7 +61,7 @@ export function CaloriesCard({ day, goal }: { day: DayInfo; goal: number | null 
 }
 
 /** A small card under the big one: a number, what it counts, and a dial. */
-function Tile({
+export function Tile({
   href,
   aria,
   value,

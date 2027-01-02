@@ -15,6 +15,8 @@ const TABLES = [
   "habits",
   "habit_logs",
   "body_weights",
+  "run_plans",
+  "runs",
   "progress_photos",
   "day_status",
 ] as const;

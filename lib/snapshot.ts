@@ -11,6 +11,8 @@ const slim = (data: AppData): AppData => ({
   ...data,
   savedMeals: data.savedMeals.map((m) => ({ ...m, thumb: null })),
   proteinLogs: data.proteinLogs.map((l) => ({ ...l, thumb: null })),
+  // The line a run followed is loaded when the run is opened.
+  runs: data.runs.map((r) => ({ ...r, route: undefined })),
 });
 
 export function saveSnapshot(data: AppData) {
@@ -35,7 +37,13 @@ export function readSnapshot(): AppData | null {
       saved.days,
       saved.bodyWeights,
     ];
-    return lists.every(Array.isArray) ? (saved as AppData) : null;
+    if (!lists.every(Array.isArray)) return null;
+    // A copy kept before running was added has no runs in it.
+    return {
+      ...(saved as AppData),
+      runs: Array.isArray(saved.runs) ? saved.runs.map((r) => ({ ...r, route: undefined })) : [],
+      runPlans: Array.isArray(saved.runPlans) ? saved.runPlans : [],
+    };
   } catch {
     return null;
   }

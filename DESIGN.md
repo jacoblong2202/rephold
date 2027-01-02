@@ -53,6 +53,7 @@ each part of the app. The rule is one colour, one job, on every page.
 | `train` | `#93A4F0` | Workouts. The muscle map runs `#373C50`, `#454F86`, `#6C7BC9`, `#93A4F0`, `#D6DEFF` |
 | `habit` | `#88D4C3` | Habits, all of them |
 | `weight` | `#D46F9B` | Body weight |
+| `run` | `#62B6FF` | Running: the run card, a run under way, its route and its bars |
 | `glow` | `#8C8F96` | A neutral light. Onboarding used it before it took `signal` |
 | `accent` / `accent-dim` | the page's own colour | Ticks, rings, bars, chosen answers |
 | `line` / `line-strong` | white hairlines | Borders |
@@ -70,6 +71,7 @@ Body text stays at 72% or above for contrast on the dark base.
 | Training, a live workout, and the workout card on Today | periwinkle (`train`) |
 | Habits, and every habit tile | seafoam (`habit`) |
 | Body weight | rose (`weight`) |
+| Running, a run under way, and the run card on Today | sky blue (`run`) |
 
 - `accent` is never written by hand. `data-area` on the document (set in `AppShell`) picks the
   page's colour, and `accent`, `accent-dim` and the light behind the page follow it. With no area
@@ -287,3 +289,18 @@ the phone or sent, saving is switched off while it shows, and it is gone when th
   with retry.
 - Destructive actions confirm inline; adding protein offers Undo instead. Finishing or discarding
   a workout confirms in a sheet, since either ends something that took an hour.
+
+## Social
+
+Two sides behind one switch: Partner and Groups (`components/social`).
+
+- **Partner.** One person, invited with a code of their own. Partners see each other's day, streak,
+  food, training and body weight from the moment they pair up, and the invite, the code sheet and the
+  empty page all say so. Groups still show only name, photo, streak, days counted and workouts.
+- **One colour a person.** You are the vermilion, your partner the cream, on every card. Each card is
+  two halves under a small face and name.
+- **Levels, not rings.** Today is two glasses standing side by side, filled as far as the day has got.
+  Food is three smaller ones a person: kcal, protein and fat against their own goals, empty without a goal.
+- **Training** is the week as seven tiles (filled with a dumbbell when done, dashed when planned, dim
+  otherwise), today's workout with Done or To do, and the weight lifted. **Weight** is the 30-day line
+  over a wash of the person's colour, with the latest weigh-in and the change.

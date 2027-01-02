@@ -37,6 +37,7 @@ import { findExercise, inCatalog, type Equipment, type Exercise, type Muscle } f
 import { haptic } from "./haptics";
 import { planFromWorkout } from "./plan";
 import { originOf, type WorkoutMove } from "./schedule";
+import { RUN_COLUMNS, type Run, type RunPlan } from "./run";
 import { totalVolumeKg, type VolumeOf } from "./session";
 import { clearSessionCopies } from "./sessionCache";
 import { clearSnapshot, readSnapshot, saveSnapshot } from "./snapshot";
@@ -60,7 +61,15 @@ export type AppData = {
   days: DayStatus[];
   /** Every weigh-in, oldest first. One per day. */
   bodyWeights: Row<"body_weights">[];
+  /** Every run, oldest first, without the line each followed. */
+  runs: Run[];
+  /** The runs planned for the week. */
+  runPlans: RunPlan[];
 };
+
+/** A run about to be saved: everything the person or the tracker supplies. */
+export type RunDraft = Pick<Run, "date" | "started_at" | "completed_at" | "name" | "distance_m" | "duration_s"> &
+  Partial<Pick<Run, "id" | "goal_km" | "goal_seconds" | "paused_s" | "climb_m" | "splits" | "route" | "source" | "treadmill" | "plan_id">>;
 
 export type WorkoutDraft = {
   id?: string;
@@ -154,7 +163,7 @@ type Store = {
   /** Covers missed days with this week's freezes. */
   applyFreeze: (dates: string[]) => Promise<boolean>;
 
-  updateProfile: (patch: Partial<Pick<Row<"profiles">, "display_name" | "avatar" | "protein_target_g" | "calorie_target" | "carbs_target_g" | "fat_target_g" | "onboarding_complete" | "unit" | "goal_weight_kg" | "goal_date" | "first_day">>) => Promise<boolean>;
+  updateProfile: (patch: Partial<Pick<Row<"profiles">, "display_name" | "avatar" | "protein_target_g" | "calorie_target" | "carbs_target_g" | "fat_target_g" | "onboarding_complete" | "unit" | "goal_weight_kg" | "goal_date" | "first_day" | "run_goal_km">>) => Promise<boolean>;
 
   /** Saves a meal for one-tap logging. Give all of `food` to keep its calories, carbs and fat too. */
   addMeal: (name: string, grams: number, food?: Pick<FoodEntry, "calories" | "carbs" | "fat" | "thumb" | "facts">) => Promise<boolean>;
@@ -192,6 +201,15 @@ type Store = {
   moveSession: (session: Row<"workout_sessions">, to: string) => Promise<boolean>;
   /** Deletes a finished workout and every set logged in it. */
   deleteSession: (session: Row<"workout_sessions">) => Promise<boolean>;
+
+  /** Saves a finished run, or one logged by hand. The day it is on counts. Null if there is nothing to save to. */
+  addRun: (draft: RunDraft) => Run | null;
+  /** Changes a saved run: how it felt, its note, its name or its day. */
+  updateRun: (run: Run, patch: Partial<Pick<Run, "effort" | "note" | "name" | "date">>) => Promise<boolean>;
+  deleteRun: (run: Run) => Promise<boolean>;
+  /** Adds a planned run, or changes one when it has an id. */
+  saveRunPlan: (plan: Pick<RunPlan, "kind" | "distance_km" | "weekdays"> & { id?: string }) => Promise<boolean>;
+  deleteRunPlan: (id: string) => Promise<boolean>;
 
   /**
    * Signs out. False, and still signed in, when changes are waiting that couldn't be
@@ -295,7 +313,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     if (!user) return { kind: "signed-out" };
 
     const since = addDays(weekStart(date), -7);
-    const [profile, workouts, meals, protein, sessions, days, custom, weights, moves] = await Promise.all([
+    const [profile, workouts, meals, protein, sessions, days, custom, weights, moves, runs, runPlans] = await Promise.all([
       supabase.from("profiles").select("*").eq("id", user.id).maybeSingle(),
       supabase.from("workouts").select("*, exercises:workout_exercises(*)").order("position").order("created_at"),
       supabase.from("saved_meals").select("*").order("created_at"),
@@ -305,9 +323,11 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       supabase.from("custom_exercises").select("*").order("name"),
       supabase.from("body_weights").select("*").order("date").limit(2000),
       supabase.from("workout_moves").select("*").or(`from_date.gte.${since},to_date.gte.${since}`).order("from_date"),
+      supabase.from("runs").select(RUN_COLUMNS).order("started_at").limit(3000),
+      supabase.from("run_plans").select("*").order("created_at"),
     ]);
 
-    const failed = [profile, workouts, meals, protein, sessions, days, custom, weights, moves].find((r) => r.error);
+    const failed = [profile, workouts, meals, protein, sessions, days, custom, weights, moves, runs, runPlans].find((r) => r.error);
     if (failed) return { kind: "error", date };
 
     let profileRow = profile.data;
@@ -336,6 +356,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         sessions: sessions.data ?? [],
         days: days.data ?? [],
         bodyWeights: weights.data ?? [],
+        runs: (runs.data ?? []) as Run[],
+        runPlans: runPlans.data ?? [],
       },
     };
   }, [supabase]);
@@ -1178,6 +1200,114 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     [changeSessions, save],
   );
 
+  // ── runs ──────────────────────────────────────────────────────────────
+  const addRun = useCallback<Store["addRun"]>(
+    (draft) => {
+      const d = dataRef.current;
+      if (!d || showingExample.current) return null;
+      const row = {
+        id: draft.id ?? uuid(),
+        user_id: d.userId,
+        date: draft.date,
+        started_at: draft.started_at,
+        completed_at: draft.completed_at,
+        name: draft.name.trim().slice(0, 60) || "Run",
+        goal_km: draft.goal_km ?? null,
+        goal_seconds: draft.goal_seconds ?? null,
+        distance_m: draft.distance_m,
+        duration_s: draft.duration_s,
+        paused_s: draft.paused_s ?? 0,
+        climb_m: draft.climb_m ?? null,
+        splits: (draft.splits ?? []) as Json,
+        source: draft.source ?? "gps",
+        treadmill: draft.treadmill ?? false,
+        effort: null,
+        note: null,
+        plan_id: draft.plan_id ?? null,
+        created_at: new Date().toISOString(),
+      };
+      const route = draft.route && draft.route.length > 1 ? draft.route : null;
+      const run: Run = { ...row, route };
+      applyOn(run.date, (s) => ({
+        ...s,
+        runs: [...s.runs.filter((r) => r.id !== run.id), run].sort((a, b) => a.started_at.localeCompare(b.started_at)),
+      }));
+      void save(
+        { table: "runs", kind: "upsert", row: { ...row, route: route as Json | null }, onConflict: "id" },
+        { date: run.date, message: "Couldn't save the run." },
+      );
+      return run;
+    },
+    [applyOn, save],
+  );
+
+  const updateRun = useCallback<Store["updateRun"]>(
+    async (run, patch) => {
+      const to = patch.date ?? run.date;
+      const change = (s: AppData) => ({
+        ...s,
+        runs: s.runs.map((r) => (r.id === run.id ? { ...r, ...patch } : r)),
+      });
+      if (to === run.date) apply(change);
+      else {
+        applyOn(to, change);
+        // The day it left is worked out again with the run gone from it.
+        applyOn(run.date, (s) => s);
+      }
+      const ok = await save(
+        { table: "runs", kind: "update", patch, match: { id: run.id } },
+        { recompute: to !== run.date, date: to, message: "Couldn't save the change." },
+      );
+      if (ok && to !== run.date) scheduleRecompute(run.date);
+      return ok;
+    },
+    [apply, applyOn, save, scheduleRecompute],
+  );
+
+  const deleteRun = useCallback<Store["deleteRun"]>(
+    async (run) => {
+      applyOn(run.date, (s) => ({ ...s, runs: s.runs.filter((r) => r.id !== run.id) }));
+      return save(
+        { table: "runs", kind: "delete", match: { id: run.id } },
+        { date: run.date, message: "Couldn't delete the run." },
+      );
+    },
+    [applyOn, save],
+  );
+
+  const saveRunPlan = useCallback<Store["saveRunPlan"]>(
+    async (plan) => {
+      const d = dataRef.current;
+      if (!d) return false;
+      const old = plan.id ? d.runPlans.find((p) => p.id === plan.id) : undefined;
+      const row: RunPlan = {
+        id: old?.id ?? uuid(),
+        user_id: d.userId,
+        kind: plan.kind,
+        distance_km: plan.distance_km,
+        weekdays: [...plan.weekdays].sort((a, b) => a - b),
+        created_at: old?.created_at ?? new Date().toISOString(),
+      };
+      apply((s) => ({ ...s, runPlans: [...s.runPlans.filter((p) => p.id !== row.id), row] }));
+      return save(
+        { table: "run_plans", kind: "upsert", row, onConflict: "id" },
+        { recompute: false, message: "Couldn't save the planned run." },
+      );
+    },
+    [apply, save],
+  );
+
+  const deleteRunPlan = useCallback<Store["deleteRunPlan"]>(
+    async (id) => {
+      apply((s) => ({ ...s, runPlans: s.runPlans.filter((p) => p.id !== id) }));
+      return save(
+        { table: "run_plans", kind: "delete", match: { id } },
+        { recompute: false, message: "Couldn't remove the planned run." },
+      );
+    },
+    [apply, save],
+  );
+
   const signOut = useCallback<Store["signOut"]>(
     async (loseChanges = false) => {
       await flush();
@@ -1267,6 +1397,11 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       discardSession,
       moveSession,
       deleteSession,
+      addRun,
+      updateRun,
+      deleteRun,
+      saveRunPlan,
+      deleteRunPlan,
       signOut,
     }),
     [
@@ -1308,6 +1443,11 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       discardSession,
       moveSession,
       deleteSession,
+      addRun,
+      updateRun,
+      deleteRun,
+      saveRunPlan,
+      deleteRunPlan,
       signOut,
     ],
   );

@@ -34,6 +34,7 @@ export type Example = {
 export function hasNoHistory(data: AppData): boolean {
   return (
     data.sessions.length === 0 &&
+    data.runs.length === 0 &&
     data.proteinLogs.length === 0 &&
     data.bodyWeights.length <= 1 &&
     !data.days.some((d) => d.complete || d.freeze_used)

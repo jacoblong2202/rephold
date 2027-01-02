@@ -35,6 +35,11 @@ export default function PrivacyPage() {
             thumbnail of any meal photo, habits, body weights and which days counted.
           </li>
           <li>
+            <strong>Your runs:</strong> distance, time, pace and, for a run tracked with your phone, the route
+            it followed. Your location is read only between starting a run and finishing it, and only if you
+            allow it. The route is visible to you alone.
+          </li>
+          <li>
             <strong>Feedback</strong> you choose to send us.
           </li>
         </ul>

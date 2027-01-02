@@ -22,6 +22,7 @@ import { useMilestones } from "@/components/milestones/useMilestones";
 import { PhotosCard, PhotosDetail, PhotoView, useAddPhoto } from "@/components/photos/Photos";
 import { usePhotos } from "@/components/photos/usePhotos";
 import { Loading, Retry } from "./parts";
+import { RunningCard, RunningDetail } from "./RunningDetail";
 import { StreakBadges } from "./summary";
 import { WeightDetail } from "./WeightDetail";
 
@@ -32,10 +33,11 @@ const SPANS: { value: Span; label: string }[] = [
   { value: "year", label: "Y" },
 ];
 
-const AREAS = { gym: "Gym", food: "Calories and protein", weight: "Weight", photos: "Progress photos" } as const;
+const AREAS = { gym: "Gym", running: "Running", food: "Calories and protein", weight: "Weight", photos: "Progress photos" } as const;
 /** The colour each part wears in its card and its pop-up. */
 const AREA_HUE: Partial<Record<keyof typeof AREAS, Hue>> = {
   gym: "train",
+  running: "run",
   food: "food",
   weight: "weight",
 };
@@ -234,6 +236,13 @@ export function ProgressScreen() {
         ) : (
           <Loading label="Loading workouts" className="h-64" />
         )
+      ) : area === "running" ? (
+        <RunningDetail
+          period={period}
+          runs={data.runs}
+          goalKm={profile.run_goal_km === null ? null : Number(profile.run_goal_km)}
+          today={today}
+        />
       ) : area === "food" ? (
         <FoodDetail
           period={period}
@@ -273,6 +282,9 @@ export function ProgressScreen() {
           onOpen={() => open("gym")}
         />
       </div>
+      {data.runs.length > 0 ? (
+        <RunningCard key={`running:${span}`} period={period} runs={data.runs} onOpen={() => open("running")} />
+      ) : null}
       <FoodCard
         key={`food:${span}`}
         overview={diet}
