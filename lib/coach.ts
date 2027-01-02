@@ -1,8 +1,7 @@
 import type { DayInfo, DayStatus } from "./day";
 import { addDays, formatDayMonth, WEEKDAY_LONG, WEEKDAY_SHORT, weekdayOf } from "./dates";
 import type { Exercise } from "./exercises";
-import { tickedByHabit } from "./habits";
-import { habitOverview, periodOf, type FoodDay } from "./overview";
+import type { FoodDay } from "./overview";
 import { liftTrends, recordEvents, type ProgressSession } from "./progress";
 import type { VolumeOf } from "./session";
 import type { AppData } from "./store";
@@ -139,7 +138,7 @@ const day = (iso: string) => formatDayMonth(iso);
 
 /**
  * Everything the coach knows about the person, as plain text: goals, today, the last two
- * weeks of food, the plan, recent workouts, how each main lift has moved, weight and habits.
+ * weeks of food, the plan, recent workouts, how each main lift has moved and weight.
  * No name, email or photo goes in it.
  */
 export function coachContext(input: {
@@ -181,8 +180,7 @@ export function coachContext(input: {
   const planned = now.scheduled.map((w) => w.name).join(" and ");
   add(
     `Today so far: ${Math.round(now.calories)} kcal, protein ${Math.round(now.proteinTotal)} g, carbs ${Math.round(now.carbs)} g, fat ${Math.round(now.fat)} g. ` +
-      `Training: ${now.restDay ? "rest day" : `${planned} planned, ${now.trained ? "done" : "not done yet"}`}. ` +
-      `Habits: ${now.habitsDone} of ${now.activeHabits.length} done.`,
+      `Training: ${now.restDay ? "rest day" : `${planned} planned, ${now.trained ? "done" : "not done yet"}`}.`,
   );
   const last14 = days.filter((d) => d.date > addDays(today, -14) && d.date <= today);
   add(`Streak: ${streak} days. Days that counted in the last 14: ${last14.filter((d) => d.complete || d.freeze_used).length}.`);
@@ -235,13 +233,6 @@ export function coachContext(input: {
     if (records.length > 0) {
       add(`Personal bests in the last 30 days: ${records.slice(0, 8).map((r) => `${r.name} ${r.kind === "weight" ? `${one(fromKg(r.weightKg, unit))} ${unit} x ${r.reps}` : `${r.reps} ${r.timed ? "s" : "reps"}`} (${day(r.date)})`).join("; ")}.`);
     }
-  }
-
-  // Habits
-  if (data.habits.length > 0) {
-    const overview = habitOverview(data.habits, tickedByHabit(data.habits, data.habitLogs), periodOf("month", today), today);
-    const rows = overview.rows.filter((r) => r.habit.active).map((r) => `${r.habit.name} ${r.done}/${r.due}`);
-    if (rows.length > 0) add(`Habits, days done out of days due in the last 30: ${rows.join("; ")}.`);
   }
 
   return lines.join("\n").slice(0, COACH_LIMITS.context);

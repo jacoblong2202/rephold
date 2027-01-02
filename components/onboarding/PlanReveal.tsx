@@ -28,7 +28,6 @@ import { aboutWeight } from "./steps/Close";
 // One colour, one job: this is the first screen in onboarding where every part of the app shows up.
 const TRAIN = "var(--color-train)";
 const WEIGHT = "var(--color-weight)";
-const HABIT = "var(--color-habit)";
 const FOOD = "var(--color-food)";
 const DAY = "var(--color-day)";
 
@@ -48,7 +47,6 @@ function planOf(a: Answers, today: string) {
   const lasts = LASTS.find((l) => l.value === a.lasts);
   const at = (day: number) => outlookAt(a, targets, today, day);
   const end = at(HORIZON_DAYS);
-  const habits = a.habits.length;
   const weightAt = (day: number) => {
     const kg = at(day).weightKg;
     return kg === null ? [] : [{ hue: WEIGHT, text: aboutWeight(kg, a.unit) }];
@@ -90,17 +88,6 @@ function planOf(a: Answers, today: string) {
       sub: lasts ? `Your usual is ${lasts.label.toLowerCase()}` : "One after another",
     });
   }
-  if (habits > 0) {
-    stats.push({
-      key: "habits",
-      hue: HABIT,
-      from: 0,
-      to: habits * HORIZON_DAYS,
-      dp: 0,
-      label: "habits ticked",
-      sub: `${habits} a day, every day`,
-    });
-  }
   if (targets) {
     const grams = targets.protein * HORIZON_DAYS;
     stats.push({
@@ -123,8 +110,8 @@ function planOf(a: Answers, today: string) {
     {
       days: "Days 1 to 7",
       title: "Show up",
-      body: `${plural(at(7).sessions, "workout")}. On day one, a single tick is enough.`,
-      chips: [workoutsAt(7), ...(habits > 0 ? [{ hue: HABIT, text: `${habits * 7} habits` }] : [])],
+      body: `${plural(at(7).sessions, "workout")}. One meal logged or one workout done keeps the day.`,
+      chips: [workoutsAt(7)],
     },
     beats
       ? {
@@ -149,11 +136,7 @@ function planOf(a: Answers, today: string) {
       days: `Days 61 to ${HORIZON_DAYS}`,
       title: "Hold",
       body: `${formatLong(end.date)}. ${desire ? desire.done : "You didn't quit this time"}.${notices ? ` ${notices.line}` : ""}`,
-      chips: [
-        workoutsAt(HORIZON_DAYS),
-        ...weightAt(HORIZON_DAYS),
-        ...(habits > 0 ? [{ hue: HABIT, text: `${habits * HORIZON_DAYS} habits` }] : []),
-      ],
+      chips: [workoutsAt(HORIZON_DAYS), ...weightAt(HORIZON_DAYS)],
     },
   ];
 
@@ -417,7 +400,7 @@ export function PlanRevealStep({ answers, today, onReady }: { answers: Answers; 
             </span>
             <span className="flex items-center gap-1.5">
               <i className="size-2.5 rounded-[3px] bg-accent/35" />
-              Food and habits
+              Food
             </span>
           </p>
         </section>

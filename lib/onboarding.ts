@@ -205,9 +205,6 @@ export type Answers = {
   /** Null until the goal weight screen, or to hold today's weight. */
   goalKg: number | null;
   pace: Pace;
-  habits: string[];
-  /** Ones the person typed in, so their chips stay on screen. */
-  extraHabits: string[];
   billing: Billing;
 };
 
@@ -238,25 +235,8 @@ export const DEFAULT_ANSWERS: Answers = {
   weight: "",
   goalKg: null,
   pace: "standard",
-  habits: [],
-  extraHabits: [],
   billing: "yearly",
 };
-
-export const MAX_HABITS = 5;
-/** Taking one of these is a habit like any other. They start the day, so they land in the morning. */
-export const SUPPLEMENTS = ["Creatine", "Vitamin D", "Omega-3", "Magnesium"];
-export const HABITS = [
-  "10,000 steps",
-  "Creatine",
-  "Stretch 10 min",
-  "2 litres of water",
-  "In bed by 11",
-  "Vitamin D",
-  "No phone in bed",
-  "Omega-3",
-  "Magnesium",
-];
 
 // ── screens ─────────────────────────────────────────────────────────────
 
@@ -290,7 +270,6 @@ export type StepId =
   | "height"
   | "weight"
   | "goalWeight"
-  | "habits"
   | "building"
   | "numbers"
   | "versions"
@@ -311,7 +290,7 @@ export const CHAPTERS: { label: string; steps: StepId[] }[] = [
   },
   { label: "The turn", steps: ["struggle", "turn", "stretches", "record"] },
   { label: "Day 90", steps: ["desire", "notices", "day90"] },
-  { label: "Your plan", steps: ["days", "kit", "week", "height", "weight", "goalWeight", "habits", "building", "numbers"] },
+  { label: "Your plan", steps: ["days", "kit", "week", "height", "weight", "goalWeight", "building", "numbers"] },
 ];
 
 /** Screens that show the person something rather than ask a question. */

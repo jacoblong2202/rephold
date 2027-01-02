@@ -1,5 +1,5 @@
 import type { Row } from "@/lib/database.types";
-import type { DayInput, DayStatus, Habit, Workout } from "@/lib/day";
+import type { DayInput, DayStatus, Workout } from "@/lib/day";
 import type { Exercise } from "@/lib/exercises";
 
 const USER = "user-1";
@@ -26,33 +26,6 @@ export const exercise = (name: string, over: Partial<Exercise> = {}): Exercise =
   timed: false,
   level: 1,
   ...over,
-});
-
-export const habit = (id: string, over: Partial<Habit> = {}): Habit => ({
-  id,
-  user_id: USER,
-  name: id,
-  kind: "habit",
-  active: true,
-  created_at: STAMP,
-  dose: null,
-  position: 0,
-  start_date: "2026-01-01",
-  step: null,
-  target: null,
-  time_of_day: "any",
-  unit: null,
-  weekdays: [0, 1, 2, 3, 4, 5, 6],
-  ...over,
-});
-
-export const habitLog = (habit_id: string, date: string, amount: number | null = null): Row<"habit_logs"> => ({
-  id: `${habit_id}-${date}`,
-  user_id: USER,
-  habit_id,
-  date,
-  amount,
-  created_at: STAMP,
 });
 
 export const meal = (date: string, grams: number, over: Partial<Row<"protein_logs">> = {}): Row<"protein_logs"> => ({
@@ -101,12 +74,10 @@ export const move = (workout_id: string, from_date: string, to_date: string | nu
 });
 
 export const dayInput = (over: Partial<DayInput> = {}): DayInput => ({
-  profile: { protein_target_g: 100, first_day: null },
+  profile: { protein_target_g: 100 },
   workouts: [],
   moves: [],
-  habits: [],
   proteinLogs: [],
-  habitLogs: [],
   sessions: [],
   ...over,
 });

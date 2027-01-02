@@ -15,7 +15,7 @@ import { keepHistory } from "@/lib/sessionCache";
 import { useStore } from "@/lib/store";
 import { useTourDue } from "@/lib/tour";
 
-const TAB_ROUTES = ["/", "/progress", "/social", "/settings", "/plan", "/training", "/diet", "/habits"];
+const TAB_ROUTES = ["/", "/progress", "/social", "/settings", "/plan", "/training", "/diet"];
 
 export function AppShell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
@@ -61,7 +61,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   }, [status, exercises, finishedSessions, supabase]);
 
   // The celebration fires on the tick that makes the day count, wherever
-  // that tick happens (Today, Diet, Habits, or finishing a session).
+  // that tick happens (Today, Diet, or finishing a session).
   const [celebrating, setCelebrating] = useState(false);
   const previous = useRef<{ date: string; complete: boolean } | null>(null);
   const dayDate = day?.date;
@@ -109,8 +109,6 @@ export function AppShell({ children }: { children: ReactNode }) {
       {touring && launched && data && day ? (
         <Tour
           day={day}
-          firstDay={day.firstDay}
-          hasHabits={day.activeHabits.length > 0}
           hasWorkouts={data.workouts.length > 0}
           example={showingExample}
         />

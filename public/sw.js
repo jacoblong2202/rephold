@@ -1,7 +1,7 @@
 // Service worker: lets the app open with no signal. It keeps the app's own pages and
 // files, never anyone's data. The pages are the same for everyone; what someone has
 // logged is kept separately by the app itself and removed when they sign out.
-const VERSION = "v7";
+const VERSION = "v8";
 const PAGES = `rephold-pages-${VERSION}`;
 const FILES = `rephold-files-${VERSION}`;
 // The 3D exercise demos someone has opened, and the player that draws them. Neither is named
@@ -13,7 +13,7 @@ const OFFLINE_URL = "/offline.html";
 /** How long a page may take to arrive before the kept copy is shown in its place. */
 const SLOW_MS = 3000;
 /** The screens worth having in a gym with no signal. */
-const ROUTES = ["/", "/plan", "/training", "/training/session", "/diet", "/habits", "/weight", "/progress", "/social", "/settings", "/milestones", "/coach"];
+const ROUTES = ["/", "/plan", "/training", "/training/session", "/diet", "/weight", "/progress", "/social", "/settings", "/milestones", "/coach"];
 
 self.addEventListener("install", (event) => {
   event.waitUntil(caches.open(PAGES).then((cache) => cache.add(OFFLINE_URL)));

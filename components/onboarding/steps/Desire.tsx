@@ -6,7 +6,7 @@ import type { ReactNode } from "react";
 import { Bar } from "@/components/diet/MacroGoals";
 import { cn } from "@/lib/cn";
 import { addDays } from "@/lib/dates";
-import { DAY_COUNTS_AT, FREEZES_A_WEEK } from "@/lib/day";
+import { FREEZES_A_WEEK } from "@/lib/day";
 import { DESIRES, goalDateLabel, HORIZON_DAYS, LASTS, STRUGGLES, type Lasts, type Struggle } from "@/lib/onboarding";
 import { ChoiceTile, EASE, Heading, Rise, useBeats, WeekPills } from "../parts";
 import type { StepProps } from "./Intro";
@@ -56,8 +56,8 @@ const HOLDS: { solves: Struggle[]; icon: LucideIcon; title: string; body: string
   {
     solves: ["food", "progress"],
     icon: Percent,
-    title: `A day counts at ${Math.round(DAY_COUNTS_AT * 100)}%`,
-    body: "A day that isn't perfect still counts.",
+    title: "One log and the day counts",
+    body: "A meal or a workout keeps your streak. It doesn't have to be perfect.",
   },
   {
     solves: ["slip"],

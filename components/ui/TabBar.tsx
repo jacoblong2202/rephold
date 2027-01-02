@@ -139,7 +139,7 @@ export function TabBar() {
       </ul>
       <button
         type="button"
-        aria-label="Log food, a workout, a habit or your weight"
+        aria-label="Log food, a workout or your weight"
         aria-haspopup="dialog"
         onClick={() => {
           haptic("medium");

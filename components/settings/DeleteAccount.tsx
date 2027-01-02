@@ -40,7 +40,7 @@ export function DeleteAccount() {
       <Sheet open={open} onClose={() => (deleting ? undefined : setOpen(false))} title="Delete your account?">
         <div className="space-y-4">
           <p className="text-callout text-ink-2">
-            This removes your account and everything in it for good: workouts, meals, habits, weights and your
+            This removes your account and everything in it for good: workouts, meals, weights and your
             streak. It can&apos;t be undone.
           </p>
           {PAYMENTS_LIVE ? (

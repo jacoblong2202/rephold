@@ -24,7 +24,6 @@ import {
   settleRuler,
   stepsFor,
   storeSaved,
-  SUPPLEMENTS,
   targetsOf,
   type Answers,
   type Billing,
@@ -41,7 +40,6 @@ import { Paywall, PlanDock } from "./Paywall";
 import { PlanRevealStep } from "./PlanReveal";
 import { CommitStep, NoticesStep, VersionsStep } from "./steps/Close";
 import { DesireStep, StruggleStep, TurnStep } from "./steps/Desire";
-import { HabitsStep } from "./steps/Finish";
 import {
   CostsStep,
   CostStep,
@@ -101,7 +99,6 @@ const NEXT_LABEL: Record<Exclude<StepId, "paywall" | "commit" | "building">, str
   height: "Continue",
   weight: "Continue",
   goalWeight: "Continue",
-  habits: "Build my Rebuild",
   numbers: "Looks right",
   versions: "I know which one",
   plan: "Start the Rebuild",
@@ -164,7 +161,7 @@ function startingPoint(userId: string, preview: boolean, fallback: Answers): { a
 
 function Flow({ userId, preview }: { userId: string; preview: boolean }) {
   const router = useRouter();
-  const { data, today: storeToday, updateProfile, saveWorkout, addHabit, logWeight } = useStore();
+  const { data, today: storeToday, updateProfile, saveWorkout, logWeight } = useStore();
   const today = storeToday ?? todayISO();
 
   const [start] = useState(() =>
@@ -249,12 +246,6 @@ function Flow({ userId, preview }: { userId: string; preview: boolean }) {
     if (ok && body) ok = await once("weight", () => logWeight(today, body.weightKg));
     for (const workout of buildPlan(planAnswersOf(answers))) {
       if (ok) ok = await once(`workout:${workout.name}`, async () => (await saveWorkout(workout)) !== null);
-    }
-    for (const name of answers.habits) {
-      if (ok)
-        ok = await once(`habit:${name}`, () =>
-          addHabit({ name, kind: "habit", time_of_day: SUPPLEMENTS.includes(name) ? "morning" : "anytime" }),
-        );
     }
     // Marking onboarding complete sends the shell to Today, where the tutorial is waiting.
     if (ok) {
@@ -416,7 +407,6 @@ function Flow({ userId, preview }: { userId: string; preview: boolean }) {
                 {step === "height" ? <HeightStep answers={answers} set={set} /> : null}
                 {step === "weight" ? <WeightStep answers={answers} set={set} /> : null}
                 {step === "goalWeight" ? <GoalWeightStep answers={answers} set={set} today={today} /> : null}
-                {step === "habits" ? <HabitsStep answers={answers} set={set} /> : null}
                 {step === "building" ? <BuildingStep answers={answers} today={today} onDone={next} /> : null}
                 {step === "numbers" ? <NumbersStep answers={answers} set={set} today={today} /> : null}
                 {step === "versions" ? <VersionsStep answers={answers} today={today} /> : null}
@@ -435,7 +425,7 @@ function Flow({ userId, preview }: { userId: string; preview: boolean }) {
       ) : step === "commit" || step === "building" || (step === "plan" && !planReady) ? null : (
         <BottomBar>
           <Button variant="primary" size="lg" className="flex-1" onClick={next} disabled={!canContinue || saving}>
-            {NEXT_LABEL[step]}
+            {steps[steps.indexOf(step) + 1] === "building" ? "Build my Rebuild" : NEXT_LABEL[step]}
           </Button>
         </BottomBar>
       )}

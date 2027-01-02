@@ -2,7 +2,6 @@
 
 import { useSearchParams } from "next/navigation";
 import { startTransition, useCallback, useEffect, useMemo, useState } from "react";
-import { HabitDetail } from "@/components/habits/HabitDetail";
 import { ExerciseHistory } from "@/components/training/ExerciseHistory";
 import { CustomExerciseForm } from "@/components/training/ExerciseLibrary";
 import { Segmented } from "@/components/ui/controls";
@@ -10,18 +9,15 @@ import { GrowSheet } from "@/components/ui/GrowSheet";
 import { ErrorState, PageHeader, Screen, Skeleton } from "@/components/ui/primitives";
 import { Sheet } from "@/components/ui/Sheet";
 import { WeightLogSheet } from "@/components/weight/WeightLogSheet";
-import type { Row } from "@/lib/database.types";
 import { formatLong, formatShort } from "@/lib/dates";
 import { inHue, type Hue } from "@/lib/habitLook";
-import { historyFloor, tickedByHabit } from "@/lib/habits";
-import { dietOverview, habitOverview, periodOf, trainingOverview, type FoodDay, type Span } from "@/lib/overview";
+import { dietOverview, periodOf, trainingOverview, type FoodDay, type Span } from "@/lib/overview";
 import { fetchProgressSessions, recordEvents, type ProgressSession } from "@/lib/progress";
 import { useStore } from "@/lib/store";
 import type { WeighIn } from "@/lib/weight";
-import { FoodCard, GymCard, HabitsCard, WeightProgressCard } from "./cards";
+import { FoodCard, GymCard, WeightProgressCard } from "./cards";
 import { FoodDayEntries, FoodDetail } from "./FoodDetail";
 import { GymDetail, WorkoutSets } from "./GymDetail";
-import { HabitsDetail } from "./HabitsDetail";
 import { useMilestones } from "@/components/milestones/useMilestones";
 import { Loading, Retry } from "./parts";
 import { StreakBadges } from "./summary";
@@ -34,13 +30,12 @@ const SPANS: { value: Span; label: string }[] = [
   { value: "year", label: "Y" },
 ];
 
-const AREAS = { gym: "Gym", food: "Calories and protein", weight: "Weight", habits: "Habits" } as const;
+const AREAS = { gym: "Gym", food: "Calories and protein", weight: "Weight" } as const;
 /** The colour each part wears in its card and its pop-up. */
 const AREA_HUE: Partial<Record<keyof typeof AREAS, Hue>> = {
   gym: "train",
   food: "food",
   weight: "weight",
-  habits: "habit",
 };
 type Area = keyof typeof AREAS;
 
@@ -48,8 +43,7 @@ type Area = keyof typeof AREAS;
 type Item =
   | { kind: "lift"; name: string }
   | { kind: "workout"; id: string }
-  | { kind: "food"; date: string }
-  | { kind: "habit"; id: string };
+  | { kind: "food"; date: string };
 
 /** The address holds the range and the open pop-up, so a page opened from here can come back to it. */
 function show(next: { range?: Span; open?: Area | null }) {
@@ -74,7 +68,6 @@ export function ProgressScreen() {
   const milestones = useMilestones(sessions);
   const [sessionsFailed, setSessionsFailed] = useState(false);
   const [food, setFood] = useState<Record<string, FoodDay[] | null>>({});
-  const [olderTicks, setOlderTicks] = useState<Record<string, Row<"habit_logs">[] | null>>({});
   const [attempt, setAttempt] = useState(0);
   const [trail, setTrail] = useState<Item[]>([]);
   const [logging, setLogging] = useState(false);
@@ -110,52 +103,11 @@ export function ProgressScreen() {
     };
   }, [userId, from, to, supabase, attempt]);
 
-  // Ticks are kept on the phone for six months. A range reaching further back reads the rest.
-  const floor = today ? historyFloor(today) : null;
-  const needsOlder = Boolean(from && floor && from < floor);
-  useEffect(() => {
-    if (!userId || !from || !floor || from >= floor) return;
-    let live = true;
-    void (async () => {
-      const rows: Row<"habit_logs">[] = [];
-      for (let page = 0; page < 20; page++) {
-        const res = await supabase
-          .from("habit_logs")
-          .select("*")
-          .gte("date", from)
-          .lt("date", floor)
-          .order("date")
-          .order("id")
-          .range(page * 1000, page * 1000 + 999);
-        if (res.error) {
-          if (live) setOlderTicks((all) => ({ ...all, [from]: all[from] ?? null }));
-          return;
-        }
-        rows.push(...res.data);
-        if (res.data.length < 1000) break;
-      }
-      if (live) setOlderTicks((all) => ({ ...all, [from]: rows }));
-    })();
-    return () => {
-      live = false;
-    };
-  }, [userId, from, floor, supabase, attempt]);
-
   const records = useMemo(() => (sessions ? recordEvents(sessions, exerciseInfo) : []), [sessions, exerciseInfo]);
   const training = useMemo(
     () => (sessions && period ? trainingOverview(sessions, records, volumeOf, period) : null),
     [sessions, records, volumeOf, period],
   );
-
-  const habits = data?.habits;
-  const recentLogs = data?.habitLogs;
-  const older = needsOlder && from ? olderTicks[from] : undefined;
-  const habitWork = useMemo(() => {
-    if (!habits || !recentLogs || !period || !today) return null;
-    if (needsOlder && !older) return { ticked: new Map<string, Set<string>>(), overview: older };
-    const ticked = tickedByHabit(habits, older ? [...older, ...recentLogs] : recentLogs);
-    return { ticked, overview: habitOverview(habits, ticked, period, today) };
-  }, [habits, recentLogs, older, needsOlder, period, today]);
 
   const open = (next: Area) => {
     setTrail([]);
@@ -179,7 +131,7 @@ export function ProgressScreen() {
     );
   }
 
-  if (status === "loading" || !data || !today || !period || !habitWork) {
+  if (status === "loading" || !data || !today || !period) {
     return (
       <Screen>
         {header}
@@ -220,7 +172,6 @@ export function ProgressScreen() {
   const push = (next: Item) => setTrail((t) => [...t, next]);
   const onLift = (name: string) => push({ kind: "lift", name });
   const workout = item?.kind === "workout" ? sessions?.find((s) => s.id === item.id) : undefined;
-  const habit = item?.kind === "habit" ? data.habits.find((h) => h.id === item.id) : undefined;
   const title = !area
     ? ""
     : !item
@@ -229,7 +180,7 @@ export function ProgressScreen() {
         ? item.name
         : item.kind === "food"
           ? formatLong(item.date)
-          : (workout?.workout_name ?? habit?.name ?? AREAS[area]);
+          : (workout?.workout_name ?? AREAS[area]);
 
   const body = item ? (
     item.kind === "lift" ? (
@@ -238,8 +189,6 @@ export function ProgressScreen() {
       <FoodDayEntries date={item.date} />
     ) : workout ? (
       <WorkoutSets session={workout} onLift={onLift} />
-    ) : habit ? (
-      <HabitDetail habit={habit} />
     ) : null
   ) : (
     <div className="space-y-3">
@@ -277,14 +226,6 @@ export function ProgressScreen() {
           unit={unit}
           today={today}
           onLog={() => setLogging(true)}
-        />
-      ) : area === "habits" ? (
-        <HabitsDetail
-          period={period}
-          today={today}
-          ticked={habitWork.ticked}
-          overview={habitWork.overview}
-          onHabit={(id) => push({ kind: "habit", id })}
         />
       ) : null}
     </div>
@@ -326,15 +267,6 @@ export function ProgressScreen() {
           onLog={() => setLogging(true)}
         />
       </div>
-      <HabitsCard
-        key={`habits:${span}`}
-        period={period}
-        habits={data.habits}
-        overview={habitWork.overview}
-        onRetry={retry}
-        onOpen={() => open("habits")}
-      />
-
       <GrowSheet
         open={area !== null}
         onClose={close}

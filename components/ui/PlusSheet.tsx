@@ -1,6 +1,6 @@
 "use client";
 
-import { Camera, Dumbbell, Keyboard, ListChecks, Scale, Sparkles, type LucideProps } from "lucide-react";
+import { Camera, Dumbbell, Keyboard, Scale, Sparkles, type LucideProps } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useRef, useState, type ComponentType } from "react";
 import { Spinner } from "@/components/ui/Button";
@@ -61,8 +61,6 @@ export function PlusSheet({
     if (id) go(`/training/session?id=${id}`);
   }
 
-  const habitsDue = day?.activeHabits.length ?? 0;
-
   return (
     <Sheet open={open} onClose={onClose} title="Log">
       <div className="grid grid-cols-2 gap-2.5">
@@ -85,15 +83,6 @@ export function PlusSheet({
           onClick={workout}
         />
         <Tile
-          icon={ListChecks}
-          label="Habits"
-          note={habitsDue > 0 ? `${day?.habitsDone ?? 0} of ${habitsDue} done` : "Tick or add one"}
-          onClick={() => {
-            haptic("light");
-            go("/habits");
-          }}
-        />
-        <Tile
           icon={Scale}
           label="Weight"
           note="Log a weigh-in"
@@ -107,6 +96,7 @@ export function PlusSheet({
           icon={Sparkles}
           label="AI coach"
           note="Ask about your progress"
+          wide
           onClick={() => {
             haptic("light");
             go("/coach");
@@ -138,12 +128,15 @@ function Tile({
   label,
   note,
   busy,
+  wide,
   onClick,
 }: {
   icon: ComponentType<LucideProps>;
   label: string;
   note: string;
   busy?: boolean;
+  /** Takes the whole row: the odd one out at the end. */
+  wide?: boolean;
   onClick: () => void;
 }) {
   return (
@@ -151,7 +144,9 @@ function Tile({
       type="button"
       onClick={onClick}
       disabled={busy}
-      className="pressable flex min-h-[104px] min-w-0 flex-col items-start justify-between rounded-[20px] bg-fill p-3.5 text-left"
+      className={`pressable flex min-w-0 rounded-[20px] bg-fill p-3.5 text-left ${
+        wide ? "col-span-2 min-h-[68px] items-center gap-3" : "min-h-[104px] flex-col items-start justify-between"
+      }`}
     >
       <span className="grid size-10 place-items-center rounded-full bg-fill-strong" aria-hidden="true">
         {busy ? <Spinner /> : <Icon className="size-5" strokeWidth={1.8} />}

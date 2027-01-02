@@ -1,11 +1,9 @@
 "use client";
 
-import { Check, ChevronRight, Plus } from "lucide-react";
+import { Check, ChevronRight } from "lucide-react";
 import Link from "next/link";
 import { useState, type ReactNode } from "react";
 import { GoalsSheet, goalsSet } from "@/components/diet/MacroGoals";
-import { HabitIcon } from "@/components/habits/HabitIcon";
-import { scheduleLabel } from "@/components/habits/HabitRow";
 import { Button } from "@/components/ui/Button";
 import { ErrorState, PageHeader, Screen, Skeleton } from "@/components/ui/primitives";
 import { cn } from "@/lib/cn";
@@ -16,8 +14,8 @@ import { useStore } from "@/lib/store";
 import { formatBodyWeight } from "@/lib/weight";
 
 /**
- * Plan: what the person is following. This week's workouts, the daily food targets and the
- * habits, each opened for editing with one tap. What has already happened is on Progress.
+ * Plan: what the person is following. This week's workouts and the daily food
+ * targets, each opened for editing with one tap. What has already happened is on Progress.
  */
 export function PlanScreen() {
   const { status, data, today, unit, reload } = useStore();
@@ -45,9 +43,8 @@ export function PlanScreen() {
     );
   }
 
-  const { profile, workouts, moves, sessions, habits } = data;
+  const { profile, workouts, moves, sessions } = data;
   const week = weekDates(today);
-  const active = habits.filter((h) => h.active);
   const whole = (n: number) => n.toLocaleString("en-GB");
   const goalKg = profile.goal_weight_kg === null ? null : Number(profile.goal_weight_kg);
 
@@ -150,35 +147,6 @@ export function PlanScreen() {
             </span>
           </Link>
         ) : null}
-      </section>
-
-      <section className="pane !p-1.5" style={inHue("habit")} aria-label="Habits">
-        <Head title="Habits" href="/habits" link={active.length > 0 ? "Open" : "Add"} icon={active.length > 0 ? null : <Plus className="size-4" aria-hidden="true" />} />
-        {active.length === 0 ? (
-          <p className="px-2.5 pb-3 pt-1 text-callout text-ink-2">
-            Steps, water, an early night. Each one is a single tap a day.
-          </p>
-        ) : (
-          <ul>
-            {active.map((h) => (
-              <li key={h.id}>
-                <Link
-                  href="/habits"
-                  className="pressable flex min-h-[52px] items-center gap-3 rounded-[18px] px-2.5 active:bg-fill"
-                >
-                  <span className="grid size-9 shrink-0 place-items-center rounded-full bg-fill text-accent">
-                    <HabitIcon name={h.name} className="size-[18px]" />
-                  </span>
-                  <span className="min-w-0 flex-1 truncate text-body font-semibold">{h.name}</span>
-                  <span className="shrink-0 text-caption text-ink-2">
-                    {h.target !== null ? `${h.target.toLocaleString("en-GB")}${h.unit ? ` ${h.unit}` : ""} · ` : ""}
-                    {scheduleLabel(h)}
-                  </span>
-                </Link>
-              </li>
-            ))}
-          </ul>
-        )}
       </section>
 
       <GoalsSheet open={goals} onClose={() => setGoals(false)} />

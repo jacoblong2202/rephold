@@ -126,7 +126,7 @@ export function AuthForm({ mode }: { mode: Mode }) {
             </h1>
             <p className="text-body text-ink-2">
               {isLogin
-                ? "Training, food and habits, ticked off in under 30 seconds a day."
+                ? "Training and food, logged in under 30 seconds a day."
                 : "Create your account. Two minutes to your plan."}
             </p>
           </div>

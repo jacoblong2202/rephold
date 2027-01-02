@@ -46,16 +46,6 @@ const WORKOUTS = [
   },
 ];
 
-const HABITS: Array<Pick<Insert<"habits">, "name" | "kind" | "time_of_day">> = [
-  { name: "Creatine 5 g", kind: "supplement", time_of_day: "morning" },
-  { name: "Vitamin D", kind: "supplement", time_of_day: "morning" },
-  { name: "Omega-3", kind: "supplement", time_of_day: "morning" },
-  { name: "Magnesium", kind: "supplement", time_of_day: "evening" },
-  { name: "10,000 steps", kind: "habit", time_of_day: "anytime" },
-  { name: "Stretch 10 min", kind: "habit", time_of_day: "evening" },
-  { name: "In bed by 11", kind: "habit", time_of_day: "evening" },
-];
-
 const MEALS = [
   { name: "Whey shake", grams: 30 },
   { name: "Chicken and rice", grams: 45 },
@@ -118,14 +108,11 @@ export async function seedSampleData(supabase: Client, userId: string, today: st
     ),
   );
 
-  const habits = HABITS.map((h, position) => ({ ...h, id: uuid(), user_id: userId, position }));
-  await check(supabase.from("habits").insert(habits));
   await check(supabase.from("saved_meals").insert(MEALS.map((m) => ({ ...m, user_id: userId }))));
 
   const sessions: Insert<"workout_sessions">[] = [];
   const sets: Insert<"set_logs">[] = [];
   const protein: Insert<"protein_logs">[] = [];
-  const habitLogs: Insert<"habit_logs">[] = [];
   const days: Insert<"day_status">[] = [];
   const timesDone = new Map<string, number>();
 
@@ -189,12 +176,6 @@ export async function seedSampleData(supabase: Client, userId: string, today: st
       protein.push({ user_id: userId, date, grams: m.grams, label: m.label, created_at: at(date, m.hour, 10) }),
     );
 
-    // Habits: everything on a good day; a missed day drops the evening ones.
-    habits.forEach((h) => {
-      if (missed && h.time_of_day === "evening") return;
-      habitLogs.push({ habit_id: h.id, user_id: userId, date, created_at: at(date, 9) });
-    });
-
     days.push({
       user_id: userId,
       date,
@@ -209,15 +190,11 @@ export async function seedSampleData(supabase: Client, userId: string, today: st
     { user_id: userId, date: today, grams: 20, label: "Three-egg omelette", created_at: at(today, 8, 10) },
     { user_id: userId, date: today, grams: 45, label: "Chicken and rice", created_at: at(today, 13, 5) },
   );
-  habits
-    .filter((h) => h.kind === "supplement" && h.time_of_day === "morning")
-    .forEach((h) => habitLogs.push({ habit_id: h.id, user_id: userId, date: today, created_at: at(today, 8) }));
-  days.push({ user_id: userId, date: today, complete: false, freeze_used: false, ate_well: null });
+  days.push({ user_id: userId, date: today, complete: true, freeze_used: false, ate_well: null });
 
   for (const part of chunks(sessions)) await check(supabase.from("workout_sessions").insert(part));
   for (const part of chunks(sets)) await check(supabase.from("set_logs").insert(part));
   for (const part of chunks(protein)) await check(supabase.from("protein_logs").insert(part));
-  for (const part of chunks(habitLogs)) await check(supabase.from("habit_logs").insert(part));
   for (const part of chunks(days)) await check(supabase.from("day_status").insert(part));
 
   await check(

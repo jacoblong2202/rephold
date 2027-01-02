@@ -127,7 +127,7 @@ const at = (date: string, time: string) => {
 /**
  * The reminders for the next two weeks, then three further apart for someone who has
  * stopped opening the app. Today's leave out whatever is already done, and a day that
- * already counts gets no evening one. Later days can only go on what is planned for them,
+ * with everything done gets no evening one. Later days can only go on what is planned for them,
  * and are worked out again whenever the app is opened.
  */
 export function planReminders(data: DayInput, today: string, settings: ReminderSettings, now = Date.now()): Reminder[] {
@@ -136,21 +136,16 @@ export function planReminders(data: DayInput, today: string, settings: ReminderS
   for (let i = 0; i < DAYS_AHEAD; i++) {
     const date = addDays(today, i);
     const day = computeDay(data, date);
-    const open = day.activeHabits.filter((h) => !day.tickedHabitIds.has(h.id));
     const workout = !day.restDay && !day.trained ? (day.scheduled[0]?.name ?? "Training") : null;
 
-    const morning = open.filter((h) => h.time_of_day === "morning").map((h) => h.name);
-    const first = [...morning, ...(workout ? [`${workout} today`] : [])];
-    if (first.length > 0) reminders.push({ at: at(date, settings.morning), title: "This morning", body: list(first) });
+    if (workout) reminders.push({ at: at(date, settings.morning), title: "This morning", body: `${workout} today` });
 
     const left = Math.max(0, day.proteinTarget - day.proteinTotal);
     const later = [
       ...(left > 0 ? [i === 0 && day.proteinTotal > 0 ? `${left} g protein to go` : "Protein"] : []),
       ...(workout ? [workout] : []),
-      // The morning ones had their own reminder on a day that hasn't started yet.
-      ...open.filter((h) => i === 0 || h.time_of_day !== "morning").map((h) => h.name),
     ];
-    if (later.length > 0 && !day.complete) {
+    if (later.length > 0 && !day.full) {
       reminders.push({ at: at(date, settings.evening), title: "Still open today", body: list(later) });
     }
   }

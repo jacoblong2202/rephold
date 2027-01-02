@@ -2,8 +2,9 @@
 
 **Track every rep. Hold every habit.**
 
-A consistency app for people who lift. Training, protein and habits live on one Today
-screen and get ticked off in under 30 seconds a day.
+A consistency app for people who lift. Training and food live on one Home screen and get
+logged in under 30 seconds a day. Habits were removed on 2 January 2027: the app tracks gym,
+food, body weight and (next) runs. The habit tables and their rows are still in the database.
 
 ## Who it's for
 
@@ -13,16 +14,16 @@ standing in a kitchen or between sets, one-handed, for a few seconds at a time.
 ## The core loop
 
 1. Open Today. See the ring, the streak, and what's left.
-2. Tap to tick: habits (a supplement is just a habit), protein quick-adds, start the session.
-3. At 80% the day counts and the streak steps up. The rest is there to finish, not required.
+2. Log a meal or start the session.
+3. The first thing logged makes the day count and the streak steps up. The ring fills as the
+   plan gets done, and is there to finish, not required.
 
 ## Rules
 
-- **A day counts** at 80%: the average of training (done or not), food (protein as a share of
-  the target) and habits (share of those due). Training is left out on a rest day, habits on a
-  day with none due. The rule lives in `computeDay` (`lib/day.ts`) and `recompute_day` (SQL);
-  change both together.
-- **The first day** counts with one thing logged, so nobody starts on a miss.
+- **A day counts** when a workout is finished or any food is logged. Showing up is enough, so a
+  streak is easy to start and keep. The ring is separate: the average of training (done or not)
+  and food (protein as a share of the target), with training left out on a rest day. The rule
+  lives in `computeDay` (`lib/day.ts`) and `recompute_day` (SQL); change both together.
 - **A workout stays open until it is finished or discarded.** Leaving the session doesn't end it:
   a bar on every other page shows it running and opens it again. Finishing always asks first.
 - **A finished workout can still be put right.** It can be edited, moved to the day it was really
@@ -31,22 +32,19 @@ standing in a kitchen or between sets, one-handed, for a few seconds at a time.
 - **Streak** = consecutive days that counted. Today doesn't break it until it's over.
 - **Streak freezes**: two per Monday–Sunday week, each covering a missed day. A frozen day
   bridges the streak but doesn't add to the count.
-- **Today's order**: week, food, habits, then workout beside body weight. Food and habits are used
-  most, so they fit on the first screen without scrolling.
 - **The tutorial** walks every tab once after setup. Settings can show it again. A new account has
   nothing logged, so it shows example history while it runs, says so, and clears it at the end.
   Example data is never saved.
 - **Food targets live in Diet**, under Goals. Settings does not repeat them.
-- **Supplements are habits.** One list, one form. An amount ("5 g") is optional on any habit.
 - **Progress** is the "You" page, opened from the photo at the top of Today. The tab bar has four
   tabs: Today, Training, Diet, Habits. Week, Month, 3 months and Year sit at the top and set
-  every card: gym, calories and protein, weight, habits. Each card opens a pop-up with the detail.
+  every card: gym, calories and protein, weight. Each card opens a pop-up with the detail.
   Ranges are rolling (the last 7 days, the last 30), so a Monday never looks empty.
 - **Name, photo and streak** live at the top of Settings.
 - **Body weight** is on Today with its goal and date. The date is the plan's until there are
   enough weigh-ins, then it follows their trend. It never counts towards the day.
 - "Ate well today" is a private yes/no note. It never counts toward completion.
-- Past days are never re-judged. Changing a target or pausing a habit applies from today.
+- Past days are never re-judged. Changing a target applies from today.
 
 ## Voice
 
@@ -72,14 +70,14 @@ so every screen asks who meets it. The order:
    diagnosis made of those answers: not a fitness problem, a finishing problem. Then the same day
    next year with nothing changed, in their own numbers.
 4. **The turn**: where it breaks, asked straight out. Then the blame comes off them ("It was never
-   discipline") with three rules that hold them here: 30 seconds a day, a day counts at 80%, two
+   discipline") with three rules that hold them here: 30 seconds a day, one log and the day counts, two
    freezes a week, and an example of the part that answers their struggle. Then the three stretches
    (Show up, Build, Hold) and, for anyone with a record inside the 90 days, a chart of their goes so
    far against this one, with the day they usually stop marked.
 5. **Day 90**: what is different on that date, who notices first, and the day itself said as if it
    has happened.
 6. **Your plan**: training days, kit, their week, then height, weight and goal weight slid on a
-   ruler, and the other things they keep dropping, which become daily habits. A short building
+   ruler. A short building
    screen says what was made from which answer, then their numbers.
 7. **Two ways it goes**: the same date, unchanged and rebuilt. Then they press and hold to promise
    themselves: "No more Mondays."

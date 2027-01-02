@@ -298,12 +298,10 @@ export function BuildingStep({ answers, today, onDone }: { answers: Answers; tod
   const record = recordDayOf(answers);
   const end = outlookAt(answers, targetsOf(answers, today), today, HORIZON_DAYS);
   const days = answers.days.length;
-  const habits = answers.habits.length;
   const lines = [
     record !== null ? `Day ${record} marked: your record to beat` : `${HORIZON_DAYS} days laid out, from today`,
     `${days} training ${days === 1 ? "day" : "days"} placed, ${end.sessions} workouts`,
     targetsOf(answers, today) ? "Protein and calories set" : null,
-    habits > 0 ? `${habits} daily ${habits === 1 ? "habit" : "habits"} added` : null,
   ].filter((l) => l !== null);
 
   const [shown, setShown] = useState(reduced ? lines.length : 0);

@@ -1,6 +1,6 @@
 "use client";
 
-import { ChevronRight, Dumbbell, ListChecks, LogOut, Scale, Target, Users, type LucideProps } from "lucide-react";
+import { ChevronRight, Dumbbell, LogOut, Scale, Target, Users, type LucideProps } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useState, type ComponentType } from "react";
 import { Button } from "@/components/ui/Button";
@@ -74,7 +74,6 @@ export function SettingsScreen() {
 
   const { profile } = data;
   const trainingDays = new Set(data.workouts.flatMap((w) => w.weekdays)).size;
-  const activeHabits = data.habits.filter((h) => h.active).length;
 
   return (
     <Screen>
@@ -110,12 +109,6 @@ export function SettingsScreen() {
               : `${data.workouts.length} workout${data.workouts.length === 1 ? "" : "s"} · ${trainingDays} day${trainingDays === 1 ? "" : "s"} a week`
           }
           href="/training"
-        />
-        <PlanRow
-          icon={ListChecks}
-          label="Habits"
-          note={activeHabits === 0 ? "None yet" : `${activeHabits} to keep`}
-          href="/habits"
         />
       </nav>
 

@@ -39,7 +39,7 @@ export function ExportData() {
       <span className="min-w-0 flex-1">
         <span className="block text-body font-semibold">Download my data</span>
         <span className="block text-caption text-ink-2">
-          Every workout, meal, habit and weigh-in, as one file you can keep.
+          Every workout, meal and weigh-in, as one file you can keep.
         </span>
       </span>
       {working ? <Spinner /> : <Download className="size-5 shrink-0 text-ink-3" aria-hidden="true" />}

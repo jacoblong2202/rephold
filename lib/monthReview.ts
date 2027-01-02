@@ -1,10 +1,7 @@
-import type { DayStatus, Habit } from "./day";
+import type { DayStatus } from "./day";
 import { addDays, fromISO, toISO } from "./dates";
-import { tickedByHabit } from "./habits";
 import {
   dietOverview,
-  habitOverview,
-  percentOf,
   trainingOverview,
   weightOverview,
   type FoodDay,
@@ -86,7 +83,6 @@ export type MonthReview = {
   records: RecordEvent[];
   food: { days: number; calories: number | null; protein: number | null; proteinHit: number; caloriesHit: number } | null;
   weightChangeKg: number | null;
-  habitsPercent: number | null;
 };
 
 export function buildReview(input: {
@@ -99,13 +95,10 @@ export function buildReview(input: {
   food: FoodDay[] | null;
   goals: { calories: number | null; protein: number };
   weighIns: WeighIn[];
-  habits: Habit[];
-  habitLogs: Parameters<typeof tickedByHabit>[1];
 }): MonthReview {
   const period = monthPeriod(input.month, input.today);
   const training = trainingOverview(input.sessions, input.records, input.volumeOf, period);
   const diet = input.food ? dietOverview(input.food, period, input.goals) : null;
-  const habits = habitOverview(input.habits, tickedByHabit(input.habits, input.habitLogs), period, input.today);
   const from = fromISO(period.from);
   return {
     month: input.month,
@@ -129,6 +122,5 @@ export function buildReview(input: {
           }
         : null,
     weightChangeKg: weightOverview(input.weighIns, period).changeKg,
-    habitsPercent: habits.due > 0 ? percentOf(habits) : null,
   };
 }

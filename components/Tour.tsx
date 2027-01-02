@@ -6,7 +6,6 @@ import {
   Camera,
   Dumbbell,
   History,
-  ListChecks,
   Scale,
   Target,
   TrendingUp,
@@ -17,7 +16,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/Button";
 import { cn } from "@/lib/cn";
-import { DAY_COUNTS_AT, type DayInfo } from "@/lib/day";
+import type { DayInfo } from "@/lib/day";
 import { inHue, type Hue } from "@/lib/habitLook";
 import { haptic } from "@/lib/haptics";
 import { setTourDue, TOUR_STOP } from "@/lib/tour";
@@ -37,12 +36,10 @@ type Stop = {
 type About = {
   day: DayInfo;
   /** Today is the account's first day. Left out over example history, which shows a day well under way. */
-  firstDay: boolean;
-  hasHabits: boolean;
   hasWorkouts: boolean;
 };
 
-function stopsFor({ day, firstDay, hasHabits, hasWorkouts }: About): Stop[] {
+function stopsFor({ day, hasWorkouts }: About): Stop[] {
   const today = { path: "/", area: "Home" };
   const training = { path: "/training", area: "Training", hue: "train" as const };
   const progress = { path: "/progress", area: "Progress" };
@@ -53,9 +50,7 @@ function stopsFor({ day, firstDay, hasHabits, hasWorkouts }: About): Stop[] {
       icon: Target,
       hue: "day",
       title: "Your week, a ring a day",
-      body: `Training, protein and habits fill today's ring. At ${DAY_COUNTS_AT * 100}% the day counts.${
-        firstDay ? " Today, one thing is enough." : ""
-      }`,
+      body: "Training and protein fill today's ring. Log one meal or finish a workout and the day counts for your streak.",
     },
     {
       ...today,
@@ -64,16 +59,6 @@ function stopsFor({ day, firstDay, hasHabits, hasWorkouts }: About): Stop[] {
       hue: "food",
       title: "Scan what you eat",
       body: "Tap the plus and point the camera at your meal. You get the calories and protein to check, then log.",
-    },
-    {
-      ...today,
-      at: "habits",
-      icon: ListChecks,
-      hue: "habit",
-      title: hasHabits ? "Tap a habit when it's done" : "Add a daily habit",
-      body: hasHabits
-        ? "It fills with colour. Tap again to undo."
-        : "Steps, water, an early night. Each one is a single tap a day.",
     },
     {
       ...today,
@@ -123,17 +108,6 @@ function stopsFor({ day, firstDay, hasHabits, hasWorkouts }: About): Stop[] {
       hue: "food",
       title: "The day's food, against your goals",
       body: "Calories, protein, carbs and fat fill up as you log. Goals, top right, changes the numbers.",
-    },
-    {
-      path: "/habits",
-      area: "Habits",
-      at: "habit-list",
-      icon: ListChecks,
-      hue: "habit",
-      title: hasHabits ? "Each habit keeps its own streak" : "Habits and supplements",
-      body: hasHabits
-        ? "Tick it here or on Today. Tap a habit for its history, or swipe left to delete it."
-        : "Add one with the plus, top right. Each keeps its own streak and history.",
     },
     {
       ...progress,

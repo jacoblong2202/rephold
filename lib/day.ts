@@ -1,20 +1,16 @@
 import type { Row } from "./database.types";
 import { addDays, weekStart } from "./dates";
-import { dueOn, logDone } from "./habits";
 import { scheduledFor, type WorkoutMove } from "./schedule";
 
 export type Workout = Row<"workouts"> & { exercises: Row<"workout_exercises">[] };
-export type Habit = Row<"habits">;
 export type DayStatus = Row<"day_status">;
 
 export type DayInput = {
-  profile: Pick<Row<"profiles">, "protein_target_g" | "first_day">;
+  profile: Pick<Row<"profiles">, "protein_target_g">;
   workouts: Workout[];
   /** Planned workouts moved to another day, or skipped. */
   moves: WorkoutMove[];
-  habits: Habit[];
   proteinLogs: Row<"protein_logs">[];
-  habitLogs: Row<"habit_logs">[];
   sessions: Row<"workout_sessions">[];
 };
 
@@ -32,36 +28,25 @@ export type DayInfo = {
   calories: number;
   carbs: number;
   fat: number;
-  /** The habits due on this day: not paused, one of their chosen days, already added. */
-  activeHabits: Habit[];
-  /** Due habits that are done: ticked, or counted up to their target. */
-  tickedHabitIds: Set<string>;
-  /** What is logged so far for each counted habit. */
-  amounts: Map<string, number>;
-  habitsDone: number;
-  /** 0–1 across training, food and habits, each carrying the same weight. */
+  /** 0–1 across the planned workout and protein, each carrying the same weight. */
   progress: number;
-  /** The day counts towards the streak: at `DAY_COUNTS_AT` or over, or one thing logged on the first day. */
+  /** The day counts towards the streak: a workout finished or any food logged. */
   complete: boolean;
   /** Everything planned for the day is done. */
   full: boolean;
-  /** The day setup was finished, which counts with one thing logged. */
-  firstDay: boolean;
 };
 
-/** How much of a day has to be done for it to count. */
-export const DAY_COUNTS_AT = 0.8;
 /** Rest days a person can spend on a streak in one Monday–Sunday week. */
 export const FREEZES_A_WEEK = 2;
 
-/** A day's progress as a whole percentage. Rounded down, so 80% on screen always counts. */
+/** A day's progress as a whole percentage, rounded down. */
 export const dayPercent = (progress: number) => Math.floor(progress * 100 + 1e-6);
 
 /**
  * The single rule for whether a day counts, mirrored by the `recompute_day` SQL function:
- * the average of training, food (protein against its target) and habits reaches 80%.
- * Training is left out on a rest day, and habits on a day with none due. The day setup
- * was finished counts with one thing logged.
+ * a workout was finished or any food was logged. Showing up is enough, so a streak is easy
+ * to start and to keep. The ring is separate: it fills with the planned workout and protein
+ * against its target, and training is left out of it on a rest day.
  */
 export function computeDay(input: DayInput, date: string): DayInfo {
   const scheduled = scheduledFor(input.workouts, input.moves, date);
@@ -80,36 +65,12 @@ export function computeDay(input: DayInput, date: string): DayInfo {
   const proteinTarget = input.profile.protein_target_g;
   const proteinHit = proteinTotal >= proteinTarget;
 
-  const activeHabits = input.habits.filter((h) => dueOn(h, date));
-  const byId = new Map(input.habits.map((h) => [h.id, h]));
-  const tickedHabitIds = new Set<string>();
-  const amounts = new Map<string, number>();
-  for (const log of input.habitLogs) {
-    if (log.date !== date) continue;
-    const habit = byId.get(log.habit_id);
-    if (!habit) continue;
-    if (logDone(habit, log)) tickedHabitIds.add(habit.id);
-    if (habit.target !== null) amounts.set(habit.id, log.amount ?? habit.target);
-  }
-  const habitsDone = activeHabits.filter((h) => tickedHabitIds.has(h.id)).length;
-
-  // A counted habit part of the way there moves the ring by that part.
-  const habitProgress = activeHabits.reduce((sum, h) => {
-    if (tickedHabitIds.has(h.id)) return sum + 1;
-    return h.target === null ? sum : sum + Math.min((amounts.get(h.id) ?? 0) / h.target, 1);
-  }, 0);
-
-  const parts = (restDay ? 0 : 1) + 1 + (activeHabits.length > 0 ? 1 : 0);
-  const done =
-    (restDay ? 0 : trained ? 1 : 0) +
-    Math.min(proteinTotal / Math.max(proteinTarget, 1), 1) +
-    (activeHabits.length > 0 ? habitProgress / activeHabits.length : 0);
+  const parts = (restDay ? 0 : 1) + 1;
+  const done = (restDay ? 0 : trained ? 1 : 0) + Math.min(proteinTotal / Math.max(proteinTarget, 1), 1);
   const share = done / parts;
 
-  const full = (trained || restDay) && proteinHit && habitsDone === activeHabits.length;
-  const firstDay = input.profile.first_day === date;
-  const started = trained || eaten.length > 0 || habitProgress > 0;
-  const complete = (firstDay && started) || share >= DAY_COUNTS_AT - 1e-9;
+  const full = (trained || restDay) && proteinHit;
+  const complete = trained || eaten.length > 0;
 
   return {
     date,
@@ -123,14 +84,9 @@ export function computeDay(input: DayInput, date: string): DayInfo {
     calories,
     carbs,
     fat,
-    activeHabits,
-    tickedHabitIds,
-    amounts,
-    habitsDone,
     progress: full ? 1 : Math.min(share, 0.99),
     complete,
     full,
-    firstDay,
   };
 }
 

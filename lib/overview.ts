@@ -1,6 +1,4 @@
 import { addDays, fromISO, toISO, WEEKDAY_LETTER, WEEKDAY_LONG, weekStart, weekdayOf } from "./dates";
-import type { Habit } from "./day";
-import { scheduledOn } from "./habits";
 import type { ProgressSession, RecordEvent } from "./progress";
 import type { VolumeOf } from "./session";
 import type { WeighIn } from "./weight";
@@ -30,7 +28,6 @@ export type Period = {
 const monthLong = new Intl.DateTimeFormat("en-GB", { month: "long" });
 const monthShort = new Intl.DateTimeFormat("en-GB", { month: "short" });
 const dayOf = (iso: string) => fromISO(iso).getDate();
-const later = (a: string, b: string) => (a > b ? a : b);
 const earlier = (a: string, b: string) => (a < b ? a : b);
 const dated = (iso: string) => `${dayOf(iso)} ${monthShort.format(fromISO(iso))}`;
 
@@ -97,20 +94,6 @@ export function periodOf(span: Span, today: string): Period {
     };
   });
   return build(buckets[0].from, "in the last 12 months", "month", buckets);
-}
-
-/** The range as Monday-to-Sunday weeks. Days outside it are null, so the grid keeps its shape. */
-export function weeksOf(period: Period): (string | null)[][] {
-  const weeks: (string | null)[][] = [];
-  for (let monday = weekStart(period.from); monday <= period.to; monday = addDays(monday, 7)) {
-    weeks.push(
-      Array.from({ length: 7 }, (_, i) => {
-        const date = addDays(monday, i);
-        return date >= period.from && date <= period.to ? date : null;
-      }),
-    );
-  }
-  return weeks;
 }
 
 // ── training ────────────────────────────────────────────────────────────
@@ -217,61 +200,6 @@ export function dietOverview(
     days: [...days].sort((x, y) => y.date.localeCompare(x.date)),
   };
 }
-
-// ── habits ──────────────────────────────────────────────────────────────
-
-export type Tally = { done: number; due: number };
-export type HabitRate = Tally & { habit: Habit };
-export type HabitOverview = Tally & {
-  rows: HabitRate[];
-  /** Ticks out of those due, for each day that had any. */
-  byDate: Map<string, Tally>;
-  /** Days with every habit due that day ticked. */
-  fullDays: number;
-};
-
-/**
- * Each habit's days done out of days it was due. Today is due only once it is done.
- * A paused habit is listed only for the days it was ticked, since a pause has no dates.
- */
-export function habitOverview(
-  habits: Habit[],
-  ticked: Map<string, Set<string>>,
-  period: Period,
-  today: string,
-): HabitOverview {
-  const rows: HabitRate[] = [];
-  const byDate = new Map<string, Tally>();
-  for (const habit of habits) {
-    const on = ticked.get(habit.id);
-    let done = 0;
-    let due = 0;
-    eachDay(later(period.from, habit.start_date), period.to, (date) => {
-      const hit = on?.has(date) ?? false;
-      const counts = hit || (habit.active && date !== today && scheduledOn(habit, date));
-      // Today's square fills as its habits are ticked, so it knows about the open ones too.
-      const shows = counts || (habit.active && scheduledOn(habit, date));
-      if (hit) done += 1;
-      if (counts) due += 1;
-      if (shows) {
-        const at = byDate.get(date) ?? { done: 0, due: 0 };
-        byDate.set(date, { done: at.done + (hit ? 1 : 0), due: at.due + 1 });
-      }
-    });
-    if (habit.active || due > 0) rows.push({ habit, done, due });
-  }
-  return {
-    done: rows.reduce((sum, r) => sum + r.done, 0),
-    due: rows.reduce((sum, r) => sum + r.due, 0),
-    rows,
-    byDate,
-    fullDays: [...byDate.values()].filter((t) => t.done >= t.due).length,
-  };
-}
-
-/** A whole percentage, never rounded up to 100 while something is still open. */
-export const percentOf = ({ done, due }: Tally) =>
-  due === 0 ? 0 : done >= due ? 100 : Math.min(99, Math.round((done / due) * 100));
 
 // ── body weight ─────────────────────────────────────────────────────────
 

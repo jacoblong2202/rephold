@@ -80,8 +80,6 @@ export function MonthReview() {
       food: foodRows,
       goals: { calories: data.profile.calorie_target, protein: data.profile.protein_target_g },
       weighIns: data.bodyWeights.map((w) => ({ ...w, weight_kg: Number(w.weight_kg) })),
-      habits: data.habits,
-      habitLogs: data.habitLogs,
     });
   }, [month, today, data, days, sessions, foodRows, exerciseInfo, volumeOf]);
 
@@ -121,11 +119,6 @@ export function MonthReview() {
               label="Personal bests"
               value={String(review.records.length)}
               note={review.records[0] ? review.records[0].name : "none this month"}
-            />
-            <Stat
-              label="Habits"
-              value={review.habitsPercent === null ? "–" : `${review.habitsPercent}%`}
-              note={review.habitsPercent === null ? "none due" : "of those due"}
             />
             <Stat
               label="Food, daily average"
@@ -196,9 +189,6 @@ function oneThing(review: Review): string {
   }
   if (review.food.proteinHit < review.food.days * 0.5) {
     return `Protein reached its target on ${review.food.proteinHit} of ${review.food.days} logged days. That is the one to fix first.`;
-  }
-  if (review.habitsPercent !== null && review.habitsPercent < 60) {
-    return `Habits were done ${review.habitsPercent}% of the time. Pick the one that matters most and protect it.`;
   }
   if (share < 0.6) return `${review.counted} of ${review.days} days counted. Aim for one more a week.`;
   return `${review.counted} of ${review.days} days counted, with ${review.workouts} workouts. Keep the same rhythm.`;

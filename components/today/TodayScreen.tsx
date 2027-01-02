@@ -13,21 +13,21 @@ import { useStore } from "@/lib/store";
 import { TOUR_STOP } from "@/lib/tour";
 import { PAGER, PAGER_PAGE, usePager } from "@/lib/usePager";
 import { DayHero } from "./DayHero";
-import { FreezeOffer, HabitsEmpty, HabitTiles } from "./cards";
-import { CaloriesCard, ListHead, LoggedToday, MacroCards, TrainingTiles, WorkoutCard } from "./home";
+import { FreezeOffer } from "./cards";
+import { CaloriesCard, ListHead, LoggedToday, MacroCards, TrainingTiles, WeekWorkouts, WorkoutCard } from "./home";
 
 const FREEZE_DISMISSED_KEY = "rephold:freeze-dismissed";
-/** The two sets of cards under the week: food first, then training and habits. */
-const PAGES = ["Food", "Training and habits"] as const;
+/** The two sets of cards under the week: food first, then training. */
+const PAGES = ["Food", "Training"] as const;
 /** The tutorial's stops that sit on the second set. */
-const ON_SECOND = new Set(["workout", "habits"]);
+const ON_SECOND = new Set(["workout"]);
 
 /**
  * Home: the week, then one big number with three small cards under it. Swiping the cards
  * changes the subject from food to training, and the list below follows.
  */
 export function TodayScreen() {
-  const { status, data, day, days, streak, today, reload, applyFreeze } = useStore();
+  const { status, data, day, days, streak, today, unit, reload, applyFreeze } = useStore();
   const [dismissed, setDismissed] = useState<string | null>(() => {
     try {
       return typeof window === "undefined" ? null : localStorage.getItem(FREEZE_DISMISSED_KEY);
@@ -88,7 +88,7 @@ export function TodayScreen() {
         <div
           ref={pager}
           role="group"
-          aria-label="Today's cards. Swipe for training and habits"
+          aria-label="Today's cards. Swipe for training"
           {...bind}
           className={cn(PAGER, "-mx-4")}
         >
@@ -99,12 +99,14 @@ export function TodayScreen() {
           <div className={cn(PAGER_PAGE, "space-y-3 px-4 py-1")}>
             <WorkoutCard day={day} hasWorkouts={data.workouts.length > 0} />
             <TrainingTiles
-              day={day}
               today={today}
               streak={streak}
               workouts={data.workouts}
               moves={data.moves}
               sessions={data.sessions}
+              weights={data.bodyWeights}
+              goalKg={data.profile.goal_weight_kg === null ? null : Number(data.profile.goal_weight_kg)}
+              unit={unit}
             />
           </div>
         </div>
@@ -132,16 +134,8 @@ export function TodayScreen() {
           </>
         ) : (
           <>
-            <ListHead title="Habits today" href="/habits" link="All habits" />
-            {day.activeHabits.length > 0 ? (
-              <HabitTiles habits={day.activeHabits} ticked={day.tickedHabitIds} amounts={day.amounts} done={day.habitsDone} />
-            ) : data.habits.length === 0 ? (
-              <HabitsEmpty />
-            ) : (
-              <p className="pane text-callout text-ink-2" data-tour="habits">
-                Nothing due today.
-              </p>
-            )}
+            <ListHead title="This week" href="/training" link="Training" />
+            <WeekWorkouts today={today} workouts={data.workouts} moves={data.moves} sessions={data.sessions} />
           </>
         )}
       </Screen>

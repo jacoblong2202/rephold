@@ -18,9 +18,8 @@ import { createClient } from "@/utils/supabase/client";
 import type { Database, Json, Row } from "./database.types";
 import type { FoodFacts } from "./food";
 import { addDays, todayISO, WEEKDAY_LONG, weekdayOf, weekStart } from "./dates";
-import { computeDay, computeStreak, type DayInfo, type DayStatus, type Habit, type Workout } from "./day";
+import { computeDay, computeStreak, type DayInfo, type DayStatus, type Workout } from "./day";
 import { buildExample, hasNoHistory, type Example } from "./example";
-import { historyFloor, logDone } from "./habits";
 import {
   alreadySaved,
   forgetUnstoredDays,
@@ -54,11 +53,9 @@ export type AppData = {
   moves: WorkoutMove[];
   /** Exercises the user added to the built-in library. */
   customExercises: Row<"custom_exercises">[];
-  habits: Habit[];
   savedMeals: Row<"saved_meals">[];
   /** Logs from the Monday of last week onwards. */
   proteinLogs: Row<"protein_logs">[];
-  habitLogs: Row<"habit_logs">[];
   sessions: Row<"workout_sessions">[];
   days: DayStatus[];
   /** Every weigh-in, oldest first. One per day. */
@@ -87,10 +84,6 @@ export type CustomExerciseDraft = {
   bodyweight: boolean;
   timed: boolean;
 };
-
-/** A new habit. Left out, it is due every day and carries no dose. */
-export type HabitDraft = Pick<Habit, "name" | "kind" | "time_of_day"> &
-  Partial<Pick<Habit, "weekdays" | "dose" | "target" | "unit" | "step">>;
 
 /** The earliest day food and training are loaded for, and so the earliest that can be opened or added to. */
 export const logFloor = (today: string) => addDays(weekStart(today), -7);
@@ -151,10 +144,6 @@ type Store = {
   /** Sends anything that is waiting. */
   sync: () => Promise<void>;
 
-  /** Ticks or unticks a habit for today, or for an earlier day when one is given. */
-  toggleHabit: (habitId: string, date?: string) => void;
-  /** Sets how much of a counted habit is logged for a day. Zero clears the day. */
-  setHabitAmount: (habitId: string, amount: number, date?: string) => void;
   /** Logs protein for today, or for an earlier day when one is given. */
   addProtein: (grams: number, label?: string | null, date?: string) => void;
   removeProtein: (id: string) => void;
@@ -166,16 +155,6 @@ type Store = {
   applyFreeze: (dates: string[]) => Promise<boolean>;
 
   updateProfile: (patch: Partial<Pick<Row<"profiles">, "display_name" | "avatar" | "protein_target_g" | "calorie_target" | "carbs_target_g" | "fat_target_g" | "onboarding_complete" | "unit" | "goal_weight_kg" | "goal_date" | "first_day">>) => Promise<boolean>;
-
-  addHabit: (draft: HabitDraft) => Promise<boolean>;
-  updateHabit: (
-    id: string,
-    patch: Partial<
-      Pick<Habit, "name" | "kind" | "time_of_day" | "active" | "weekdays" | "dose" | "target" | "unit" | "step">
-    >,
-  ) => Promise<boolean>;
-  deleteHabit: (id: string) => Promise<boolean>;
-  reorderHabits: (orderedIds: string[]) => void;
 
   /** Saves a meal for one-tap logging. Give all of `food` to keep its calories, carbs and fat too. */
   addMeal: (name: string, grams: number, food?: Pick<FoodEntry, "calories" | "carbs" | "fat" | "thumb" | "facts">) => Promise<boolean>;
@@ -316,32 +295,11 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     if (!user) return { kind: "signed-out" };
 
     const since = addDays(weekStart(date), -7);
-    // Ticks go back further, for streaks and the history grid. The API hands back at
-    // most 1,000 rows a request, so they are read a page at a time.
-    const tickedSince = historyFloor(date);
-    const loadHabitLogs = async () => {
-      const rows: Row<"habit_logs">[] = [];
-      for (let page = 0; page < 20; page++) {
-        const { data, error } = await supabase
-          .from("habit_logs")
-          .select("*")
-          .gte("date", tickedSince)
-          .order("date")
-          .order("id")
-          .range(page * 1000, page * 1000 + 999);
-        if (error) return { data: null, error };
-        rows.push(...data);
-        if (data.length < 1000) break;
-      }
-      return { data: rows, error: null };
-    };
-    const [profile, workouts, habits, meals, protein, habitLogs, sessions, days, custom, weights, moves] = await Promise.all([
+    const [profile, workouts, meals, protein, sessions, days, custom, weights, moves] = await Promise.all([
       supabase.from("profiles").select("*").eq("id", user.id).maybeSingle(),
       supabase.from("workouts").select("*, exercises:workout_exercises(*)").order("position").order("created_at"),
-      supabase.from("habits").select("*").order("position").order("created_at"),
       supabase.from("saved_meals").select("*").order("created_at"),
       supabase.from("protein_logs").select("*").gte("date", since).order("created_at"),
-      loadHabitLogs(),
       supabase.from("workout_sessions").select("*").gte("date", since).order("started_at"),
       supabase.from("day_status").select("*").gte("date", addDays(date, -400)).order("date"),
       supabase.from("custom_exercises").select("*").order("name"),
@@ -349,9 +307,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       supabase.from("workout_moves").select("*").or(`from_date.gte.${since},to_date.gte.${since}`).order("from_date"),
     ]);
 
-    const failed = [profile, workouts, habits, meals, protein, habitLogs, sessions, days, custom, weights, moves].find(
-      (r) => r.error,
-    );
+    const failed = [profile, workouts, meals, protein, sessions, days, custom, weights, moves].find((r) => r.error);
     if (failed) return { kind: "error", date };
 
     let profileRow = profile.data;
@@ -375,10 +331,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         })) as Workout[],
         moves: moves.data ?? [],
         customExercises: custom.data ?? [],
-        habits: habits.data ?? [],
         savedMeals: meals.data ?? [],
         proteinLogs: protein.data ?? [],
-        habitLogs: habitLogs.data ?? [],
         sessions: sessions.data ?? [],
         days: days.data ?? [],
         bodyWeights: weights.data ?? [],
@@ -716,78 +670,6 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   );
 
   // ── daily actions ─────────────────────────────────────────────────────
-  /** Writes one day's log for a habit: a plain tick, or an amount for a counted one. */
-  const writeHabitLog = useCallback(
-    (habit: Habit, date: string, amount: number | null) => {
-      const d = dataRef.current;
-      if (!d) return;
-      const existing = d.habitLogs.find((l) => l.habit_id === habit.id && l.date === date);
-      const row: Row<"habit_logs"> = {
-        id: existing?.id ?? uuid(),
-        habit_id: habit.id,
-        user_id: d.userId,
-        date,
-        amount,
-        created_at: existing?.created_at ?? new Date().toISOString(),
-      };
-      applyOn(date, (s) => ({
-        ...s,
-        habitLogs: [...s.habitLogs.filter((l) => !(l.habit_id === habit.id && l.date === date)), row],
-      }));
-      void save({ table: "habit_logs", kind: "upsert", row, onConflict: "habit_id,date" }, { date });
-    },
-    [applyOn, save],
-  );
-
-  const clearHabitLog = useCallback(
-    (habitId: string, date: string) => {
-      applyOn(date, (s) => ({
-        ...s,
-        habitLogs: s.habitLogs.filter((l) => !(l.habit_id === habitId && l.date === date)),
-      }));
-      void save({ table: "habit_logs", kind: "delete", match: { habit_id: habitId, date } }, { date });
-    },
-    [applyOn, save],
-  );
-
-  const toggleHabit = useCallback<Store["toggleHabit"]>(
-    (habitId, on) => {
-      const d = dataRef.current;
-      const today = todayRef.current;
-      if (!d || !today) return;
-      const date = on ?? today;
-      const habit = d.habits.find((h) => h.id === habitId);
-      if (!habit || date > today) return;
-      const existing = d.habitLogs.find((l) => l.habit_id === habitId && l.date === date);
-      const done = existing ? logDone(habit, existing) : false;
-      // Ticking lands with the double tap of a success; unticking is quiet.
-      haptic(done ? "light" : "success");
-      // A counted habit ticked in one go is logged at its full target.
-      if (done) clearHabitLog(habitId, date);
-      else writeHabitLog(habit, date, habit.target);
-    },
-    [clearHabitLog, writeHabitLog],
-  );
-
-  const setHabitAmount = useCallback<Store["setHabitAmount"]>(
-    (habitId, amount, on) => {
-      const d = dataRef.current;
-      const today = todayRef.current;
-      if (!d || !today) return;
-      const date = on ?? today;
-      const habit = d.habits.find((h) => h.id === habitId);
-      if (!habit || habit.target === null || date > today) return;
-      const before = d.habitLogs.find((l) => l.habit_id === habitId && l.date === date);
-      const was = before ? (before.amount ?? habit.target) : 0;
-      const next = Math.max(0, Math.min(10_000_000, Math.round(amount)));
-      if (next === was) return;
-      haptic(next >= habit.target && was < habit.target ? "success" : "light");
-      if (next === 0) clearHabitLog(habitId, date);
-      else writeHabitLog(habit, date, next);
-    },
-    [clearHabitLog, writeHabitLog],
-  );
-
   const removeProtein = useCallback(
     (id: string) => {
       const removed = dataRef.current?.proteinLogs.find((l) => l.id === id);
@@ -904,73 +786,6 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       return save({ table: "profiles", kind: "update", patch, match: { id: d.userId } });
     },
     [apply, save],
-  );
-
-  // ── habits ────────────────────────────────────────────────────────────
-  const addHabit = useCallback<Store["addHabit"]>(
-    async (draft) => {
-      const d = dataRef.current;
-      if (!d) return false;
-      const row: Habit = {
-        id: uuid(),
-        user_id: d.userId,
-        name: draft.name.trim(),
-        kind: draft.kind,
-        time_of_day: draft.time_of_day,
-        weekdays: draft.weekdays ?? [0, 1, 2, 3, 4, 5, 6],
-        dose: draft.dose ?? null,
-        target: draft.target ?? null,
-        unit: draft.unit ?? null,
-        step: draft.step ?? null,
-        start_date: todayRef.current ?? todayISO(),
-        active: true,
-        position: d.habits.reduce((max, h) => Math.max(max, h.position), -1) + 1,
-        created_at: new Date().toISOString(),
-      };
-      apply((s) => ({ ...s, habits: [...s.habits, row] }));
-      return save({ table: "habits", kind: "insert", row });
-    },
-    [apply, save],
-  );
-
-  const updateHabit = useCallback<Store["updateHabit"]>(
-    async (id, patch) => {
-      apply((s) => ({ ...s, habits: s.habits.map((h) => (h.id === id ? { ...h, ...patch } : h)) }));
-      return save({ table: "habits", kind: "update", patch, match: { id } });
-    },
-    [apply, save],
-  );
-
-  const deleteHabit = useCallback<Store["deleteHabit"]>(
-    async (id) => {
-      apply((s) => ({
-        ...s,
-        habits: s.habits.filter((h) => h.id !== id),
-        habitLogs: s.habitLogs.filter((l) => l.habit_id !== id),
-      }));
-      return commit(supabase.from("habits").delete().eq("id", id));
-    },
-    [apply, commit, supabase],
-  );
-
-  const reorderTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const reorderHabits = useCallback<Store["reorderHabits"]>(
-    (orderedIds) => {
-      apply((s) => {
-        const position = new Map(orderedIds.map((id, i) => [id, i]));
-        const habits = s.habits
-          .map((h) => (position.has(h.id) ? { ...h, position: position.get(h.id)! } : h))
-          .sort((a, b) => a.position - b.position);
-        return { ...s, habits };
-      });
-      // Dragging fires many reorders; save once the list settles.
-      if (reorderTimer.current) clearTimeout(reorderTimer.current);
-      reorderTimer.current = setTimeout(() => {
-        const rows = dataRef.current?.habits;
-        if (rows) void commit(supabase.from("habits").upsert(rows, { onConflict: "id" }), { recompute: false });
-      }, 500);
-    },
-    [apply, commit, supabase],
   );
 
   // ── saved meals ───────────────────────────────────────────────────────
@@ -1432,18 +1247,12 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       pending,
       save,
       sync,
-      toggleHabit,
-      setHabitAmount,
       addProtein,
       removeProtein,
       addFood,
       updateFood,
       applyFreeze,
       updateProfile,
-      addHabit,
-      updateHabit,
-      deleteHabit,
-      reorderHabits,
       addMeal,
       deleteMeal,
       exerciseInfo,
@@ -1479,18 +1288,12 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       pending,
       save,
       sync,
-      toggleHabit,
-      setHabitAmount,
       addProtein,
       removeProtein,
       addFood,
       updateFood,
       applyFreeze,
       updateProfile,
-      addHabit,
-      updateHabit,
-      deleteHabit,
-      reorderHabits,
       addMeal,
       deleteMeal,
       exerciseInfo,

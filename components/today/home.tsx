@@ -1,6 +1,6 @@
 "use client";
 
-import { Check, Dumbbell, Flame, ListChecks, Play, Plus, Utensils } from "lucide-react";
+import { Check, Dumbbell, Flame, Play, Plus, Scale, Utensils } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
@@ -10,12 +10,14 @@ import { RollingNumber } from "@/components/ui/motion";
 import { ProgressRing } from "@/components/ui/ProgressRing";
 import { nextStreakBadge } from "@/lib/badges";
 import type { Row } from "@/lib/database.types";
-import { formatTime, weekDates } from "@/lib/dates";
+import { formatTime, WEEKDAY_LONG, weekDates, weekdayOf } from "@/lib/dates";
 import type { DayInfo, Workout } from "@/lib/day";
 import { inHue } from "@/lib/habitLook";
 import { haptic } from "@/lib/haptics";
 import { scheduledFor, type WorkoutMove } from "@/lib/schedule";
 import { useStore } from "@/lib/store";
+import type { Unit } from "@/lib/units";
+import { bodyWeightNumber, type WeighIn } from "@/lib/weight";
 import { Gauge, MACRO } from "./cards";
 
 const whole = (n: number) => Math.round(n).toLocaleString("en-GB");
@@ -211,26 +213,38 @@ export function WorkoutCard({ day, hasWorkouts }: { day: DayInfo; hasWorkouts: b
   );
 }
 
-/** The week's workouts, today's habits and the streak, beside each other under the workout. */
+/** The week's workouts, body weight and the streak, beside each other under the workout. */
 export function TrainingTiles({
-  day,
   today,
   streak,
   workouts,
   moves,
   sessions,
+  weights,
+  goalKg,
+  unit,
 }: {
-  day: DayInfo;
   today: string;
   streak: number;
   workouts: Workout[];
   moves: WorkoutMove[];
   sessions: Row<"workout_sessions">[];
+  /** Every weigh-in, oldest first. */
+  weights: WeighIn[];
+  goalKg: number | null;
+  unit: Unit;
 }) {
   const week = weekDates(today);
   const planned = week.reduce((sum, date) => sum + scheduledFor(workouts, moves, date).length, 0);
   const done = sessions.filter((s) => s.completed_at && s.date >= week[0] && s.date <= week[6]).length;
-  const due = day.activeHabits.length;
+  const latest = weights.at(-1);
+  // How far the weight has come from the first weigh-in towards the goal.
+  const startKg = weights[0] ? Number(weights[0].weight_kg) : null;
+  const nowKg = latest ? Number(latest.weight_kg) : null;
+  const toGoal =
+    goalKg === null || startKg === null || nowKg === null || startKg === goalKg
+      ? 0
+      : Math.max(0, Math.min(1, (startKg - nowKg) / (startKg - goalKg)));
   const next = nextStreakBadge(streak);
   return (
     <div className="grid grid-cols-3 gap-2" style={inHue("signal")}>
@@ -246,14 +260,14 @@ export function TrainingTiles({
         </Gauge>
       </Tile>
       <Tile
-        href="/habits"
-        aria={due ? `${day.habitsDone} of ${due} habits done today. Open Habits` : "No habits due today. Open Habits"}
-        value={day.habitsDone}
-        unit={` / ${due}`}
-        label="Habits today"
+        href="/weight?from=today"
+        aria={latest ? `Body weight ${bodyWeightNumber(latest.weight_kg, unit)} ${unit}. Open Weight` : "No weigh-in yet. Open Weight"}
+        value={latest ? bodyWeightNumber(latest.weight_kg, unit) : "–"}
+        unit={latest ? ` ${unit}` : undefined}
+        label="Weight"
       >
-        <Gauge value={due ? day.habitsDone / due : 0} size={60} stroke={6} color="var(--color-habit)">
-          <ListChecks className="size-5 text-habit" strokeWidth={2} />
+        <Gauge value={toGoal} size={60} stroke={6} color="var(--color-habit)">
+          <Scale className="size-5 text-habit" strokeWidth={2} />
         </Gauge>
       </Tile>
       <Tile
@@ -272,6 +286,74 @@ export function TrainingTiles({
 }
 
 // ─────────────────────────────────────────────────────────────── lists ──
+
+/** This week's planned workouts, a row a day: done, today, or still to come. */
+export function WeekWorkouts({
+  today,
+  workouts,
+  moves,
+  sessions,
+}: {
+  today: string;
+  workouts: Workout[];
+  moves: WorkoutMove[];
+  sessions: Row<"workout_sessions">[];
+}) {
+  const rows = weekDates(today).flatMap((date) =>
+    scheduledFor(workouts, moves, date).map((workout) => ({
+      date,
+      workout,
+      done: sessions.some((s) => s.date === date && s.completed_at && s.workout_id === workout.id),
+    })),
+  );
+  if (rows.length === 0) {
+    return (
+      <Link href="/training" className="pane pressable flex flex-col items-center gap-3 !rounded-[22px] !py-7 text-center">
+        <span className="round grid size-12 place-items-center rounded-full text-ink-2" aria-hidden="true">
+          <Dumbbell className="size-5" strokeWidth={1.8} />
+        </span>
+        <span className="text-callout text-ink-2">
+          {workouts.length === 0 ? "Add a workout and it shows up on its day" : "Nothing planned this week"}
+        </span>
+      </Link>
+    );
+  }
+  return (
+    <ul className="space-y-2" style={inHue("signal")}>
+      {rows.map(({ date, workout, done }) => {
+        const when = date === today ? "Today" : WEEKDAY_LONG[weekdayOf(date)];
+        const state = done ? "Done" : date < today ? "Not done" : date === today ? "Up next" : "Planned";
+        return (
+          <li key={`${date}:${workout.id}`}>
+            <Link
+              href="/training"
+              aria-label={`${when}: ${workout.name}. ${state}. Open Training`}
+              className="pane pressable flex w-full items-center gap-3 !rounded-[22px] !px-3.5 !py-3"
+            >
+              <span
+                className={`grid size-11 shrink-0 place-items-center rounded-[14px] ${
+                  done ? "bg-cta text-on-cta" : "bg-fill text-[var(--color-signal)]"
+                }`}
+                aria-hidden="true"
+              >
+                {done ? <Check className="size-5" strokeWidth={2.4} /> : <Dumbbell className="size-5" strokeWidth={1.9} />}
+              </span>
+              <span className="min-w-0 flex-1">
+                <span className="block truncate text-body font-semibold leading-5">{workout.name}</span>
+                <span className="block truncate text-xs leading-4 text-ink-2">
+                  {when} · {workout.exercises.length} {workout.exercises.length === 1 ? "exercise" : "exercises"}
+                </span>
+              </span>
+              <span className={`shrink-0 text-xs font-semibold ${done || date === today ? "text-ink" : "text-ink-2"}`}>
+                {state}
+              </span>
+            </Link>
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
 
 export function ListHead({ title, href, link }: { title: string; href: string; link: string }) {
   return (

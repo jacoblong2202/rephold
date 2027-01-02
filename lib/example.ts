@@ -1,6 +1,6 @@
 import type { Row } from "./database.types";
 import { addDays, fromISO, weekdayOf, weekStart } from "./dates";
-import type { DayStatus, Habit, Workout } from "./day";
+import type { DayStatus, Workout } from "./day";
 import { findExercise, type Exercise } from "./exercises";
 import type { FoodDay } from "./overview";
 import type { ProgressSession } from "./progress";
@@ -35,7 +35,6 @@ export function hasNoHistory(data: AppData): boolean {
   return (
     data.sessions.length === 0 &&
     data.proteinLogs.length === 0 &&
-    data.habitLogs.length === 0 &&
     data.bodyWeights.length <= 1 &&
     !data.days.some((d) => d.complete || d.freeze_used)
   );
@@ -99,12 +98,6 @@ const SAMPLE_WORKOUTS: { name: string; weekdays: number[]; exercises: [string, n
   },
 ];
 
-const SAMPLE_HABITS: Pick<Habit, "name" | "kind" | "time_of_day" | "target" | "unit" | "step">[] = [
-  { name: "Creatine", kind: "supplement", time_of_day: "morning", target: null, unit: null, step: null },
-  { name: "10,000 steps", kind: "habit", time_of_day: "anytime", target: 10000, unit: "steps", step: 1000 },
-  { name: "In bed by 11", kind: "habit", time_of_day: "evening", target: null, unit: null, step: null },
-];
-
 const MEALS: [string, number][] = [
   ["Greek yoghurt, oats and berries", 0.27],
   ["Chicken, rice and broccoli", 0.36],
@@ -136,32 +129,12 @@ function sampleWorkouts(userId: string, today: string): Workout[] {
   });
 }
 
-function sampleHabits(userId: string, today: string): Habit[] {
-  return SAMPLE_HABITS.map((h, position) => ({
-    ...h,
-    id: `example-habit-${position}`,
-    user_id: userId,
-    active: true,
-    dose: null,
-    position,
-    start_date: addDays(today, -DAYS),
-    weekdays: [0, 1, 2, 3, 4, 5, 6],
-    created_at: at(addDays(today, -DAYS), 9, position),
-  }));
-}
-
 export function buildExample(real: AppData, today: string): Example {
   const userId = real.userId;
   const first = addDays(today, -(DAYS - 1));
   const since = addDays(weekStart(today), -7);
 
   const workouts = real.workouts.some((w) => w.exercises.length > 0) ? real.workouts : sampleWorkouts(userId, today);
-  // Their own habits, as if added at the start. A habit added today has no past to show.
-  const habits: Habit[] = (real.habits.some((h) => h.active) ? real.habits : sampleHabits(userId, today)).map((h) => ({
-    ...h,
-    start_date: h.start_date < first ? h.start_date : first,
-  }));
-
   // ── training ──────────────────────────────────────────────────────────
   const sessions: ExampleSession[] = [];
   for (let ago = DAYS - 1; ago >= 1; ago--) {
@@ -248,32 +221,6 @@ export function buildExample(real: AppData, today: string): Example {
     food.push(day);
   }
 
-  // ── habits ────────────────────────────────────────────────────────────
-  const habitLogs: Row<"habit_logs">[] = [];
-  habits.forEach((habit, index) => {
-    if (!habit.active) return;
-    for (let ago = DAYS - 1; ago >= 0; ago--) {
-      const date = addDays(today, -ago);
-      if (!habit.weekdays.includes(weekdayOf(date))) continue;
-      const roll = chance(ago * 31 + index * 7);
-      // Today, the ones early in the list are done and the rest are still to come.
-      const done = ago === 0 ? index % 2 === 0 : roll < (MISSED.has(ago) ? 0.25 : 0.9);
-      const { target } = habit;
-      const each = habit.step ?? 1;
-      // A counted habit that isn't done is still part of the way there.
-      const part = target === null || done ? null : Math.round((target * 0.6) / each) * each;
-      if (!done && !part) continue;
-      habitLogs.push({
-        id: `example-tick-${ago}-${habit.id}`,
-        user_id: userId,
-        habit_id: habit.id,
-        date,
-        amount: target === null ? null : done ? target : part,
-        created_at: at(date, 9 + (index % 10)),
-      });
-    }
-  });
-
   // ── days and weight ───────────────────────────────────────────────────
   const days: DayStatus[] = [];
   for (let ago = DAYS - 1; ago >= 1; ago--) {
@@ -310,9 +257,7 @@ export function buildExample(real: AppData, today: string): Example {
       profile: { ...profile, first_day: first },
       workouts,
       moves: [],
-      habits,
       proteinLogs,
-      habitLogs,
       sessions: recentSessions,
       days,
       bodyWeights,

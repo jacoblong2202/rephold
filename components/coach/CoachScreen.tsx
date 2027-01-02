@@ -368,7 +368,7 @@ function Chat({ userId, onBack }: { userId: string; onBack: () => void }) {
             To answer, RepHold sends your question and a summary of what you&apos;ve logged to Anthropic&apos;s Claude AI.
           </p>
           <ul className="space-y-2 text-callout text-ink-2">
-            <li>The summary is your targets, food totals, workouts, lifts, body weight and habits.</li>
+            <li>The summary is your targets, food totals, workouts, lifts and body weight.</li>
             <li>Not your name, email or photos.</li>
             <li>Anthropic doesn&apos;t use it to train its AI.</li>
             <li>The conversation is kept on this phone only.</li>

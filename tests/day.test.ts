@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { computeDay, computeStreak, dayPercent, freezeOffer, freezesLeft, streakEndingAt } from "@/lib/day";
-import { dayInput, habit, habitLog, meal, move, session, status, workout } from "./fixtures";
+import { dayInput, meal, move, session, status, workout } from "./fixtures";
 
 // Wednesday 10 June 2026.
 const DAY = "2026-06-10";
@@ -28,28 +28,32 @@ describe("computeDay", () => {
       proteinTotal: 0,
       proteinTarget: 100,
       proteinHit: false,
-      habitsDone: 0,
       progress: 0,
       complete: false,
       full: false,
-      firstDay: false,
     });
     expect(day.scheduled).toEqual([]);
-    expect(day.activeHabits).toEqual([]);
   });
 
-  it("a rest day with no habits is all about food", () => {
+  it("a rest day is all about food", () => {
     const day = computeDay(dayInput({ proteinLogs: [meal(DAY, 60), meal(DAY, 40), meal("2026-06-09", 500)] }), DAY);
     expect(day.proteinTotal).toBe(100);
     expect(day).toMatchObject({ proteinHit: true, progress: 1, complete: true, full: true });
   });
 
-  it("counts at exactly 80%", () => {
-    const at = computeDay(dayInput({ proteinLogs: [meal(DAY, 80)] }), DAY);
-    expect(at.progress).toBeCloseTo(0.8, 10);
-    expect(at).toMatchObject({ complete: true, full: false });
-    const under = computeDay(dayInput({ proteinLogs: [meal(DAY, 79)] }), DAY);
-    expect(under.complete).toBe(false);
+  it("counts with any food logged, however little", () => {
+    const little = computeDay(dayInput({ proteinLogs: [meal(DAY, 5)] }), DAY);
+    expect(little.progress).toBeCloseTo(0.05, 10);
+    expect(little).toMatchObject({ complete: true, full: false });
+    const other = computeDay(dayInput({ proteinLogs: [meal("2026-06-09", 100)] }), DAY);
+    expect(other.complete).toBe(false);
+  });
+
+  it("counts with a finished workout and no food, on a planned day or a rest day", () => {
+    const planned = computeDay(dayInput({ workouts: [workout("push", [WEDNESDAY])], sessions: [session(DAY, true)] }), DAY);
+    expect(planned).toMatchObject({ trained: true, complete: true, full: false, progress: 0.5 });
+    const rest = computeDay(dayInput({ sessions: [session(DAY, true)] }), DAY);
+    expect(rest).toMatchObject({ restDay: true, complete: true, progress: 0 });
   });
 
   it("adds up calories, carbs and fat from meals that have them", () => {
@@ -65,10 +69,10 @@ describe("computeDay", () => {
     const untrained = computeDay(input, DAY);
     expect(untrained.restDay).toBe(false);
     expect(untrained.scheduled.map((w) => w.id)).toEqual(["push"]);
-    expect(untrained).toMatchObject({ trained: false, progress: 0.25, complete: false });
+    expect(untrained).toMatchObject({ trained: false, progress: 0.25, complete: true });
 
     const trained = computeDay({ ...input, sessions: [session(DAY, true)] }, DAY);
-    expect(trained).toMatchObject({ trained: true, progress: 0.75, complete: false, full: false });
+    expect(trained).toMatchObject({ trained: true, progress: 0.75, complete: true, full: false });
   });
 
   it("a started but unfinished session is not trained, though it is the day's session", () => {
@@ -76,6 +80,7 @@ describe("computeDay", () => {
     expect(day.trained).toBe(false);
     expect(day.session?.id).toBe(`session-${DAY}`);
     expect(day.progress).toBe(0);
+    expect(day.complete).toBe(false);
   });
 
   it("prefers the finished session when the day has two", () => {
@@ -86,7 +91,7 @@ describe("computeDay", () => {
 
   it("training on a rest day adds nothing to the share, which stays about food", () => {
     const day = computeDay(dayInput({ sessions: [session(DAY, true)], proteinLogs: [meal(DAY, 50)] }), DAY);
-    expect(day).toMatchObject({ restDay: true, trained: true, progress: 0.5, complete: false });
+    expect(day).toMatchObject({ restDay: true, trained: true, progress: 0.5, complete: true });
   });
 
   it("a workout moved away leaves a rest day, and one moved here makes a training day", () => {
@@ -99,99 +104,16 @@ describe("computeDay", () => {
     expect(skipped.restDay).toBe(true);
   });
 
-  it("training, food and habits each carry a third", () => {
+  it("is full with the planned workout done and protein reached", () => {
     const day = computeDay(
-      dayInput({
-        workouts: [workout("push", [WEDNESDAY])],
-        sessions: [session(DAY, true)],
-        proteinLogs: [meal(DAY, 120)],
-        habits: [habit("read"), habit("stretch")],
-        habitLogs: [habitLog("read", DAY), habitLog("stretch", "2026-06-09")],
-      }),
+      dayInput({ workouts: [workout("push", [WEDNESDAY])], sessions: [session(DAY, true)], proteinLogs: [meal(DAY, 100)] }),
       DAY,
     );
-    expect(day.habitsDone).toBe(1);
-    expect([...day.tickedHabitIds]).toEqual(["read"]);
-    expect(day.progress).toBeCloseTo(2.5 / 3, 10);
-    expect(day).toMatchObject({ complete: true, full: false });
-    expect(dayPercent(day.progress)).toBe(83);
-  });
-
-  it("is full only when everything planned is done", () => {
-    const day = computeDay(
-      dayInput({
-        workouts: [workout("push", [WEDNESDAY])],
-        sessions: [session(DAY, true)],
-        proteinLogs: [meal(DAY, 100)],
-        habits: [habit("read")],
-        habitLogs: [habitLog("read", DAY)],
-      }),
-      DAY,
-    );
-    expect(day).toMatchObject({ full: true, complete: true, progress: 1, habitsDone: 1 });
-  });
-
-  it("holds the ring at 99% until the day is full", () => {
-    const day = computeDay(dayInput({ proteinLogs: [meal(DAY, 99.6)] }), DAY);
-    expect(day).toMatchObject({ full: false, progress: 0.99, complete: true });
-  });
-
-  it("leaves out habits that are paused, not due that weekday, or not started yet", () => {
-    const day = computeDay(
-      dayInput({
-        proteinLogs: [meal(DAY, 100)],
-        habits: [
-          habit("paused", { active: false }),
-          habit("mondays", { weekdays: [1] }),
-          habit("later", { start_date: "2026-06-11" }),
-        ],
-      }),
-      DAY,
-    );
-    expect(day.activeHabits).toEqual([]);
-    expect(day).toMatchObject({ full: true, progress: 1 });
-  });
-
-  it("moves the ring by part of a counted habit", () => {
-    const water = habit("water", { target: 2000, unit: "ml" });
-    const half = computeDay(dayInput({ proteinLogs: [meal(DAY, 100)], habits: [water], habitLogs: [habitLog("water", DAY, 1000)] }), DAY);
-    expect(half.habitsDone).toBe(0);
-    expect(half.amounts.get("water")).toBe(1000);
-    expect(half).toMatchObject({ progress: 0.75, complete: false, full: false });
-
-    const done = computeDay(dayInput({ proteinLogs: [meal(DAY, 100)], habits: [water], habitLogs: [habitLog("water", DAY, 2500)] }), DAY);
-    expect(done).toMatchObject({ habitsDone: 1, full: true, progress: 1 });
-  });
-
-  it("reads a counted habit's log with no amount as a tick from before it was counted", () => {
-    const day = computeDay(
-      dayInput({ habits: [habit("water", { target: 2000 })], habitLogs: [habitLog("water", DAY, null)] }),
-      DAY,
-    );
-    expect(day.habitsDone).toBe(1);
-    expect(day.amounts.get("water")).toBe(2000);
-  });
-
-  it("ignores logs for habits it does not know", () => {
-    const day = computeDay(dayInput({ habitLogs: [habitLog("gone", DAY)] }), DAY);
-    expect(day.tickedHabitIds.size).toBe(0);
-  });
-
-  it("counts the first day with one thing logged, and not with nothing", () => {
-    const profile = { protein_target_g: 100, first_day: DAY };
-    const started = computeDay(dayInput({ profile, workouts: [workout("push", [WEDNESDAY])], proteinLogs: [meal(DAY, 5)] }), DAY);
-    expect(started).toMatchObject({ firstDay: true, complete: true, full: false });
-    expect(started.progress).toBeCloseTo(0.025, 10);
-
-    const nothing = computeDay(dayInput({ profile }), DAY);
-    expect(nothing).toMatchObject({ firstDay: true, complete: false });
-
-    const nextDay = computeDay(dayInput({ profile, proteinLogs: [meal("2026-06-11", 5)] }), "2026-06-11");
-    expect(nextDay).toMatchObject({ firstDay: false, complete: false });
+    expect(day).toMatchObject({ full: true, complete: true, progress: 1 });
   });
 
   it("does not divide by a zero protein target", () => {
-    const day = computeDay(dayInput({ profile: { protein_target_g: 0, first_day: null } }), DAY);
+    const day = computeDay(dayInput({ profile: { protein_target_g: 0 } }), DAY);
     expect(day).toMatchObject({ proteinHit: true, progress: 1, full: true });
   });
 });

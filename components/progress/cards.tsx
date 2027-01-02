@@ -5,19 +5,16 @@ import { IconButton } from "@/components/ui/Button";
 import { WeightLine, weightScale } from "@/components/weight/WeightLine";
 import { cn } from "@/lib/cn";
 import { formatShort } from "@/lib/dates";
-import type { Habit } from "@/lib/day";
 import {
   caloriesOnTarget,
-  percentOf,
   weightOverview,
   type DietOverview,
-  type HabitOverview,
   type Period,
   type TrainingOverview,
 } from "@/lib/overview";
 import type { Unit } from "@/lib/units";
 import { bodyWeightIn, type WeighIn } from "@/lib/weight";
-import { Loading, MiniBars, plural, ProgressCard, Retry, whole, type Loaded, type MiniBar } from "./parts";
+import { Loading, MiniBars, plural, ProgressCard, Retry, whole, type Loaded } from "./parts";
 
 /** A big number with a quiet word after it. */
 function Big({ value, unit, className }: { value: string; unit?: string; className?: string }) {
@@ -248,66 +245,6 @@ export function WeightProgressCard({
           </IconButton>
         </span>
       </div>
-    </ProgressCard>
-  );
-}
-
-// ── habits ──────────────────────────────────────────────────────────────
-
-/** How much of what was due got done in each bar of the range. */
-function habitBars(overview: HabitOverview, period: Period): MiniBar[] {
-  return period.buckets.map((b) => {
-    let done = 0;
-    let due = 0;
-    for (const [date, tally] of overview.byDate) {
-      if (date >= b.from && date <= b.to) {
-        done += tally.done;
-        due += tally.due;
-      }
-    }
-    return { value: due > 0 ? Math.max(done / due, 0.001) : 0, on: due > 0 && done >= due };
-  });
-}
-
-export function HabitsCard({
-  period,
-  habits,
-  overview,
-  onRetry,
-  onOpen,
-}: {
-  period: Period;
-  habits: Habit[];
-  overview: Loaded<HabitOverview>;
-  onRetry: () => void;
-  onOpen: () => void;
-}) {
-  const label = overview ? `Habits: ${overview.done} of ${plural(overview.due, "tick")} done ${period.phrase}` : "Habits";
-  return (
-    <ProgressCard
-      hue="habit"
-      label={label}
-      onOpen={onOpen}
-      delay={220}
-      className="min-h-[104px] justify-center px-[22px] py-5"
-    >
-      {habits.length === 0 ? (
-        <p className="text-callout text-ink-2">Add a habit on the Habits tab and its days fill in here.</p>
-      ) : overview === undefined ? (
-        <Loading label="Loading habits" className="h-16" />
-      ) : overview === null ? (
-        <Retry onRetry={onRetry}>Couldn&apos;t load your habits.</Retry>
-      ) : (
-        <div className="flex flex-1 items-center gap-[22px]">
-          <div className="flex shrink-0 flex-col gap-1">
-            <Big value={overview.due === 0 ? "–" : `${percentOf(overview)}`} unit={overview.due === 0 ? undefined : "%"} />
-            <span className="text-[0.8125rem] leading-[1.125rem] text-ink-2">
-              {overview.due === 0 ? "nothing due" : `${plural(overview.fullDays, "full day")}`}
-            </span>
-          </div>
-          <MiniBars bars={habitBars(overview, period)} dim="bg-accent/45" className="h-14 min-w-0 flex-1" />
-        </div>
-      )}
     </ProgressCard>
   );
 }
