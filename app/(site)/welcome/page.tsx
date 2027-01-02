@@ -2,9 +2,9 @@ import type { Metadata } from "next";
 import { Landing } from "@/components/landing/Landing";
 
 export const metadata: Metadata = {
-  title: { absolute: "RepHold · Track every rep. Hold every habit." },
+  title: { absolute: "RepHold · Track every rep. Hold your streak." },
   description:
-    "A consistency app for people who lift. Training, food and habits on one screen, ticked off in under 30 seconds a day.",
+    "A consistency app for people who lift. Training, food and body weight on one screen, logged in under 30 seconds a day.",
   alternates: { canonical: "/welcome" },
 };
 

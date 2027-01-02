@@ -1,7 +1,7 @@
 "use client";
 
 import { animate, motion, useInView, useMotionValue, useReducedMotion, useTransform } from "framer-motion";
-import { Check, Droplet, Flame, Footprints, Moon, Pill, Snowflake } from "lucide-react";
+import { Check, Dumbbell, Flame, Scale, Snowflake, Utensils } from "lucide-react";
 import { useEffect, useRef, type ReactNode } from "react";
 import { EASE } from "@/components/ui/motion";
 import { cn } from "@/lib/cn";
@@ -23,8 +23,8 @@ const SOLUTIONS: { hue: Hue; pain: string; title: string; body: string; visual: 
   {
     hue: "day",
     pain: "One missed day and the week is gone.",
-    title: "A day counts at 80%.",
-    body: "Get most of it done and the streak steps up. Miss a day and a freeze covers it. You get two a week.",
+    title: "One log and the day counts.",
+    body: "Log a meal or finish a workout and the streak steps up. Miss a day and a freeze covers it. You get two a week.",
     visual: (on) => <Week on={on} />,
   },
   {
@@ -38,8 +38,8 @@ const SOLUTIONS: { hue: Hue; pain: string; title: string; body: string; visual: 
     hue: "habit",
     pain: "Three apps and a notes page to hold it together.",
     title: "One screen for all of it.",
-    body: "Training, food and habits sit on Today. Creatine, steps and sleep are ticks in the same list.",
-    visual: (on) => <Habits on={on} />,
+    body: "Training, food and body weight sit on Home. Start the workout, scan the plate, log the weigh-in.",
+    visual: (on) => <Logged on={on} />,
   },
 ];
 
@@ -270,13 +270,12 @@ function Plate({ on }: { on: boolean }) {
 }
 
 const ROWS = [
-  { name: "Creatine", icon: Pill, days: [1, 1, 1, 1, 1, 1, 1] },
-  { name: "10,000 steps", icon: Footprints, days: [1, 1, 0, 1, 1, 1, 1] },
-  { name: "2 litres of water", icon: Droplet, days: [1, 0, 1, 1, 1, 0, 1] },
-  { name: "In bed by 11", icon: Moon, days: [0, 1, 1, 0, 1, 1, 1] },
+  { name: "Workouts", icon: Dumbbell, days: [1, 1, 0, 1, 1, 0, 0] },
+  { name: "Meals logged", icon: Utensils, days: [1, 1, 1, 1, 1, 1, 1] },
+  { name: "Weigh-ins", icon: Scale, days: [1, 0, 1, 0, 1, 0, 1] },
 ];
 
-function Habits({ on }: { on: boolean }) {
+function Logged({ on }: { on: boolean }) {
   return (
     <ul className="space-y-2.5" aria-hidden="true">
       {ROWS.map(({ name, icon: Icon, days }, row) => (

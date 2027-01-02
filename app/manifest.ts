@@ -4,7 +4,7 @@ export default function manifest(): MetadataRoute.Manifest {
   return {
     name: "RepHold",
     short_name: "RepHold",
-    description: "Track every rep. Hold every habit.",
+    description: "Track every rep. Hold your streak.",
     start_url: "/",
     scope: "/",
     display: "standalone",

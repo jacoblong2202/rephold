@@ -122,7 +122,7 @@ export function AuthForm({ mode }: { mode: Mode }) {
             <h1 className="text-title1 font-bold tracking-tight">
               Track every rep.
               <br />
-              Hold every habit.
+              Hold your streak.
             </h1>
             <p className="text-body text-ink-2">
               {isLogin

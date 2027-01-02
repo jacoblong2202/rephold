@@ -67,8 +67,8 @@ export default function PrivacyPage() {
         <p>
           When you ask the coach a question, your question and a summary of what you have logged are sent to
           Anthropic&apos;s Claude AI model to write the answer. The summary holds your targets, food totals by
-          day, your training plan and recent workouts, how your lifts have moved, your body weight and your
-          habits. It does not hold your name, email or photos. We ask your permission the first time, and under
+          day, your training plan and recent workouts, how your lifts have moved and your body
+          weight. It does not hold your name, email or photos. We ask your permission the first time, and under
           Anthropic&apos;s terms for business customers it does not use this to train its models. The
           conversation itself is kept on your phone, not on our servers.
         </p>

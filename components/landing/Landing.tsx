@@ -28,8 +28,8 @@ const PAINS = [
 ];
 
 const FACTS = [
-  { number: "30", unit: "seconds", label: "to tick off a day" },
-  { number: "80", unit: "%", label: "done and the day counts" },
+  { number: "30", unit: "seconds", label: "to log a day" },
+  { number: "1", unit: "log", label: "and the day counts" },
   { number: "2", unit: "freezes", label: "a week, for the days life wins" },
 ];
 
@@ -40,7 +40,7 @@ const FAQ: { q: string; a: string }[] = [
   },
   {
     q: "What makes a day count?",
-    a: "Your training, your protein and your habits are averaged. At 80% the day counts and your streak steps up. A rest day leaves training out of the sum, so resting never costs you.",
+    a: "Log one meal or finish one workout and the day counts, so your streak steps up. The ring on Home keeps filling as you train and hit your protein, but it never costs you the day.",
   },
   {
     q: "What happens when I miss a day?",
@@ -97,7 +97,7 @@ export function Landing() {
             <LogoMark size={28} />
             <span className="font-bold tracking-tight">RepHold</span>
           </div>
-          <p>Track every rep. Hold every habit.</p>
+          <p>Track every rep. Hold your streak.</p>
           <nav aria-label="Account" className="flex items-center gap-5">
             <Link href="/login" className="inline-flex min-h-11 items-center hover:text-ink">
               Sign in
@@ -182,7 +182,7 @@ function Hero({ launched }: { launched: boolean }) {
         >
           Track every rep.
           <br />
-          <span className="text-ink-3">Hold every habit.</span>
+          <span className="text-ink-3">Hold your streak.</span>
         </motion.h1>
         <motion.p
           variants={rise}
@@ -191,8 +191,8 @@ function Hero({ launched }: { launched: boolean }) {
           animate={state}
           className="max-w-[46ch] text-headline font-normal text-ink-2 sm:text-[1.25rem] sm:leading-[1.45]"
         >
-          You know what to do. RepHold is how you do it every day. Training, food and habits on one screen, ticked
-          off in under 30 seconds.
+          You know what to do. RepHold is how you do it every day. Training, food and body weight on one screen, logged
+          in under 30 seconds.
         </motion.p>
         <motion.div
           variants={rise}

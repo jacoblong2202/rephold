@@ -6,17 +6,11 @@ import {
   ChartNoAxesColumn,
   Check,
   CircleUserRound,
-  Droplet,
   Dumbbell,
   Flame,
-  Footprints,
-  ListChecks,
-  Moon,
-  Pill,
   RotateCcw,
   Sun,
   Utensils,
-  type LucideIcon,
 } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Spinner } from "@/components/ui/Button";
@@ -26,39 +20,31 @@ import { cn } from "@/lib/cn";
 import { inHue, tint } from "@/lib/habitLook";
 
 /**
- * The Today screen, small, with an example day on it. It plays itself once when it comes
- * into view: two habits ticked, a meal scanned, and the day counts. After that, or from the
+ * The Home screen, small, with an example day on it. It plays itself once when it comes
+ * into view: a meal scanned, the day counts, then a second meal. After that, or from the
  * first touch, it is the visitor's to tap. Nothing here is saved or sent anywhere.
  *
- * The sum is the app's own (`computeDay`): the average of food and habits on a rest day,
- * and the day counts at 80%.
+ * The rule is the app's own (`computeDay`): one meal logged and the day counts. The ring is
+ * protein against its goal on a rest day.
  */
-const HABITS: { name: string; note: string; icon: LucideIcon }[] = [
-  { name: "Creatine", note: "5 g", icon: Pill },
-  { name: "2 litres of water", note: "Any time", icon: Droplet },
-  { name: "10,000 steps", note: "Any time", icon: Footprints },
-  { name: "In bed by 11", note: "Evening", icon: Moon },
-];
 const MEALS = [
-  { kcal: 620, protein: 40 },
-  { kcal: 420, protein: 30 },
+  { name: "Chicken, rice and broccoli", kcal: 620, protein: 40 },
+  { name: "Greek yoghurt and berries", kcal: 420, protein: 30 },
 ];
 const KCAL_GOAL = 2500;
 const PROTEIN_GOAL = 160;
 const STREAK = 37;
-const COUNTS_AT = 0.8;
 
-type Day = { ticked: boolean[]; meals: number };
-const START: Day = { ticked: [true, false, false, false], meals: 0 };
-const END: Day = { ticked: [true, true, true, false], meals: 1 };
+type Day = { meals: number };
+const START: Day = { meals: 0 };
+const END: Day = { meals: MEALS.length };
 
-type Target = number | "scan";
+type Target = "scan";
 
 const TABS = [
-  { label: "Today", icon: Sun },
+  { label: "Home", icon: Sun },
   { label: "Training", icon: Dumbbell },
   { label: "Diet", icon: Utensils },
-  { label: "Habits", icon: ListChecks },
   { label: "Progress", icon: ChartNoAxesColumn },
 ];
 
@@ -76,9 +62,6 @@ export function PhoneDemo({ play }: { play: boolean }) {
     script.current = [];
     setTap(null);
   }, []);
-
-  const toggle = (i: number) =>
-    setDay((d) => ({ ...d, ticked: d.ticked.map((on, n) => (n === i ? !on : on)) }));
 
   const scan = useCallback(() => {
     setScanning(true);
@@ -101,8 +84,7 @@ export function PhoneDemo({ play }: { play: boolean }) {
       at(ms + 340, then);
       at(ms + 620, () => setTap(null));
     };
-    press(1100, 2, () => toggle(2));
-    press(2300, 1, () => toggle(1));
+    press(1100, "scan", scan);
     press(3700, "scan", scan);
     return stop;
   }, [play, run, reduce, scan, stop]);
@@ -118,12 +100,11 @@ export function PhoneDemo({ play }: { play: boolean }) {
   };
 
   const eaten = MEALS.slice(0, day.meals);
-  const kcal = 1440 + eaten.reduce((sum, m) => sum + m.kcal, 0);
-  const protein = 105 + eaten.reduce((sum, m) => sum + m.protein, 0);
-  const done = day.ticked.filter(Boolean).length;
-  const progress = (Math.min(protein / PROTEIN_GOAL, 1) + done / HABITS.length) / 2;
+  const kcal = eaten.reduce((sum, m) => sum + m.kcal, 0);
+  const protein = eaten.reduce((sum, m) => sum + m.protein, 0);
+  const progress = Math.min(protein / PROTEIN_GOAL, 1);
   const pct = Math.round(progress * 100);
-  const counts = progress >= COUNTS_AT;
+  const counts = day.meals > 0;
   const full = progress >= 1;
   const streak = STREAK + (counts ? 1 : 0);
 
@@ -136,7 +117,7 @@ export function PhoneDemo({ play }: { play: boolean }) {
         {/* Drawn at the app's own 390px and scaled, so every size inside is the real one. */}
         <div
           role="group"
-          aria-label="An example Today screen. It can be tapped; nothing is saved."
+          aria-label="An example Home screen. It can be tapped; nothing is saved."
           onPointerDownCapture={stop}
           onKeyDownCapture={stop}
           className="absolute left-0 top-0 h-[800px] w-[390px] origin-top-left overflow-hidden rounded-[56px] border border-line-strong bg-base shadow-[0_0_0_10px_rgb(255_255_255/0.035),0_50px_100px_-20px_rgb(0_0_0/0.8),inset_0_1px_0_rgb(255_255_255/0.2)]"
@@ -155,7 +136,7 @@ export function PhoneDemo({ play }: { play: boolean }) {
             <header className="flex items-end justify-between pb-2 pt-2">
               <div>
                 <p className="text-callout font-medium text-ink-2">Wednesday</p>
-                <p className="text-title1 font-bold tracking-tight">Today</p>
+                <p className="text-title1 font-bold tracking-tight">Home</p>
               </div>
               <span className="mb-0.5 grid size-11 place-items-center rounded-full border border-line bg-fill" aria-hidden="true">
                 <CircleUserRound className="size-[22px]" />
@@ -212,7 +193,7 @@ export function PhoneDemo({ play }: { play: boolean }) {
                     </span>
                   ) : null}
                   <span className="truncate text-callout text-ink-2">
-                    {full ? "Today done" : counts ? "Today counts" : "done, counts at 80%"}
+                    {full ? "Today done" : counts ? "of protein. Today counts" : "of protein. Scan a meal"}
                   </span>
                 </p>
                 <p className="flex shrink-0 items-center gap-1.5">
@@ -264,61 +245,41 @@ export function PhoneDemo({ play }: { play: boolean }) {
               </div>
             </section>
 
-            {/* Habits */}
+            {/* Logged today */}
             <section className="space-y-2.5 pt-1.5">
               <div className="flex items-baseline justify-between px-1">
-                <p className="text-headline font-semibold">Habits</p>
+                <p className="text-headline font-semibold">Logged today</p>
                 <p className="num text-callout text-ink-2">
-                  {done} of {HABITS.length} done
+                  {day.meals} of {MEALS.length} scanned
                 </p>
               </div>
-              <ul className="grid grid-cols-2 gap-2.5">
-                {HABITS.map(({ name, note, icon: Icon }, i) => {
-                  const checked = day.ticked[i];
+              <ul className="space-y-2.5" style={inHue("food")}>
+                {MEALS.map(({ name, kcal: k, protein: p }, i) => {
+                  const logged = i < day.meals;
                   return (
                     <li
                       key={name}
                       className={cn(
-                        "material tint relative overflow-hidden !rounded-tile transition-[border-color] duration-300",
-                        checked && "!border-accent/60",
+                        "material tint flex min-h-[64px] items-center gap-3 !rounded-tile px-3 transition-opacity duration-300",
+                        logged ? "opacity-100" : "opacity-45",
                       )}
-                      style={{ ...inHue("habit"), ...tint("habit") }}
+                      style={tint("food")}
                     >
                       <span
+                        className={cn(
+                          "grid size-9 shrink-0 place-items-center rounded-full transition-colors duration-300",
+                          logged ? "bg-accent text-on-hue" : "border-2 border-accent/50 text-accent",
+                        )}
                         aria-hidden="true"
-                        className="absolute inset-0 origin-left transition-transform duration-500 ease-out-quint motion-reduce:transition-none"
-                        style={{
-                          transform: `scaleX(${checked ? 1 : 0})`,
-                          background:
-                            "linear-gradient(135deg, color-mix(in oklab, var(--color-accent) 40%, transparent), color-mix(in oklab, var(--color-accent) 20%, transparent))",
-                        }}
-                      />
-                      <button
-                        type="button"
-                        role="checkbox"
-                        aria-checked={checked}
-                        aria-label={`${name}, ${note}`}
-                        onClick={() => toggle(i)}
-                        className="pressable relative flex min-h-[92px] w-full flex-col justify-between gap-2 rounded-tile p-3 text-left"
                       >
-                        <span className="flex w-full items-center justify-between">
-                          <Icon className="size-[22px] text-accent" aria-hidden="true" />
-                          <span
-                            className={cn(
-                              "grid size-7 place-items-center rounded-full transition-colors duration-300",
-                              checked ? "bg-accent text-on-hue" : "border-2 border-accent/50",
-                            )}
-                            aria-hidden="true"
-                          >
-                            {checked ? <Check className="pop-in size-4" strokeWidth={3.5} /> : null}
-                          </span>
+                        {logged ? <Check className="pop-in size-4" strokeWidth={3.5} /> : <Utensils className="size-4" />}
+                      </span>
+                      <span className="block min-w-0 flex-1">
+                        <span className="block truncate text-callout font-semibold leading-tight">{name}</span>
+                        <span className="num block pt-0.5 text-caption text-ink-2">
+                          {logged ? `${k} kcal · ${p} g protein` : "Not scanned yet"}
                         </span>
-                        <span className="block min-w-0">
-                          <span className="block text-callout font-semibold leading-tight">{name}</span>
-                          <span className="num block pt-0.5 text-caption text-ink-2">{note}</span>
-                        </span>
-                        <Ghost on={tap === i} />
-                      </button>
+                      </span>
                     </li>
                   );
                 })}
@@ -339,7 +300,7 @@ export function PhoneDemo({ play }: { play: boolean }) {
           </div>
 
           <div className="absolute inset-x-0 bottom-4 px-4" aria-hidden="true">
-            <ul className="glass grid grid-cols-5 gap-0.5 rounded-full p-1.5">
+            <ul className="glass grid grid-cols-4 gap-0.5 rounded-full p-1.5">
               {TABS.map(({ label, icon: Icon }, i) => (
                 <li
                   key={label}

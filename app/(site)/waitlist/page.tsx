@@ -8,7 +8,7 @@ import { LogoMark } from "@/components/ui/Logo";
 export const metadata: Metadata = {
   title: { absolute: "RepHold · Join the waitlist" },
   description:
-    "A consistency app for people who lift. Training, food and habits on one screen, ticked off in under 30 seconds a day.",
+    "A consistency app for people who lift. Training, food and body weight on one screen, logged in under 30 seconds a day.",
   alternates: { canonical: "/waitlist" },
 };
 
@@ -28,10 +28,10 @@ export default function WaitlistPage() {
           <h1 className="text-balance text-[2.5rem] font-bold leading-[1.05] tracking-tight sm:text-display">
             Track every rep.
             <br />
-            Hold every habit.
+            Hold your streak.
           </h1>
           <p className="mx-auto mt-5 max-w-[440px] text-pretty text-body text-ink-2">
-            Training, food and habits on one screen, ticked off in under 30 seconds a day. Leave your email and
+            Training, food and body weight on one screen, logged in under 30 seconds a day. Leave your email and
             we&apos;ll tell you when it&apos;s ready.
           </p>
           <div className="mt-9">

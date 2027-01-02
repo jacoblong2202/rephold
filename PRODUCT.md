@@ -1,6 +1,6 @@
 # RepHold
 
-**Track every rep. Hold every habit.**
+**Track every rep. Hold your streak.**
 
 A consistency app for people who lift. Training and food live on one Home screen and get
 logged in under 30 seconds a day. Habits were removed on 2 January 2027: the app tracks gym,

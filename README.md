@@ -1,6 +1,6 @@
 # RepHold
 
-A consistency app for people who lift: training, food and habits on one screen, ticked off in under 30 seconds a day. `PRODUCT.md` says what it is for and `DESIGN.md` how it should look.
+A consistency app for people who lift: training, food and body weight on one screen, logged in under 30 seconds a day. `PRODUCT.md` says what it is for and `DESIGN.md` how it should look.
 
 The app is a Next.js site built for phones. People use it through the phone shell in `mobile/` (an Expo app that shows the site full screen) or added to a home screen. The open web gets a landing page that collects email addresses.
 

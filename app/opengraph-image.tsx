@@ -1,6 +1,6 @@
 import { ImageResponse } from "next/og";
 
-export const alt = "RepHold. Track every rep. Hold every habit.";
+export const alt = "RepHold. Track every rep. Hold your streak.";
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 
@@ -31,10 +31,10 @@ export default function Image() {
         </div>
         <div style={{ display: "flex", flexDirection: "column", marginTop: 56, fontSize: 104, fontWeight: 700, letterSpacing: -4, lineHeight: 1.02 }}>
           <div>Track every rep.</div>
-          <div style={{ color: "rgba(244,246,248,0.56)" }}>Hold every habit.</div>
+          <div style={{ color: "rgba(244,246,248,0.56)" }}>Hold your streak.</div>
         </div>
         <div style={{ marginTop: 44, fontSize: 34, color: "rgba(244,246,248,0.72)" }}>
-          Training, food and habits on one screen.
+          Training, food and body weight on one screen.
         </div>
       </div>
     ),

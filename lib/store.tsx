@@ -681,9 +681,9 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     [applyOn, save],
   );
 
-  /** Adds one row to the food log for a day, with an Undo on the confirmation. */
+  /** Adds one row to the food log for a day. It shows in the list at once, so nothing pops up to say so. */
   const logFood = useCallback(
-    (fields: Pick<Row<"protein_logs">, "grams" | "label" | "calories" | "carbs_g" | "fat_g" | "thumb" | "facts">, on: string | undefined, title: string) => {
+    (fields: Pick<Row<"protein_logs">, "grams" | "label" | "calories" | "carbs_g" | "fat_g" | "thumb" | "facts">, on: string | undefined) => {
       const d = dataRef.current;
       const today = todayRef.current;
       if (!d || !today) return;
@@ -697,9 +697,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       };
       applyOn(date, (s) => ({ ...s, proteinLogs: [...s.proteinLogs, row] }));
       void save({ table: "protein_logs", kind: "insert", row }, { date });
-      toast({ title, action: { label: "Undo", onClick: () => removeProtein(row.id) } });
     },
-    [applyOn, removeProtein, save, toast],
+    [applyOn, save],
   );
 
   const addProtein = useCallback<Store["addProtein"]>(
@@ -708,7 +707,6 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       logFood(
         { grams, label, calories: null, carbs_g: null, fat_g: null, thumb: null, facts: null },
         date,
-        label ? `Added ${label} · ${grams} g` : `Added ${grams} g protein`,
       );
     },
     [logFood],
@@ -728,7 +726,6 @@ export function StoreProvider({ children }: { children: ReactNode }) {
           facts: (food.facts ?? null) as Json | null,
         },
         date,
-        `Logged ${food.name} · ${food.calories} kcal`,
       );
     },
     [logFood],
@@ -752,9 +749,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         proteinLogs: s.proteinLogs.map((l) => (l.id === id ? { ...l, ...patch } : l)),
       }));
       void save({ table: "protein_logs", kind: "update", patch, match: { id } }, { date: before.date });
-      toast({ title: `Updated ${food.name}` });
     },
-    [applyOn, save, toast],
+    [applyOn, save],
   );
 
   const applyFreeze = useCallback<Store["applyFreeze"]>(

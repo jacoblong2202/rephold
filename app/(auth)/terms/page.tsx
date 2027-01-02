@@ -19,7 +19,7 @@ export default function TermsPage() {
 
       <LegalSection title="What RepHold is, and isn't">
         <p>
-          RepHold helps you keep track of training, food, habits and weight. It is not medical advice, and it is
+          RepHold helps you keep track of training, food and weight. It is not medical advice, and it is
           not a substitute for a doctor, dietitian or qualified coach.
         </p>
         <ul>
