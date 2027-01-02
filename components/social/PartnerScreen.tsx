@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowDown, ArrowUp, Check, Copy, Dumbbell, HeartHandshake, Share } from "lucide-react";
+import { ArrowDown, ArrowUp, Check, Copy, Dumbbell, HeartHandshake, Share } from "@/components/ui/icons";
 import { usePathname } from "next/navigation";
 import { useCallback, useEffect, useId, useState, type FormEvent, type ReactNode } from "react";
 import { Button, IconButton } from "@/components/ui/Button";

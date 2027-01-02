@@ -1,6 +1,6 @@
 "use client";
 
-import { CalendarDays, Check, Ellipsis, Trash2, Trophy } from "lucide-react";
+import { CalendarDays, Check, Ellipsis, Trash2, Trophy } from "@/components/ui/icons";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import { BottomBar } from "@/components/ui/BottomBar";

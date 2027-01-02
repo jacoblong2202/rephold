@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowLeft, ArrowUp, CalendarRange, Check, RotateCw, Sparkles, SquarePen } from "lucide-react";
+import { ArrowLeft, ArrowUp, CalendarRange, Check, RotateCw, Sparkles, SquarePen } from "@/components/ui/icons";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";

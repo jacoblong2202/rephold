@@ -1,7 +1,7 @@
 "use client";
 
 import { Reorder, useDragControls } from "framer-motion";
-import { ArrowLeftRight, ArrowUpDown, ChevronRight, GripVertical, Trash2 } from "lucide-react";
+import { ArrowLeftRight, ArrowUpDown, ChevronRight, GripVertical, Trash2 } from "@/components/ui/icons";
 import { useRef, useState } from "react";
 import { Button } from "@/components/ui/Button";
 import { Chip, ToggleRow } from "@/components/ui/controls";

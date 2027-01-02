@@ -1,7 +1,7 @@
 "use client";
 
 import { AnimatePresence, MotionConfig, motion } from "framer-motion";
-import { CloudOff } from "lucide-react";
+import { CloudOff } from "@/components/ui/icons";
 import { useRouter } from "next/navigation";
 import {
   createContext,

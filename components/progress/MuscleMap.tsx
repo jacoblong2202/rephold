@@ -1,6 +1,6 @@
 "use client";
 
-import { ChevronDown } from "lucide-react";
+import { ChevronDown } from "@/components/ui/icons";
 import { useState } from "react";
 import { RollingNumber } from "@/components/ui/motion";
 import { cn } from "@/lib/cn";

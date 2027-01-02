@@ -2,7 +2,7 @@
 
 import { AnimatePresence } from "framer-motion";
 import { GrowRow, RollingNumber } from "@/components/ui/motion";
-import { Minus, Plus, Scale, Trash2 } from "lucide-react";
+import { Minus, Plus, Scale, Trash2 } from "@/components/ui/icons";
 import { useSearchParams } from "next/navigation";
 import { useState } from "react";
 import { Button } from "@/components/ui/Button";
@@ -38,7 +38,7 @@ const RANGES: { value: WeightRange; label: string }[] = [
 
 export function WeightScreen() {
   const from = useSearchParams().get("from");
-  const backHref = from === "today" ? "/" : from === "diet" ? "/diet" : "/progress?open=weight";
+  const backHref = from === "today" ? "/" : "/progress?open=weight";
   const { status, data, today, unit, reload, deleteWeight, updateProfile } = useStore();
   const [logging, setLogging] = useState(false);
   const [range, setRange] = useState<WeightRange>("30d");

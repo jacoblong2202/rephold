@@ -1,7 +1,7 @@
 "use client";
 
 import { motion, useReducedMotion } from "framer-motion";
-import { Check } from "lucide-react";
+import { Check } from "@/components/ui/icons";
 import { useEffect, useRef, useState } from "react";
 import { cn } from "@/lib/cn";
 import { addDays, fromISO } from "@/lib/dates";

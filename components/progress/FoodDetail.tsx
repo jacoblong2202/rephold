@@ -1,6 +1,6 @@
 "use client";
 
-import { ChevronRight } from "lucide-react";
+import { ChevronRight } from "@/components/ui/icons";
 import { useEffect, useState } from "react";
 import { Stat } from "@/components/ui/Stat";
 import { Bars } from "@/components/you/Bars";

@@ -10,8 +10,8 @@ import {
   Target,
   TrendingUp,
   Utensils,
-  type LucideIcon,
-} from "lucide-react";
+  type AppIcon,
+} from "@/components/ui/icons";
 import { usePathname, useRouter } from "next/navigation";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/Button";
@@ -22,12 +22,12 @@ import { haptic } from "@/lib/haptics";
 import { setTourDue, TOUR_STOP } from "@/lib/tour";
 
 type Stop = {
-  /** The tab this stop is on. */
+  /** The page this stop is on. */
   path: string;
   area: string;
   /** The `data-tour` mark on the part of the page being shown. */
   at: string;
-  icon: LucideIcon;
+  icon: AppIcon;
   hue: Hue;
   title: string;
   body: string;
@@ -102,7 +102,7 @@ function stopsFor({ day, hasWorkouts }: About): Stop[] {
         ]),
     {
       path: "/diet",
-      area: "Diet",
+      area: "Food",
       at: "eaten",
       icon: Utensils,
       hue: "food",
@@ -143,7 +143,7 @@ const ease = (t: number) => 1 - Math.pow(1 - t, 4);
 const mix = (a: number, b: number, t: number) => a + (b - a) * t;
 
 /**
- * A walk through Today, the plan's three pages and Progress, each stop lighting up one part of the real page. Nothing
+ * A walk through Home, Training, Food and Progress, each stop lighting up one part of the real page. Nothing
  * under it can be tapped. On an account with nothing logged the pages show example
  * history while it runs (see `lib/example.ts`), and say so.
  */
@@ -170,7 +170,7 @@ export function Tour({ example, ...about }: About & { example: boolean }) {
     return () => clearTimeout(timer);
   }, []);
 
-  // Each stop opens its own tab.
+  // Each stop opens its own page.
   useEffect(() => {
     if (!here) router.replace(path);
   }, [here, path, router]);

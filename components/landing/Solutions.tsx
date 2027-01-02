@@ -1,7 +1,7 @@
 "use client";
 
 import { animate, motion, useInView, useMotionValue, useReducedMotion, useTransform } from "framer-motion";
-import { Check, Dumbbell, Flame, Scale, Snowflake, Utensils } from "lucide-react";
+import { Check, Dumbbell, Flame, Scale, Snowflake, Utensils } from "@/components/ui/icons";
 import { useEffect, useRef, type ReactNode } from "react";
 import { EASE } from "@/components/ui/motion";
 import { cn } from "@/lib/cn";

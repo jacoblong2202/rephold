@@ -1,6 +1,6 @@
 "use client";
 
-import { Snowflake } from "lucide-react";
+import { Snowflake } from "@/components/ui/icons";
 import Link from "next/link";
 import { ProgressRing } from "@/components/ui/ProgressRing";
 import { cn } from "@/lib/cn";

@@ -1,6 +1,6 @@
 "use client";
 
-import { Camera, Flame, Pencil } from "lucide-react";
+import { Camera, Flame, Pencil } from "@/components/ui/icons";
 import { useRef, useState, type ChangeEvent } from "react";
 import { Button } from "@/components/ui/Button";
 import { FieldLabel } from "@/components/ui/controls";

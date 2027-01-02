@@ -14,7 +14,7 @@ import {
   Square,
   Timer,
   Trash2,
-} from "lucide-react";
+} from "@/components/ui/icons";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { BottomBar } from "@/components/ui/BottomBar";

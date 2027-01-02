@@ -1,6 +1,6 @@
 "use client";
 
-import { ChevronRight, Medal, Minus, TrendingDown, TrendingUp } from "lucide-react";
+import { ChevronRight, Medal, Minus, TrendingDown, TrendingUp } from "@/components/ui/icons";
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import { Segmented } from "@/components/ui/controls";

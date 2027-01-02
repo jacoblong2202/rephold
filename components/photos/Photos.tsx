@@ -1,6 +1,6 @@
 "use client";
 
-import { Camera, Plus } from "lucide-react";
+import { Camera, Plus } from "@/components/ui/icons";
 import { useEffect, useId, useState, type ChangeEvent, type ReactNode } from "react";
 import { Button, IconButton, Spinner } from "@/components/ui/Button";
 import { Block, Loading, Retry, type Loaded } from "@/components/progress/parts";

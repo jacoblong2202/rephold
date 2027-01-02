@@ -1,6 +1,6 @@
 "use client";
 
-import { Download } from "lucide-react";
+import { Download } from "@/components/ui/icons";
 import { useState } from "react";
 import { Spinner } from "@/components/ui/Button";
 import { collectExport, deliverExport } from "@/lib/export";

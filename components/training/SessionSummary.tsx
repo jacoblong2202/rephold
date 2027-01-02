@@ -1,7 +1,7 @@
 "use client";
 
 import { motion } from "framer-motion";
-import { Check, TrendingDown, TrendingUp } from "lucide-react";
+import { Check, TrendingDown, TrendingUp } from "@/components/ui/icons";
 import type { ReactNode } from "react";
 import { FlameMark } from "@/components/ui/FlameMark";
 import { EASE } from "@/components/ui/motion";

@@ -12,12 +12,12 @@ import {
   Plus,
   SlidersHorizontal,
   Trophy,
-} from "lucide-react";
+} from "@/components/ui/icons";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 import { Button, IconButton, Spinner } from "@/components/ui/Button";
-import { EmptyState, ErrorState, PageHeader, Screen, Skeleton } from "@/components/ui/primitives";
+import { EmptyState, ErrorState, Screen, Skeleton, SubHeader } from "@/components/ui/primitives";
 import { Sheet } from "@/components/ui/Sheet";
 import { formatShort, formatWeekdays, weekDates } from "@/lib/dates";
 import type { Workout } from "@/lib/day";
@@ -54,6 +54,8 @@ function latestOfEach(finished: Finished[]) {
 
 export function TrainingScreen() {
   const router = useRouter();
+  // Opened from Profile, it goes back there.
+  const backHref = useSearchParams().get("from") === "profile" ? "/settings" : "/";
   const {
     status,
     data,
@@ -117,8 +119,8 @@ export function TrainingScreen() {
 
   if (status === "error") {
     return (
-      <Screen>
-        <PageHeader title="Training" />
+      <Screen tabbed={false}>
+        <SubHeader title="Training" backHref={backHref} />
         <ErrorState onRetry={reload} />
       </Screen>
     );
@@ -126,8 +128,8 @@ export function TrainingScreen() {
 
   if (status === "loading" || !data || !day || !today) {
     return (
-      <Screen>
-        <PageHeader title="Training" />
+      <Screen tabbed={false}>
+        <SubHeader title="Training" backHref={backHref} />
         <div role="status" aria-label="Loading workouts" className="space-y-3">
           <Skeleton className="mt-2.5 h-14 w-full" />
           <Skeleton className="mx-auto mt-6 h-[100px] w-3/5" />
@@ -169,9 +171,10 @@ export function TrainingScreen() {
   }
 
   return (
-    <Screen>
-      <PageHeader
+    <Screen tabbed={false} className="pb-[calc(var(--float-bottom)+104px)]">
+      <SubHeader
         title="Training"
+        backHref={backHref}
         trailing={
           reordering ? (
             <Button size="sm" variant="primary" onClick={() => setReordering(false)}>

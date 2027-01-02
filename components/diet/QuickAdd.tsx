@@ -1,6 +1,6 @@
 "use client";
 
-import { PenLine, Plus, Search, Sparkles } from "lucide-react";
+import { PenLine, Plus, Search, Sparkles } from "@/components/ui/icons";
 import { useState } from "react";
 import { Button, Spinner } from "@/components/ui/Button";
 import { describeFood, knownFood, recentFoods, SCAN_MESSAGE, type FoodEstimate, type KnownFood } from "@/lib/food";

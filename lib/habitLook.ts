@@ -19,15 +19,15 @@ import {
   ShowerHead,
   Smartphone,
   WineOff,
-  type LucideIcon,
-} from "lucide-react";
+  type AppIcon,
+} from "@/components/ui/icons";
 import type { CSSProperties } from "react";
 
 /** One colour per job: the day, each part of the app, and the neutral light behind pages that hold them all. */
 export type Hue = "day" | "food" | "train" | "habit" | "weight" | "run" | "glow" | "signal";
 
 /** The first match wins, so the more particular words come first. */
-const LOOKS: [RegExp, LucideIcon][] = [
+const LOOKS: [RegExp, AppIcon][] = [
   [/\b(phone|screen|scroll|social)/i, Smartphone],
   [/\b(alcohol|drink(ing)?|beer|wine|booze|sober)\b/i, WineOff],
   [/\b(smok|vap|cigarette|nicotine)/i, CigaretteOff],
@@ -50,7 +50,7 @@ const LOOKS: [RegExp, LucideIcon][] = [
 ];
 
 /** An icon from the habit's own name. Habits share one colour, so the icon tells them apart. */
-export function habitLook(name: string): { icon: LucideIcon } {
+export function habitLook(name: string): { icon: AppIcon } {
   const found = LOOKS.find(([words]) => words.test(name));
   return { icon: found ? found[1] : Repeat2 };
 }

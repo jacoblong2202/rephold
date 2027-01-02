@@ -1,6 +1,6 @@
 "use client";
 
-import { ChevronRight, Moon } from "lucide-react";
+import { ChevronRight, Moon } from "@/components/ui/icons";
 import { Sheet } from "@/components/ui/Sheet";
 import { addDays, formatDayMonth, WEEKDAY_LONG, weekdayOf } from "@/lib/dates";
 import type { Workout } from "@/lib/day";

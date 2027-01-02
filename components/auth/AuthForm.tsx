@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useState, type FormEvent } from "react";
-import { MailCheck } from "lucide-react";
+import { MailCheck } from "@/components/ui/icons";
 import { Button } from "@/components/ui/Button";
 import { FieldLabel } from "@/components/ui/controls";
 import { Logo } from "@/components/ui/Logo";

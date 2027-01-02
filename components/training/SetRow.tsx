@@ -1,7 +1,7 @@
 "use client";
 
 import { animate, motion, useDragControls, useMotionValue, useReducedMotion, useTransform } from "framer-motion";
-import { Trash2 } from "lucide-react";
+import { Trash2 } from "@/components/ui/icons";
 import { useEffect, useRef, type ReactNode } from "react";
 import { GrowRow } from "@/components/ui/motion";
 import { cn } from "@/lib/cn";

@@ -1,6 +1,6 @@
 "use client";
 
-import { Bookmark, Flame, HeartPulse, Pencil, Sparkles, Utensils, type LucideProps } from "lucide-react";
+import { Bookmark, Flame, HeartPulse, Pencil, Sparkles, Utensils, type IconProps } from "@/components/ui/icons";
 import { useRef, useState, type ComponentType } from "react";
 import { Button } from "@/components/ui/Button";
 import { Sheet } from "@/components/ui/Sheet";
@@ -38,7 +38,7 @@ export type NutritionFood = {
 
 export type NutritionAction = {
   label: string;
-  icon: ComponentType<LucideProps>;
+  icon: ComponentType<IconProps>;
   danger?: boolean;
   onClick: () => void;
 };
@@ -364,7 +364,7 @@ function Fact({
   value: number | null;
   unit: string;
   macro?: Macro;
-  icon?: ComponentType<LucideProps>;
+  icon?: ComponentType<IconProps>;
   big?: boolean;
 }) {
   return (

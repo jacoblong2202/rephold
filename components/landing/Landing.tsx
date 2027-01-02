@@ -1,7 +1,7 @@
 "use client";
 
 import { AnimatePresence, motion, MotionConfig, useInView, useScroll, useTransform, type MotionValue } from "framer-motion";
-import { ArrowDown, ArrowRight, Flame, Plus } from "lucide-react";
+import { ArrowDown, ArrowRight, Flame, Plus } from "@/components/ui/icons";
 import Link from "next/link";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Button } from "@/components/ui/Button";

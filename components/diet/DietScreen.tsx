@@ -14,200 +14,47 @@ import {
   Target,
   Trash2,
   Utensils,
-  X,
-} from "lucide-react";
-import { useEffect, useRef, useState, type ChangeEvent } from "react";
+} from "@/components/ui/icons";
+import { useState } from "react";
 import { Button, IconButton } from "@/components/ui/Button";
-import { ErrorState, PageHeader, Screen, Skeleton } from "@/components/ui/primitives";
+import { ErrorState, Screen, Skeleton, SubHeader } from "@/components/ui/primitives";
 import { Sheet } from "@/components/ui/Sheet";
 import { addDays, formatLong, formatTime, weekDates, WEEKDAY_LETTER, WEEKDAY_LONG, weekdayOf } from "@/lib/dates";
 import { computeDay } from "@/lib/day";
-import {
-  canScanLive,
-  estimateFacts,
-  prepareImage,
-  readFacts,
-  recentFoods,
-  scanFood,
-  SCAN_MESSAGE,
-  type FoodEstimate,
-  type ScanFailure,
-} from "@/lib/food";
+import { readFacts, recentFoods } from "@/lib/food";
 import { haptic } from "@/lib/haptics";
-import { logFloor, useStore, type FoodEntry } from "@/lib/store";
+import { logFloor, useStore } from "@/lib/store";
+import { ScanStatus, Thumb, useFoodLogger } from "./FoodLogger";
 import { FoodForm } from "./FoodSheet";
 import { Nutrition, servingOf, servingsEntry, type NutritionFood } from "./Nutrition";
-import { peekScan, takeScan } from "@/lib/scanHandoff";
 import { Gauge, MacroTile } from "@/components/today/cards";
 import { GoalsSheet, goalsSet } from "./MacroGoals";
-import { QuickAdd } from "./QuickAdd";
-import { Scanner } from "./Scanner";
 
-/** A scan on its way to becoming a logged meal. */
-type Scan =
-  | { phase: "analysing"; thumb: string | null; image: string | null }
-  | { phase: "result"; thumb: string; image: string; estimate: FoodEstimate; rescanning: boolean }
-  // Estimated from a typed description, so there is no photo to show or send again.
-  | { phase: "described"; thumb: null; estimate: FoodEstimate }
-  | { phase: "error"; thumb: string | null; image: string | null; code: ScanFailure; note?: string };
+/** Room for a workout or run in progress, which floats at the foot of the page. */
+const SCREEN = "today !px-4 pb-[calc(var(--float-bottom)+104px)]";
 
-const WORKING = "Analysing your photo";
-/** The limits on scanning. Trying again straight away would only meet the same answer. */
-const AT_LIMIT: ScanFailure[] = ["too_fast", "daily_limit", "monthly_limit"];
-/** How long the tick holds over the photo before the result rises. */
-const TICK_BEAT_MS = 420;
-
+/**
+ * Food, a day at a time: what was eaten against the goals, the day's log, and the meals
+ * worth logging again. Opened from Home's food cards. Logging itself belongs to the
+ * food logger, which this page shares with the plus button.
+ */
 export function DietScreen() {
-  const {
-    status,
-    data,
-    day,
-    today,
-    reload,
-    addProtein,
-    addFood,
-    updateFood,
-    removeProtein,
-    addMeal,
-    deleteMeal,
-    toast,
-  } = useStore();
-  const [sheet, setSheet] = useState<"meal" | "food" | "nutrition" | "detail" | "edit" | "quick" | null>(null);
+  const { status, data, day, today, reload, addProtein, addFood, updateFood, removeProtein, addMeal, deleteMeal, toast } =
+    useStore();
+  const logger = useFoodLogger();
+  const [sheet, setSheet] = useState<"meal" | "detail" | "edit" | null>(null);
   // The day on show. Null is today, so the page follows midnight on its own.
   const [viewDate, setViewDate] = useState<string | null>(null);
-  // The full-screen camera: live where the page allows one, the wait after any photo, and the
-  // photo that stays behind its result.
-  const [scanner, setScanner] = useState(false);
   const [detailId, setDetailId] = useState<string | null>(null);
   const [editingMeals, setEditingMeals] = useState(false);
   const [goals, setGoals] = useState(false);
   const [allAgain, setAllAgain] = useState(false);
-  const [scan, setScan] = useState<Scan | null>(null);
-  const cameraRef = useRef<HTMLInputElement>(null);
-  const libraryRef = useRef<HTMLInputElement>(null);
-  // Each scan gets a number, so a late answer to a dismissed one is ignored.
-  const run = useRef(0);
-  // Set when a photo goes off from the camera screen, so its answer can land there first.
-  const scanFresh = useRef(false);
-  // Whether the camera screen is up, for an answer that arrives later.
-  const scannerUp = useRef(false);
-  useEffect(() => {
-    scannerUp.current = scanner;
-  }, [scanner]);
 
-  const failed = (code: ScanFailure, thumb: string | null = null, image: string | null = null, note?: string) => {
-    haptic("warning");
-    setScan({ phase: "error", thumb, image, code, note });
-    // A photo with no food in it is answered over the photo itself, one tap from another go.
-    if (code !== "no_food") setScanner(false);
-    setSheet((open) => (open === "food" || open === "nutrition" ? null : open));
-  };
-
-  async function analyse(image: string, thumb: string, hint?: string) {
-    const mine = ++run.current;
-    const result = await scanFood(image, hint);
-    if (mine !== run.current) return;
-    if (result.ok && !result.estimate.isFood) {
-      failed("no_food", thumb, image, result.estimate.note);
-    } else if (result.ok) {
-      haptic("success");
-      // The camera stays where it is: a tick lands on the photo, then the result rises over it.
-      // With the camera closed, or on a second go from the sheet itself, there is nothing to wait for.
-      const fresh = scanFresh.current && scannerUp.current;
-      scanFresh.current = false;
-      setScan({ phase: "result", thumb, image, estimate: result.estimate, rescanning: false });
-      if (!fresh) {
-        setSheet("nutrition");
-        return;
-      }
-      setTimeout(() => {
-        if (mine === run.current) setSheet("nutrition");
-      }, TICK_BEAT_MS);
-    } else {
-      failed(result.code, thumb, image);
-    }
-  }
-
-  /**
-   * Starts a scan. Where the page may use the camera this opens it; everywhere else, or
-   * when asked to, the phone's own camera takes the photo.
-   */
-  function open(phone = false) {
-    setSheet(null);
-    // A new scan replaces whatever went wrong with the last one.
-    setScan((s) => (s?.phase === "error" ? null : s));
-    if (!phone && canScanLive()) {
-      setScanner(true);
-      return;
-    }
-    setScanner(false);
-    cameraRef.current?.click();
-  }
-
-  const choosePhoto = () => libraryRef.current?.click();
-
-  /** Takes one photo through to a result, whichever camera it came from. */
-  async function onFile(file: File) {
-    const mine = ++run.current;
-    setSheet(null);
-    // The camera screen shows the wait, with the photo in it as soon as that is ready.
-    setScan({ phase: "analysing", thumb: null, image: null });
-    setScanner(true);
-    scanFresh.current = true;
-
-    try {
-      const { image, thumb } = await prepareImage(file);
-      if (mine !== run.current) return;
-      setScan({ phase: "analysing", thumb, image });
-      void analyse(image, thumb);
-    } catch {
-      if (mine === run.current) failed("bad_photo");
-    }
-  }
-
-  function onPick(e: ChangeEvent<HTMLInputElement>) {
-    const file = e.target.files?.[0];
-    // Clear it, so picking the same photo twice still fires.
-    e.target.value = "";
-    if (file) void onFile(file);
-  }
-
-  // A scan asked for on Today arrives here: a photo already taken, or the live camera to open.
-  useEffect(() => {
-    const waiting = peekScan();
-    if (!waiting) return;
-    const timer = setTimeout(() => {
-      if (!takeScan(waiting)) return;
-      if (waiting.kind === "file") void onFile(waiting.file);
-      else if (waiting.kind === "type") setSheet("quick");
-      else open();
-    }, 0);
-    return () => clearTimeout(timer);
-  });
-
-  const dismissScan = () => {
-    run.current++;
-    setScan(null);
-    setScanner(false);
-  };
-
-  /** Closes the meal sheet, and the photo behind it when it rose over one. */
-  const closeFood = () => {
-    setSheet(null);
-    if (scan?.phase !== "analysing") setScanner(false);
-  };
-
-  const logFood = (food: FoodEntry) => {
-    // Whatever is logged goes to the day on show.
-    addFood(food, viewDate ?? undefined);
-    closeFood();
-    if (scan?.phase === "result" || scan?.phase === "described") dismissScan();
-  };
 
   if (status === "error") {
     return (
-      <Screen className="today !px-4">
-        <PageHeader title="Diet" />
+      <Screen tabbed={false} className={SCREEN}>
+        <SubHeader title="Food" backHref="/" />
         <ErrorState onRetry={reload} />
       </Screen>
     );
@@ -215,8 +62,8 @@ export function DietScreen() {
 
   if (status === "loading" || !data || !day || !today) {
     return (
-      <Screen className="today !px-4">
-        <PageHeader title="Diet" />
+      <Screen tabbed={false} className={SCREEN}>
+        <SubHeader title="Food" backHref="/" />
         <div role="status" aria-label="Loading diet" className="space-y-3">
           <Skeleton className="h-[56px] w-full" />
           <Skeleton className="h-[300px] w-full !rounded-[24px]" />
@@ -238,72 +85,36 @@ export function DietScreen() {
   const again = recentFoods(data.proteinLogs, 24)
     .filter((f) => !onDay.has(f.key))
     .slice(0, 8);
-  const pending = scan?.phase === "result" || scan?.phase === "described";
-  const busy = scan?.phase === "analysing";
-  const failure =
-    scan?.phase === "error"
-      ? {
-          title: SCAN_MESSAGE[scan.code].title,
-          body: [scan.note, SCAN_MESSAGE[scan.code].body].filter(Boolean).join(" "),
-        }
-      : null;
-  const noFood = scan?.phase === "error" && scan.code === "no_food" ? scan : null;
-  // The answer is in and the camera is still up: its sheet rises over the photo.
-  const landed = scan?.phase === "result" && scanner ? scan : null;
-  const onScanner = scan?.phase === "analysing" ? scan : (noFood ?? landed);
   const detail = detailId ? (logs.find((l) => l.id === detailId) ?? null) : null;
 
-  // The one food on the Nutrition screen: an estimate waiting to be logged, or a food from the log.
-  const estimated = sheet === "nutrition" && (scan?.phase === "result" || scan?.phase === "described") ? scan : null;
+  // The food from the log that is open on the Nutrition screen.
   const viewing = sheet === "detail" ? detail : null;
-  const nutrition: NutritionFood | null = estimated
+  const nutrition: NutritionFood | null = viewing
     ? {
-        key: `${estimated.estimate.name}-${estimated.estimate.calories}-${estimated.estimate.protein}`,
-        name: estimated.estimate.name,
-        time: null,
-        thumb: estimated.thumb,
-        serving: {
-          calories: estimated.estimate.calories,
-          protein: estimated.estimate.protein,
-          carbs: estimated.estimate.carbs,
-          fat: estimated.estimate.fat,
-          facts: estimateFacts(estimated.estimate),
-        },
-        servings: 1,
-        items: estimated.estimate.items,
-        note: [
-          estimated.estimate.confidence === "high" ? "An estimate." : "A rough estimate.",
-          estimated.estimate.note,
-          "Change anything that looks off with Edit the numbers.",
-        ]
-          .filter(Boolean)
-          .join(" "),
+        key: viewing.id,
+        name: viewing.label?.trim() || "Protein",
+        time: viewing.created_at,
+        thumb: viewing.thumb,
+        ...servingOf(
+          { calories: viewing.calories, protein: viewing.grams, carbs: viewing.carbs_g ?? 0, fat: viewing.fat_g ?? 0 },
+          readFacts(viewing.facts),
+        ),
       }
-    : viewing
-      ? {
-          key: viewing.id,
-          name: viewing.label?.trim() || "Protein",
-          time: viewing.created_at,
-          thumb: viewing.thumb,
-          ...servingOf(
-            { calories: viewing.calories, protein: viewing.grams, carbs: viewing.carbs_g ?? 0, fat: viewing.fat_g ?? 0 },
-            readFacts(viewing.facts),
-          ),
-        }
-      : null;
+    : null;
   const mealSaved = (name: string, protein: number, calories: number | null) =>
     data.savedMeals.some((m) => m.name === name && m.grams === protein && m.calories === calories);
 
   return (
-    <Screen className="today !px-4">
-      <PageHeader
-        title="Diet"
+    <Screen tabbed={false} className={SCREEN}>
+      <SubHeader
+        title="Food"
+        backHref="/"
         trailing={
           <>
             <IconButton label={goalsSet(data.profile) ? "Goals" : "Set goals"} onClick={() => setGoals(true)}>
               <Target className="size-[21px]" strokeWidth={1.9} aria-hidden="true" />
             </IconButton>
-            <IconButton label="Diet progress" href="/progress?open=food&from=diet">
+            <IconButton label="Food progress" href="/progress?open=food">
               <ChartNoAxesColumn className="size-[21px]" strokeWidth={1.9} aria-hidden="true" />
             </IconButton>
           </>
@@ -356,134 +167,30 @@ export function DietScreen() {
           </div>
         )}
         <div className="flex gap-2 pt-3">
-          <Button variant="primary" size="md" className="flex-1 !px-4 !shadow-none" onClick={() => open()} disabled={busy}>
+          <Button variant="primary" size="md" className="flex-1 !px-4 !shadow-none" onClick={() => logger.scan(viewDate)} disabled={logger.busy}>
             <Camera className="size-5" strokeWidth={1.8} aria-hidden="true" />
             Scan food
           </Button>
-          <IconButton label="Choose photo" onClick={choosePhoto} disabled={busy} className="!size-[52px] disabled:opacity-40">
+          <IconButton label="Choose photo" onClick={() => logger.choosePhoto(viewDate)} disabled={logger.busy} className="!size-[52px] disabled:opacity-40">
             <ImagePlus className="size-5" strokeWidth={1.8} aria-hidden="true" />
           </IconButton>
           <IconButton
             label="Describe a meal"
-            onClick={() => setSheet("quick")}
-            disabled={pending}
+            onClick={() => logger.describe(viewDate)}
+            disabled={logger.pending}
             className="!size-[52px] disabled:opacity-40"
           >
             <PencilLine className="size-5" strokeWidth={1.8} aria-hidden="true" />
           </IconButton>
         </div>
-        <input
-          ref={cameraRef}
-          type="file"
-          accept="image/*"
-          capture="environment"
-          className="hidden"
-          tabIndex={-1}
-          aria-hidden="true"
-          onChange={onPick}
-        />
-        <input
-          ref={libraryRef}
-          type="file"
-          accept="image/*"
-          className="hidden"
-          tabIndex={-1}
-          aria-hidden="true"
-          onChange={onPick}
-        />
       </section>
 
       <h2 className="eyebrow px-1 pt-3">{isToday ? "Today's log" : `${dayName}'s log`}</h2>
 
-      {scan?.phase === "analysing" && !scanner ? (
-        <div className="pane flex items-center gap-3" role="status" aria-label={WORKING}>
-          <Thumb src={scan.thumb} />
-          <div className="min-w-0 flex-1 space-y-2">
-            <p className="text-body font-semibold">{WORKING}</p>
-            <Skeleton className="h-3 w-3/4" />
-            <Skeleton className="h-3 w-1/2" />
-          </div>
-          <IconButton
-            label="Cancel the scan"
-            onClick={dismissScan}
-            className="border-transparent bg-transparent text-ink-3"
-          >
-            <X className="size-[18px]" aria-hidden="true" />
-          </IconButton>
-        </div>
-      ) : null}
-
-      {pending && sheet !== "food" && !landed ? (
-        <div className="pane space-y-3">
-          <div className="flex items-center gap-3">
-            <Thumb src={scan.thumb} />
-            <div className="min-w-0 flex-1">
-              <p className="truncate text-body font-semibold">
-                {scan.estimate.isFood ? scan.estimate.name : "No food spotted"}
-              </p>
-              <p className="num truncate text-callout text-ink-2">
-                {scan.estimate.isFood ? `${scan.estimate.calories} kcal · not logged yet` : "Not logged"}
-              </p>
-            </div>
-          </div>
-          <div className="flex gap-2">
-            <Button size="sm" variant="primary" className="flex-1" onClick={() => setSheet("food")}>
-              Review and log
-            </Button>
-            <Button size="sm" variant="ghost" onClick={dismissScan}>
-              Discard
-            </Button>
-          </div>
-        </div>
-      ) : null}
-
-      {scan?.phase === "error" && failure && !(noFood && scanner) ? (
-        <div className="pane space-y-3" role="alert">
-          <div className="flex items-start gap-3">
-            {scan.thumb ? <Thumb src={scan.thumb} /> : null}
-            <div className="min-w-0 flex-1">
-              <p className="text-body font-semibold">{failure.title}</p>
-              <p className="text-callout text-ink-2">{failure.body}</p>
-            </div>
-          </div>
-          <div className="flex flex-wrap gap-2">
-            {scan.code === "not_configured" || scan.code === "signed_out" || AT_LIMIT.includes(scan.code) ? null : (
-              <Button
-                size="sm"
-                onClick={() => {
-                  const { image, thumb } = scan;
-                  // A photo that reached the server can simply be sent again.
-                  if (image && thumb && scan.code !== "bad_photo" && scan.code !== "no_food") {
-                    setScan({ phase: "analysing", thumb, image });
-                    setScanner(true);
-                    scanFresh.current = true;
-                    void analyse(image, thumb);
-                  } else {
-                    open();
-                  }
-                }}
-              >
-                {noFood ? "Take another photo" : "Try again"}
-              </Button>
-            )}
-            <Button
-              size="sm"
-              onClick={() => {
-                dismissScan();
-                setSheet("food");
-              }}
-            >
-              Add by hand
-            </Button>
-            <Button size="sm" variant="ghost" onClick={dismissScan}>
-              Dismiss
-            </Button>
-          </div>
-        </div>
-      ) : null}
+      <ScanStatus />
 
       {logs.length === 0 ? (
-        scan ? null : (
+        logger.active ? null : (
           <p className="pane text-callout text-ink-2">
             {isToday
               ? "Nothing logged yet today. Scan a meal to get its calories, protein, carbs and fat."
@@ -679,32 +386,10 @@ export function DietScreen() {
         </ul>
       )}
 
-      {/* Before the sheets, so a result rises over the photo it came from. */}
-      <Scanner
-        open={scanner}
-        live={canScanLive()}
-        still={onScanner?.image ? `data:image/jpeg;base64,${onScanner.image}` : null}
-        working={scan?.phase === "analysing"}
-        done={Boolean(landed)}
-        notice={noFood ? failure : null}
-        onRetake={() => {
-          dismissScan();
-          open();
-        }}
-        onByHand={() => {
-          dismissScan();
-          setSheet("food");
-        }}
-        onShot={(file) => void onFile(file)}
-        onLibrary={choosePhoto}
-        onPhoneCamera={() => open(true)}
-        onClose={() => (noFood ? dismissScan() : setScanner(false))}
-      />
-
       <Nutrition
         food={nutrition}
-        title={estimated ? "Check and log" : "Logged food"}
-        onClose={() => (estimated ? closeFood() : setSheet(null))}
+        title="Logged food"
+        onClose={() => setSheet(null)}
         saved={
           nutrition
             ? mealSaved(
@@ -721,9 +406,7 @@ export function DietScreen() {
           toast({ title: `Saved ${meal.name} to your meals` });
         }}
         actions={
-          estimated
-            ? [{ label: "Edit the numbers", icon: PencilLine, onClick: () => setSheet("food") }]
-            : viewing
+          viewing
               ? [
                   {
                     label: viewing.calories !== null ? "Edit the numbers" : "Add calories, carbs and fat",
@@ -742,21 +425,10 @@ export function DietScreen() {
                 ]
               : []
         }
-        onFix={
-          estimated?.phase === "result"
-            ? (hint) => {
-                setScan({ ...estimated, rescanning: true });
-                void analyse(estimated.image, estimated.thumb, hint);
-              }
-            : undefined
-        }
-        fixing={estimated?.phase === "result" && estimated.rescanning}
-        doneLabel={estimated ? "Log meal" : "Done"}
+        doneLabel="Done"
         onDone={(servings) => {
           if (!nutrition) return;
-          if (estimated) {
-            logFood(servingsEntry(nutrition.name, nutrition.thumb, nutrition.serving, servings));
-          } else if (viewing) {
+          if (viewing) {
             // Only a changed amount is worth saving again.
             if (viewing.calories !== null && Math.abs(servings - nutrition.servings) > 0.001) {
               updateFood(viewing.id, servingsEntry(nutrition.name, nutrition.thumb, nutrition.serving, servings));
@@ -765,27 +437,6 @@ export function DietScreen() {
           }
         }}
       />
-
-      <Sheet open={sheet === "food"} onClose={closeFood} title={pending ? "Check and log" : "Add a meal"}>
-        {sheet !== "food" ? null : scan?.phase === "described" ? (
-          <FoodForm thumb={null} estimate={scan.estimate} source="what you typed" onLog={logFood} />
-        ) : scan?.phase === "result" ? (
-          <FoodForm
-            // A re-estimate brings new numbers, so the form starts over with them.
-            key={`${scan.estimate.name}-${scan.estimate.calories}-${scan.estimate.protein}`}
-            thumb={scan.thumb}
-            estimate={scan.estimate}
-            rescanning={scan.rescanning}
-            onRescan={(hint) => {
-              setScan({ ...scan, rescanning: true });
-              void analyse(scan.image, scan.thumb, hint);
-            }}
-            onLog={logFood}
-          />
-        ) : (
-          <FoodForm thumb={null} estimate={null} onLog={logFood} />
-        )}
-      </Sheet>
 
       <Sheet open={sheet === "meal"} onClose={() => setSheet(null)} title="Save a meal">
         {sheet === "meal" ? (
@@ -798,26 +449,6 @@ export function DietScreen() {
               setSheet(null);
               toast({ title: `Saved ${food.name}` });
             }}
-          />
-        ) : null}
-      </Sheet>
-
-      <Sheet open={sheet === "quick"} onClose={() => setSheet(null)} title="Add a meal">
-        {sheet === "quick" ? (
-          <QuickAdd
-            logs={data.proteinLogs}
-            meals={data.savedMeals}
-            onPick={(food) => {
-              setSheet(null);
-              if (food.calories !== null) addFood({ ...food, calories: food.calories }, date);
-              else addProtein(food.protein, food.name, date);
-            }}
-            onEstimate={(estimate) => {
-              haptic("success");
-              setScan({ phase: "described", thumb: null, estimate });
-              setSheet("nutrition");
-            }}
-            onByHand={() => setSheet("food")}
           />
         ) : null}
       </Sheet>
@@ -848,19 +479,6 @@ export function DietScreen() {
       <GoalsSheet open={goals} onClose={() => setGoals(false)} />
     </Screen>
   );
-}
-
-function Thumb({ src, small = false }: { src: string | null; small?: boolean }) {
-  const box = small ? "size-12 shrink-0 rounded-control" : "size-14 shrink-0 rounded-tile";
-  if (!src) {
-    return (
-      <span className={`${box} grid place-items-center bg-fill text-ink-2`}>
-        <Utensils className="size-5" aria-hidden="true" />
-      </span>
-    );
-  }
-  // eslint-disable-next-line @next/next/no-img-element -- a tiny data URL made on the device
-  return <img src={src} alt="" className={`${box} object-cover`} />;
 }
 
 /** How many foods "log again" lists before it folds the rest away. */

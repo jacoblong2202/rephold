@@ -1,6 +1,6 @@
 "use client";
 
-import { Copy, Download, ImagePlus, Share, X } from "lucide-react";
+import { Copy, Download, ImagePlus, Share, X } from "@/components/ui/icons";
 import { useEffect, useMemo, useState } from "react";
 import { PhotoPicker } from "@/components/photos/Photos";
 import { Button, Spinner } from "@/components/ui/Button";

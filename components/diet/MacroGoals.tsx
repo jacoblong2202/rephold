@@ -2,7 +2,7 @@
 
 import { RollingNumber } from "@/components/ui/motion";
 import { motion } from "framer-motion";
-import { Check } from "lucide-react";
+import { Check } from "@/components/ui/icons";
 import { useState } from "react";
 import { Button } from "@/components/ui/Button";
 import { Sheet } from "@/components/ui/Sheet";

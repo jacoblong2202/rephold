@@ -1,6 +1,6 @@
 "use client";
 
-import { Check, ChevronLeft, Pencil, Play, Plus, Search } from "lucide-react";
+import { Check, ChevronLeft, Pencil, Play, Plus, Search } from "@/components/ui/icons";
 import { useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
 import { Button, IconButton } from "@/components/ui/Button";
 import { Chip, FieldLabel, ToggleRow } from "@/components/ui/controls";

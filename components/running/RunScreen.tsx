@@ -1,6 +1,6 @@
 "use client";
 
-import { ChevronLeft, Lock, MapPin, Pause, Play, Square } from "lucide-react";
+import { ChevronLeft, Lock, MapPin, Pause, Play, Square } from "@/components/ui/icons";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";

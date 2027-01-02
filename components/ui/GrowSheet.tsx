@@ -1,7 +1,7 @@
 "use client";
 
 import { animate, AnimatePresence, motion, useMotionValue } from "framer-motion";
-import { ChevronLeft, X } from "lucide-react";
+import { ChevronLeft, X } from "@/components/ui/icons";
 import { useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode, type TouchEvent } from "react";
 import { cn } from "@/lib/cn";
 import { IconButton } from "./Button";

@@ -1,7 +1,7 @@
 "use client";
 
 import { Reorder, useDragControls } from "framer-motion";
-import { ArrowLeftRight, Copy, GripVertical, Minus, Plus, Trash2 } from "lucide-react";
+import { ArrowLeftRight, Copy, GripVertical, Minus, Plus, Trash2 } from "@/components/ui/icons";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
 import { BottomBar } from "@/components/ui/BottomBar";

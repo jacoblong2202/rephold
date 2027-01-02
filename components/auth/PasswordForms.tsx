@@ -1,6 +1,6 @@
 "use client";
 
-import { MailCheck } from "lucide-react";
+import { MailCheck } from "@/components/ui/icons";
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent, type ReactNode, useEffect } from "react";
 import { Button } from "@/components/ui/Button";

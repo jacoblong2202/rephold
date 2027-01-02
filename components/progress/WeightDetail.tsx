@@ -1,6 +1,6 @@
 "use client";
 
-import { ChevronRight } from "lucide-react";
+import { ChevronRight } from "@/components/ui/icons";
 import Link from "next/link";
 import { Button } from "@/components/ui/Button";
 import { Stat } from "@/components/ui/Stat";

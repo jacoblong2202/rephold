@@ -1,7 +1,7 @@
 "use client";
 
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
-import { Camera, Check, Flashlight, FlashlightOff, ImagePlus, X } from "lucide-react";
+import { Camera, Check, Flashlight, FlashlightOff, ImagePlus, X } from "@/components/ui/icons";
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { Button, IconButton, Spinner } from "@/components/ui/Button";
 import { cn } from "@/lib/cn";

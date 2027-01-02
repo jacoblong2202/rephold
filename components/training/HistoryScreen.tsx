@@ -2,7 +2,7 @@
 
 import { Unfold } from "@/components/ui/motion";
 import { AnimatePresence } from "framer-motion";
-import { CalendarDays, ChevronDown, ChevronRight, History, Trash2, Trophy } from "lucide-react";
+import { CalendarDays, ChevronDown, ChevronRight, History, Trash2, Trophy } from "@/components/ui/icons";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";

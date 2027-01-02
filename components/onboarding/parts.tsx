@@ -1,7 +1,7 @@
 "use client";
 
 import { animate, motion, useMotionValue, useReducedMotion, useTransform } from "framer-motion";
-import { Check, Plus, Snowflake } from "lucide-react";
+import { Check, Plus, Snowflake } from "@/components/ui/icons";
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
 import { IconButton } from "@/components/ui/Button";
 import { Chip } from "@/components/ui/controls";

@@ -1,6 +1,6 @@
 "use client";
 
-import { CalendarCheck, Camera, Dumbbell, Flame, LoaderCircle, Shuffle, type LucideIcon } from "lucide-react";
+import { CalendarCheck, Camera, Dumbbell, Flame, LoaderCircle, Shuffle, type AppIcon } from "@/components/ui/icons";
 import Link from "next/link";
 import { useState } from "react";
 import { cn } from "@/lib/cn";
@@ -25,7 +25,7 @@ import { CountUp, Rise } from "./parts";
 import { Testimonials } from "./Testimonials";
 
 /** What changes for them, then the part of the app that does it. The one that answers their struggle goes first. */
-const OUTCOMES: { solves: Struggle; icon: LucideIcon; title: string; body: string }[] = [
+const OUTCOMES: { solves: Struggle; icon: AppIcon; title: string; body: string }[] = [
   {
     solves: "fade",
     icon: CalendarCheck,

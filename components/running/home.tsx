@@ -1,6 +1,6 @@
 "use client";
 
-import { Check, Footprints, Play } from "lucide-react";
+import { Check, Footprints, Play } from "@/components/ui/icons";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { HALF_CTA, HALF_DONE, HalfCard } from "@/components/today/home";

@@ -1,7 +1,7 @@
 "use client";
 
 import { RollingNumber } from "@/components/ui/motion";
-import { Droplet, Drumstick, Snowflake, Wheat } from "lucide-react";
+import { Droplet, Drumstick, Snowflake, Wheat } from "@/components/ui/icons";
 import type { ReactNode } from "react";
 import { Button } from "@/components/ui/Button";
 import { WEEKDAY_LONG, weekdayOf } from "@/lib/dates";

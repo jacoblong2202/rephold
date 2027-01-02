@@ -1,6 +1,6 @@
 "use client";
 
-import { PencilLine, Trash2 } from "lucide-react";
+import { PencilLine, Trash2 } from "@/components/ui/icons";
 import { useState } from "react";
 import { Sheet } from "@/components/ui/Sheet";
 import { readFacts } from "@/lib/food";

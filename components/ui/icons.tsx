@@ -1,0 +1,207 @@
+import type { Icon as PhosphorIcon, IconWeight } from "@phosphor-icons/react";
+import { Apple as LucideApple, Drumstick as LucideDrumstick, type LucideIcon } from "lucide-react";
+import type { ComponentType, SVGProps } from "react";
+
+import { AlarmIcon } from "@phosphor-icons/react/dist/ssr/Alarm";
+import { ArrowClockwiseIcon } from "@phosphor-icons/react/dist/ssr/ArrowClockwise";
+import { ArrowCounterClockwiseIcon } from "@phosphor-icons/react/dist/ssr/ArrowCounterClockwise";
+import { ArrowDownIcon } from "@phosphor-icons/react/dist/ssr/ArrowDown";
+import { ArrowLeftIcon } from "@phosphor-icons/react/dist/ssr/ArrowLeft";
+import { ArrowRightIcon } from "@phosphor-icons/react/dist/ssr/ArrowRight";
+import { ArrowUpIcon } from "@phosphor-icons/react/dist/ssr/ArrowUp";
+import { ArrowsDownUpIcon } from "@phosphor-icons/react/dist/ssr/ArrowsDownUp";
+import { ArrowsLeftRightIcon } from "@phosphor-icons/react/dist/ssr/ArrowsLeftRight";
+import { BarbellIcon } from "@phosphor-icons/react/dist/ssr/Barbell";
+import { BellIcon } from "@phosphor-icons/react/dist/ssr/Bell";
+import { BicycleIcon } from "@phosphor-icons/react/dist/ssr/Bicycle";
+import { BookOpenIcon } from "@phosphor-icons/react/dist/ssr/BookOpen";
+import { BookmarkSimpleIcon } from "@phosphor-icons/react/dist/ssr/BookmarkSimple";
+import { BrainIcon } from "@phosphor-icons/react/dist/ssr/Brain";
+import { CalendarBlankIcon } from "@phosphor-icons/react/dist/ssr/CalendarBlank";
+import { CalendarCheckIcon } from "@phosphor-icons/react/dist/ssr/CalendarCheck";
+import { CalendarDotsIcon } from "@phosphor-icons/react/dist/ssr/CalendarDots";
+import { CameraIcon } from "@phosphor-icons/react/dist/ssr/Camera";
+import { CaretDownIcon } from "@phosphor-icons/react/dist/ssr/CaretDown";
+import { CaretLeftIcon } from "@phosphor-icons/react/dist/ssr/CaretLeft";
+import { CaretRightIcon } from "@phosphor-icons/react/dist/ssr/CaretRight";
+import { ChartBarIcon } from "@phosphor-icons/react/dist/ssr/ChartBar";
+import { CheckIcon } from "@phosphor-icons/react/dist/ssr/Check";
+import { CigaretteSlashIcon } from "@phosphor-icons/react/dist/ssr/CigaretteSlash";
+import { CircleNotchIcon } from "@phosphor-icons/react/dist/ssr/CircleNotch";
+import { ClockCounterClockwiseIcon } from "@phosphor-icons/react/dist/ssr/ClockCounterClockwise";
+import { CloudSlashIcon } from "@phosphor-icons/react/dist/ssr/CloudSlash";
+import { CoffeeIcon } from "@phosphor-icons/react/dist/ssr/Coffee";
+import { CookieIcon } from "@phosphor-icons/react/dist/ssr/Cookie";
+import { CopyIcon } from "@phosphor-icons/react/dist/ssr/Copy";
+import { DeviceMobileIcon } from "@phosphor-icons/react/dist/ssr/DeviceMobile";
+import { DotsSixVerticalIcon } from "@phosphor-icons/react/dist/ssr/DotsSixVertical";
+import { DotsThreeIcon } from "@phosphor-icons/react/dist/ssr/DotsThree";
+import { DownloadSimpleIcon } from "@phosphor-icons/react/dist/ssr/DownloadSimple";
+import { DropIcon } from "@phosphor-icons/react/dist/ssr/Drop";
+import { EnvelopeSimpleIcon } from "@phosphor-icons/react/dist/ssr/EnvelopeSimple";
+import { ExportIcon } from "@phosphor-icons/react/dist/ssr/Export";
+import { FireIcon } from "@phosphor-icons/react/dist/ssr/Fire";
+import { FlashlightIcon } from "@phosphor-icons/react/dist/ssr/Flashlight";
+import { ForkKnifeIcon } from "@phosphor-icons/react/dist/ssr/ForkKnife";
+import { GrainsIcon } from "@phosphor-icons/react/dist/ssr/Grains";
+import { HandshakeIcon } from "@phosphor-icons/react/dist/ssr/Handshake";
+import { HeartbeatIcon } from "@phosphor-icons/react/dist/ssr/Heartbeat";
+import { HouseIcon } from "@phosphor-icons/react/dist/ssr/House";
+import { ImagesIcon } from "@phosphor-icons/react/dist/ssr/Images";
+import { KeyboardIcon } from "@phosphor-icons/react/dist/ssr/Keyboard";
+import { LockIcon } from "@phosphor-icons/react/dist/ssr/Lock";
+import { MagnifyingGlassIcon } from "@phosphor-icons/react/dist/ssr/MagnifyingGlass";
+import { MapPinIcon } from "@phosphor-icons/react/dist/ssr/MapPin";
+import { MedalIcon } from "@phosphor-icons/react/dist/ssr/Medal";
+import { MinusIcon } from "@phosphor-icons/react/dist/ssr/Minus";
+import { MoonIcon } from "@phosphor-icons/react/dist/ssr/Moon";
+import { NotePencilIcon } from "@phosphor-icons/react/dist/ssr/NotePencil";
+import { PauseIcon } from "@phosphor-icons/react/dist/ssr/Pause";
+import { PencilSimpleIcon } from "@phosphor-icons/react/dist/ssr/PencilSimple";
+import { PencilSimpleLineIcon } from "@phosphor-icons/react/dist/ssr/PencilSimpleLine";
+import { PercentIcon } from "@phosphor-icons/react/dist/ssr/Percent";
+import { PersonArmsSpreadIcon } from "@phosphor-icons/react/dist/ssr/PersonArmsSpread";
+import { PersonSimpleRunIcon } from "@phosphor-icons/react/dist/ssr/PersonSimpleRun";
+import { PillIcon } from "@phosphor-icons/react/dist/ssr/Pill";
+import { PlayIcon } from "@phosphor-icons/react/dist/ssr/Play";
+import { PlusIcon } from "@phosphor-icons/react/dist/ssr/Plus";
+import { RepeatIcon } from "@phosphor-icons/react/dist/ssr/Repeat";
+import { ScalesIcon } from "@phosphor-icons/react/dist/ssr/Scales";
+import { ShowerIcon } from "@phosphor-icons/react/dist/ssr/Shower";
+import { ShuffleIcon } from "@phosphor-icons/react/dist/ssr/Shuffle";
+import { SignOutIcon } from "@phosphor-icons/react/dist/ssr/SignOut";
+import { SlidersHorizontalIcon } from "@phosphor-icons/react/dist/ssr/SlidersHorizontal";
+import { SnowflakeIcon } from "@phosphor-icons/react/dist/ssr/Snowflake";
+import { SparkleIcon } from "@phosphor-icons/react/dist/ssr/Sparkle";
+import { StopIcon } from "@phosphor-icons/react/dist/ssr/Stop";
+import { SunIcon } from "@phosphor-icons/react/dist/ssr/Sun";
+import { TargetIcon } from "@phosphor-icons/react/dist/ssr/Target";
+import { TimerIcon } from "@phosphor-icons/react/dist/ssr/Timer";
+import { TrashIcon } from "@phosphor-icons/react/dist/ssr/Trash";
+import { TrendDownIcon } from "@phosphor-icons/react/dist/ssr/TrendDown";
+import { TrendUpIcon } from "@phosphor-icons/react/dist/ssr/TrendUp";
+import { TrophyIcon } from "@phosphor-icons/react/dist/ssr/Trophy";
+import { UserIcon } from "@phosphor-icons/react/dist/ssr/User";
+import { UserCircleIcon } from "@phosphor-icons/react/dist/ssr/UserCircle";
+import { UserPlusIcon } from "@phosphor-icons/react/dist/ssr/UserPlus";
+import { UsersIcon } from "@phosphor-icons/react/dist/ssr/Users";
+import { WineIcon } from "@phosphor-icons/react/dist/ssr/Wine";
+import { XIcon } from "@phosphor-icons/react/dist/ssr/X";
+
+/**
+ * The app's icons: solid, rounded glyphs in the manner of the system's own, in place of thin
+ * outlines. What a thing is gets a filled shape; arrows, ticks and other small controls get
+ * a heavy line. Each keeps the name the app already called it by.
+ *
+ * `strokeWidth` is accepted and ignored: a filled shape has no line to thicken.
+ */
+export type IconProps = Omit<SVGProps<SVGSVGElement>, "ref"> & { strokeWidth?: number | string; size?: number | string };
+export type AppIcon = ComponentType<IconProps>;
+
+function solid(Glyph: PhosphorIcon, weight: IconWeight): AppIcon {
+  return function Icon({ strokeWidth, size = 24, ...props }) {
+    void strokeWidth;
+    return <Glyph weight={weight} size={size} {...props} />;
+  };
+}
+
+/** The few shapes the set has no match for: the outline the app had, filled in. */
+function filled(Glyph: LucideIcon): AppIcon {
+  return function Icon({ strokeWidth, size = 24, ...props }) {
+    void strokeWidth;
+    return <Glyph size={size} fill="currentColor" strokeWidth={1.5} {...props} />;
+  };
+}
+
+export const AlarmClock = solid(AlarmIcon, "fill");
+export const ArrowDown = solid(ArrowDownIcon, "bold");
+export const ArrowLeft = solid(ArrowLeftIcon, "bold");
+export const ArrowLeftRight = solid(ArrowsLeftRightIcon, "bold");
+export const ArrowRight = solid(ArrowRightIcon, "bold");
+export const ArrowUp = solid(ArrowUpIcon, "bold");
+export const ArrowUpDown = solid(ArrowsDownUpIcon, "bold");
+export const Bell = solid(BellIcon, "fill");
+export const Bike = solid(BicycleIcon, "fill");
+export const BookOpen = solid(BookOpenIcon, "fill");
+export const Bookmark = solid(BookmarkSimpleIcon, "fill");
+export const Brain = solid(BrainIcon, "fill");
+export const CalendarCheck = solid(CalendarCheckIcon, "fill");
+export const CalendarDays = solid(CalendarDotsIcon, "fill");
+export const CalendarRange = solid(CalendarBlankIcon, "fill");
+export const Camera = solid(CameraIcon, "fill");
+export const CandyOff = solid(CookieIcon, "fill");
+export const ChartNoAxesColumn = solid(ChartBarIcon, "fill");
+export const Check = solid(CheckIcon, "bold");
+export const ChevronDown = solid(CaretDownIcon, "bold");
+export const ChevronLeft = solid(CaretLeftIcon, "bold");
+export const ChevronRight = solid(CaretRightIcon, "bold");
+export const CigaretteOff = solid(CigaretteSlashIcon, "fill");
+export const CircleUserRound = solid(UserCircleIcon, "fill");
+export const CloudOff = solid(CloudSlashIcon, "fill");
+export const Coffee = solid(CoffeeIcon, "fill");
+export const Copy = solid(CopyIcon, "fill");
+export const Download = solid(DownloadSimpleIcon, "bold");
+export const Droplet = solid(DropIcon, "fill");
+export const Dumbbell = solid(BarbellIcon, "fill");
+export const Ellipsis = solid(DotsThreeIcon, "bold");
+export const Flame = solid(FireIcon, "fill");
+export const Flashlight = solid(FlashlightIcon, "fill");
+export const FlashlightOff = solid(FlashlightIcon, "regular");
+export const Footprints = solid(PersonSimpleRunIcon, "fill");
+export const GripVertical = solid(DotsSixVerticalIcon, "bold");
+export const HeartHandshake = solid(HandshakeIcon, "fill");
+export const HeartPulse = solid(HeartbeatIcon, "fill");
+export const History = solid(ClockCounterClockwiseIcon, "fill");
+export const House = solid(HouseIcon, "fill");
+export const ImagePlus = solid(ImagesIcon, "fill");
+export const Keyboard = solid(KeyboardIcon, "fill");
+export const LoaderCircle = solid(CircleNotchIcon, "bold");
+export const Lock = solid(LockIcon, "fill");
+export const LogOut = solid(SignOutIcon, "bold");
+export const MailCheck = solid(EnvelopeSimpleIcon, "fill");
+export const MapPin = solid(MapPinIcon, "fill");
+export const Medal = solid(MedalIcon, "fill");
+export const Minus = solid(MinusIcon, "bold");
+export const Moon = solid(MoonIcon, "fill");
+export const MoreHorizontal = solid(DotsThreeIcon, "bold");
+export const NotebookPen = solid(NotePencilIcon, "fill");
+export const Pause = solid(PauseIcon, "fill");
+export const PenLine = solid(PencilSimpleLineIcon, "fill");
+export const Pencil = solid(PencilSimpleIcon, "fill");
+export const PencilLine = solid(PencilSimpleLineIcon, "fill");
+export const Percent = solid(PercentIcon, "bold");
+export const PersonStanding = solid(PersonArmsSpreadIcon, "fill");
+export const Pill = solid(PillIcon, "fill");
+export const Play = solid(PlayIcon, "fill");
+export const Plus = solid(PlusIcon, "bold");
+export const Repeat2 = solid(RepeatIcon, "bold");
+export const RotateCcw = solid(ArrowCounterClockwiseIcon, "bold");
+export const RotateCw = solid(ArrowClockwiseIcon, "bold");
+export const Scale = solid(ScalesIcon, "fill");
+export const Search = solid(MagnifyingGlassIcon, "bold");
+export const Share = solid(ExportIcon, "bold");
+export const ShowerHead = solid(ShowerIcon, "fill");
+export const Shuffle = solid(ShuffleIcon, "bold");
+export const SlidersHorizontal = solid(SlidersHorizontalIcon, "fill");
+export const Smartphone = solid(DeviceMobileIcon, "fill");
+export const Snowflake = solid(SnowflakeIcon, "bold");
+export const Sparkles = solid(SparkleIcon, "fill");
+export const Square = solid(StopIcon, "fill");
+export const SquarePen = solid(NotePencilIcon, "fill");
+export const Sun = solid(SunIcon, "fill");
+export const Target = solid(TargetIcon, "fill");
+export const Timer = solid(TimerIcon, "fill");
+export const Trash2 = solid(TrashIcon, "fill");
+export const TrendingDown = solid(TrendDownIcon, "bold");
+export const TrendingUp = solid(TrendUpIcon, "bold");
+export const Trophy = solid(TrophyIcon, "fill");
+export const UserPlus = solid(UserPlusIcon, "fill");
+export const UserRound = solid(UserIcon, "fill");
+export const Users = solid(UsersIcon, "fill");
+export const Utensils = solid(ForkKnifeIcon, "fill");
+export const Wheat = solid(GrainsIcon, "fill");
+export const WineOff = solid(WineIcon, "fill");
+export const X = solid(XIcon, "bold");
+export const Apple = filled(LucideApple);
+export const Drumstick = filled(LucideDrumstick);
+export const Beef = Drumstick;

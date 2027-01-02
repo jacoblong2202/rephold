@@ -1,7 +1,7 @@
 "use client";
 
 import { motion } from "framer-motion";
-import { ArrowRight, Camera, Flame, Percent, Snowflake, Timer, type LucideIcon } from "lucide-react";
+import { ArrowRight, Camera, Flame, Percent, Snowflake, Timer, type AppIcon } from "@/components/ui/icons";
 import type { ReactNode } from "react";
 import { Bar } from "@/components/diet/MacroGoals";
 import { cn } from "@/lib/cn";
@@ -51,7 +51,7 @@ const QUITS: Record<Lasts, string> = {
 const words = ["No", "One", "Two", "Three", "Four", "Five"];
 
 /** Why this go is different: three rules of the app, each one a fact about how it counts a day. */
-const HOLDS: { solves: Struggle[]; icon: LucideIcon; title: string; body: string }[] = [
+const HOLDS: { solves: Struggle[]; icon: AppIcon; title: string; body: string }[] = [
   { solves: ["busy", "fade"], icon: Timer, title: "30 seconds a day", body: "One screen. Tick it and get on with your life." },
   {
     solves: ["food", "progress"],

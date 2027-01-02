@@ -1,6 +1,6 @@
 "use client";
 
-import { Plus } from "lucide-react";
+import { Plus } from "@/components/ui/icons";
 import { IconButton } from "@/components/ui/Button";
 import { WeightLine, weightScale } from "@/components/weight/WeightLine";
 import { cn } from "@/lib/cn";

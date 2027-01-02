@@ -1,6 +1,6 @@
 "use client";
 
-import { Dumbbell } from "lucide-react";
+import { Dumbbell } from "@/components/ui/icons";
 import { useCallback, useEffect, useState } from "react";
 import { EmptyState, ErrorState, SectionLabel, Skeleton } from "@/components/ui/primitives";
 import { cn } from "@/lib/cn";

@@ -4,6 +4,7 @@ import { AnimatePresence } from "framer-motion";
 import { usePathname, useRouter } from "next/navigation";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { MonthReview } from "@/components/coach/MonthReview";
+import { FoodLoggerProvider } from "@/components/diet/FoodLogger";
 import { ScanConsent } from "@/components/diet/ScanConsent";
 import { BadgeEarned } from "@/components/milestones/BadgeEarned";
 import { useNewBadges } from "@/components/milestones/useNewBadges";
@@ -18,7 +19,7 @@ import { keepHistory } from "@/lib/sessionCache";
 import { useStore } from "@/lib/store";
 import { useTourDue } from "@/lib/tour";
 
-const TAB_ROUTES = ["/", "/progress", "/social", "/settings", "/plan", "/training", "/diet"];
+const TAB_ROUTES = ["/", "/progress", "/social", "/settings"];
 
 export function AppShell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
@@ -64,7 +65,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   }, [status, exercises, finishedSessions, supabase]);
 
   // The celebration fires on the tick that makes the day count, wherever
-  // that tick happens (Today, Diet, or finishing a session).
+  // that tick happens (Home, Food, or finishing a session).
   const [celebrating, setCelebrating] = useState(false);
   const previous = useRef<{ date: string; complete: boolean } | null>(null);
   const dayDate = day?.date;
@@ -103,7 +104,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   const showTabs = TAB_ROUTES.includes(pathname) && onboarded !== false;
 
   return (
-    <>
+    <FoodLoggerProvider>
       {/* One warm light behind every screen. Running keeps its own blue, and setup its photos. */}
       {area === "running" || area === "onboarding" ? null : <div aria-hidden="true" className="today-sky" />}
       {/* Rendered from the start, but not shown: un-hiding it is what starts each part's entrance. */}
@@ -128,6 +129,6 @@ export function AppShell({ children }: { children: ReactNode }) {
       {launched && onboarded && !touring && !onOnboarding && !celebrating && !badgeShown ? <MonthReview /> : null}
       {/* Last, so it sits over the camera when the first photo is about to be sent. */}
       <ScanConsent />
-    </>
+    </FoodLoggerProvider>
   );
 }

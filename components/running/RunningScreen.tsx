@@ -1,6 +1,6 @@
 "use client";
 
-import { ChevronRight, Footprints, Play, Plus } from "lucide-react";
+import { ChevronRight, Footprints, Play, Plus } from "@/components/ui/icons";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";

@@ -11,7 +11,7 @@ import {
   RotateCcw,
   Sun,
   Utensils,
-} from "lucide-react";
+} from "@/components/ui/icons";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Spinner } from "@/components/ui/Button";
 import { EASE, RollingNumber } from "@/components/ui/motion";

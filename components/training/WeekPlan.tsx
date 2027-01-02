@@ -1,6 +1,6 @@
 "use client";
 
-import { Check, ChevronDown, Pencil, Play } from "lucide-react";
+import { Check, ChevronDown, Pencil, Play } from "@/components/ui/icons";
 import { useState } from "react";
 import { Button, IconButton } from "@/components/ui/Button";
 import { Sparkline } from "@/components/ui/Sparkline";

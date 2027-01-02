@@ -1,6 +1,6 @@
 "use client";
 
-import { Minus, Plus } from "lucide-react";
+import { Minus, Plus } from "@/components/ui/icons";
 import { cn } from "@/lib/cn";
 import { WEEKDAY_LETTER, WEEKDAY_LONG, WEEK_ORDER } from "@/lib/dates";
 import { haptic } from "@/lib/haptics";

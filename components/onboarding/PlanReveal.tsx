@@ -1,7 +1,7 @@
 "use client";
 
 import { useInView, useReducedMotion } from "framer-motion";
-import { Check } from "lucide-react";
+import { Check } from "@/components/ui/icons";
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { ReminderOffer } from "@/components/ReminderOffer";

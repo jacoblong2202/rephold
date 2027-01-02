@@ -1,6 +1,6 @@
 "use client";
 
-import { Share } from "lucide-react";
+import { Share } from "@/components/ui/icons";
 import { IconButton } from "@/components/ui/Button";
 import { FlameMark } from "@/components/ui/FlameMark";
 import { ErrorState, Screen, Skeleton, SubHeader } from "@/components/ui/primitives";

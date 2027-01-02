@@ -1,6 +1,6 @@
 "use client";
 
-import { Copy, Plus, Share, UserPlus, Users } from "lucide-react";
+import { Copy, Plus, Share, UserPlus, Users } from "@/components/ui/icons";
 import { usePathname } from "next/navigation";
 import { useCallback, useEffect, useState, type FormEvent, type ReactNode } from "react";
 import { PartnerScreen } from "@/components/social/PartnerScreen";

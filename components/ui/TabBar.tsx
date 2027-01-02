@@ -1,7 +1,7 @@
 "use client";
 
 import { motion } from "framer-motion";
-import { ChartNoAxesColumn, House, Plus, UserRound, Users, type LucideProps } from "lucide-react";
+import { ChartNoAxesColumn, House, Plus, UserRound, Users, type IconProps } from "@/components/ui/icons";
 import Link, { useLinkStatus } from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState, type ComponentType } from "react";
@@ -29,7 +29,7 @@ const GIVE_UP_MS = 6000;
  * A tab's icon. The page is nearly always ready and opens at once. When it has to be
  * fetched, the icon breathes so the tap is seen to have landed, and a long wait is explained.
  */
-function TabIcon({ icon: Icon, active }: { icon: ComponentType<LucideProps>; active: boolean }) {
+function TabIcon({ icon: Icon, active }: { icon: ComponentType<IconProps>; active: boolean }) {
   const { pending } = useLinkStatus();
   const { toast } = useStore();
 

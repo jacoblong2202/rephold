@@ -1,4 +1,4 @@
-import { ChevronLeft, CloudOff } from "lucide-react";
+import { ChevronLeft, CloudOff } from "@/components/ui/icons";
 import type { ReactNode } from "react";
 import { cn } from "@/lib/cn";
 import { Button, IconButton } from "./Button";

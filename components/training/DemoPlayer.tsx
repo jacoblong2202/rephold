@@ -1,6 +1,6 @@
 "use client";
 
-import { Pause, Play } from "lucide-react";
+import { Pause, Play } from "@/components/ui/icons";
 import { useEffect, useRef, useState } from "react";
 import { IconButton } from "@/components/ui/Button";
 import { Chip, Segmented } from "@/components/ui/controls";

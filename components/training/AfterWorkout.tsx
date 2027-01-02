@@ -1,6 +1,6 @@
 "use client";
 
-import { Camera, Check, Share } from "lucide-react";
+import { Camera, Check, Share } from "@/components/ui/icons";
 import Link from "next/link";
 import { useState } from "react";
 import { PhotoPicker, useAddPhoto } from "@/components/photos/Photos";

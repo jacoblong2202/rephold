@@ -1,6 +1,6 @@
 "use client";
 
-import { Check, Dumbbell, Flame, Footprints, Play, Plus, Scale, Utensils, type LucideIcon } from "lucide-react";
+import { Check, Dumbbell, Flame, Footprints, Play, Plus, Scale, Utensils, type AppIcon } from "@/components/ui/icons";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
@@ -24,7 +24,7 @@ const BIG = "pane relative flex min-h-[148px] items-center justify-between gap-4
 
 // ──────────────────────────────────────────────────────────────── food ──
 
-/** The day's calories: how many are left, large, and a ring of how far they have got. Opens Diet. */
+/** The day's calories: how many are left, large, and a ring of how far they have got. Opens the day's food. */
 export function CaloriesCard({ day, goal }: { day: DayInfo; goal: number | null }) {
   const left = goal === null ? null : goal - day.calories;
   const shown = left === null ? day.calories : Math.abs(left);
@@ -36,7 +36,7 @@ export function CaloriesCard({ day, goal }: { day: DayInfo; goal: number | null 
     >
       <Link
         href="/diet"
-        aria-label={`${whole(shown)} ${word.toLowerCase()}${goal === null ? "" : ` of ${whole(goal)}`}. Open Diet`}
+        aria-label={`${whole(shown)} ${word.toLowerCase()}${goal === null ? "" : ` of ${whole(goal)}`}. Open the day's food`}
         className="absolute inset-0 rounded-[26px]"
       />
       <div className="pointer-events-none min-w-0">
@@ -144,7 +144,7 @@ export function HalfCard({
   children,
 }: {
   hue: Hue;
-  icon: LucideIcon;
+  icon: AppIcon;
   href: string;
   aria: string;
   eyebrow: string;
@@ -451,7 +451,7 @@ export function ListHead({ title, href, link }: { title: string; href: string; l
   );
 }
 
-/** What has been eaten today, newest first. Each row opens Diet, where it can be changed. */
+/** What has been eaten today, newest first. Each row opens the food, where it can be changed. */
 export function LoggedToday({ logs, onOpen }: { logs: Row<"protein_logs">[]; onOpen: (id: string) => void }) {
   if (logs.length === 0) {
     return (

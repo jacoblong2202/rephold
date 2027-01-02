@@ -1,6 +1,6 @@
 "use client";
 
-import { ChevronRight, Dumbbell, LogOut, Scale, Target, Users, type LucideProps } from "lucide-react";
+import { ChevronRight, Dumbbell, LogOut, Scale, Target, Users, type IconProps } from "@/components/ui/icons";
 import Link from "next/link";
 import { useEffect, useState, type ComponentType } from "react";
 import { Button } from "@/components/ui/Button";
@@ -108,7 +108,7 @@ export function SettingsScreen() {
               ? "No workouts yet"
               : `${data.workouts.length} workout${data.workouts.length === 1 ? "" : "s"} · ${trainingDays} day${trainingDays === 1 ? "" : "s"} a week`
           }
-          href="/training"
+          href="/training?from=profile"
         />
       </nav>
 
@@ -257,7 +257,7 @@ function PlanRow({
   href,
   onClick,
 }: {
-  icon: ComponentType<LucideProps>;
+  icon: ComponentType<IconProps>;
   label: string;
   note: string;
   href?: string;

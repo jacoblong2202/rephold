@@ -1,6 +1,6 @@
 "use client";
 
-import { ChevronLeft } from "lucide-react";
+import { ChevronLeft } from "@/components/ui/icons";
 import { useRouter } from "next/navigation";
 import type { ReactNode } from "react";
 import { LEGAL_UPDATED } from "@/lib/legal";

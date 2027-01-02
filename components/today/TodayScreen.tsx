@@ -1,6 +1,6 @@
 "use client";
 
-import { Sparkles } from "lucide-react";
+import { Sparkles } from "@/components/ui/icons";
 import Link from "next/link";
 import { useEffect, useState, type ReactNode } from "react";
 import { FoodEntrySheet } from "@/components/diet/FoodEntrySheet";
@@ -139,7 +139,7 @@ export function TodayScreen() {
         <div className="grid">
           {[
             <>
-              <ListHead title="Logged today" href="/diet" link="Diet" />
+              <ListHead title="Logged today" href="/diet" link="All food" />
               <LoggedToday logs={eaten} onOpen={setFoodId} />
             </>,
             <>
