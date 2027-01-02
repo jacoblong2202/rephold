@@ -1,14 +1,12 @@
 "use client";
 
-import { Check, Dumbbell, Flame, Footprints, Play, Plus, Utensils, type LucideIcon } from "lucide-react";
+import { Check, Dumbbell, Flame, Footprints, Play, Plus, Scale, Utensils, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
 import { Spinner } from "@/components/ui/Button";
-import { FlameMark } from "@/components/ui/FlameMark";
 import { RollingNumber } from "@/components/ui/motion";
 import { ProgressRing } from "@/components/ui/ProgressRing";
-import { nextStreakBadge } from "@/lib/badges";
 import type { Row } from "@/lib/database.types";
 import { formatTime, WEEKDAY_LONG, weekDates, weekdayOf } from "@/lib/dates";
 import type { DayInfo, Workout } from "@/lib/day";
@@ -17,6 +15,8 @@ import { haptic } from "@/lib/haptics";
 import { formatKm, formatPace, formatRunTime, paceOf, plannedRunsFor, planName, weekRuns, type Run, type RunPlan } from "@/lib/run";
 import { scheduledFor, type WorkoutMove } from "@/lib/schedule";
 import { useStore } from "@/lib/store";
+import type { Unit } from "@/lib/units";
+import { bodyWeightNumber, type WeighIn } from "@/lib/weight";
 import { Gauge, MACRO } from "./cards";
 
 const whole = (n: number) => Math.round(n).toLocaleString("en-GB");
@@ -129,8 +129,8 @@ export const HALF_DONE = "pop-in pointer-events-none flex h-11 w-full items-cent
 export const HALF_QUIET = "pointer-events-none flex h-11 w-full items-center justify-center gap-1.5 rounded-full bg-fill text-sm font-semibold text-ink";
 
 /**
- * Half of Home's second page: today's workout on the left, today's run on the right. The whole
- * card opens its area; the button at its foot does the one thing that matters now.
+ * Half of Home's second page: today's workout on the left, today's run on the right, together as
+ * tall as the calories card so nothing under them moves in a swipe. The whole card opens its area; the button at its foot does the one thing that matters now.
  */
 export function HalfCard({
   hue,
@@ -149,13 +149,14 @@ export function HalfCard({
   aria: string;
   eyebrow: string;
   title: string;
-  note: string;
+  /** A line under the title. Left out when the title says it all. */
+  note?: string;
   tour?: string;
   children: ReactNode;
 }) {
   return (
     <section
-      className="pane relative flex min-h-[172px] min-w-0 flex-col gap-3 !rounded-[26px] !px-3.5 !pb-3.5 !pt-4 transition-transform duration-300 ease-out-quint has-[>a:active]:scale-[0.985]"
+      className="pane relative flex h-[148px] min-w-0 flex-col gap-2 !rounded-[26px] !px-3.5 !pb-3 !pt-3.5 transition-transform duration-300 ease-out-quint has-[>a:active]:scale-[0.985]"
       style={inHue(hue)}
       data-tour={tour}
     >
@@ -164,9 +165,9 @@ export function HalfCard({
         <Icon className="size-[18px] shrink-0" strokeWidth={2} aria-hidden="true" />
         <span className="truncate">{eyebrow}</span>
       </p>
-      <div className="pointer-events-none min-w-0 flex-1">
-        <p className="line-clamp-2 text-[1.625rem] font-bold leading-[1.875rem] tracking-[-0.03em] [overflow-wrap:anywhere]">{title}</p>
-        <p className="truncate pt-1 text-xs leading-4 text-ink-2">{note}</p>
+      <div className="pointer-events-none flex min-w-0 flex-1 flex-col justify-center">
+        <p className="truncate text-[1.625rem] font-bold leading-7 tracking-[-0.03em]">{title}</p>
+        {note ? <p className="truncate text-xs leading-4 text-ink-2">{note}</p> : null}
       </div>
       {children}
     </section>
@@ -184,7 +185,7 @@ export function WorkoutCard({ day, hasWorkouts }: { day: DayInfo; hasWorkouts: b
 
   const workout = day.scheduled.find((w) => w.id === day.session?.workout_id) ?? day.scheduled[0];
   const inProgress = Boolean(day.session && !day.session.completed_at);
-  const card = (href: string, aria: string, title: string, note: string, control: ReactNode) => (
+  const card = (href: string, aria: string, title: string, note: string | undefined, control: ReactNode) => (
     <HalfCard hue="signal" icon={Dumbbell} href={href} aria={aria} eyebrow="Workout" title={title} note={note} tour="workout">
       {control}
     </HalfCard>
@@ -203,7 +204,7 @@ export function WorkoutCard({ day, hasWorkouts }: { day: DayInfo; hasWorkouts: b
     );
   }
   if (day.restDay || !workout) {
-    return card("/training", "Rest day. See your week", "Rest day", "Nothing planned today", <span className={HALF_QUIET} aria-hidden="true">See the week</span>);
+    return card("/training", "Rest day. See your week", "Rest day", undefined, <span className={HALF_QUIET} aria-hidden="true">See the week</span>);
   }
   if (day.trained) {
     const name = day.session?.workout_name ?? workout.name;
@@ -239,32 +240,44 @@ export function WorkoutCard({ day, hasWorkouts }: { day: DayInfo; hasWorkouts: b
   );
 }
 
-/** The week's workouts, its running and the streak, beside each other under the two cards. */
+/** The week's workouts, its running and body weight, beside each other under the two cards. The streak has its place in the header. */
 export function TrainingTiles({
   today,
-  streak,
   workouts,
   moves,
   sessions,
   runs,
   plans,
   runGoalKm,
+  weights,
+  goalKg,
+  unit,
 }: {
   today: string;
-  streak: number;
   workouts: Workout[];
   moves: WorkoutMove[];
   sessions: Row<"workout_sessions">[];
   runs: Run[];
   plans: RunPlan[];
   runGoalKm: number | null;
+  /** Every weigh-in, oldest first. */
+  weights: WeighIn[];
+  goalKg: number | null;
+  unit: Unit;
 }) {
   const week = weekDates(today);
   const planned = week.reduce((sum, date) => sum + scheduledFor(workouts, moves, date).length, 0);
   const done = sessions.filter((s) => s.completed_at && s.date >= week[0] && s.date <= week[6]).length;
   const ran = weekRuns(runs, plans, today);
   const target = runGoalKm ?? (ran.plannedKm > 0 ? ran.plannedKm : null);
-  const next = nextStreakBadge(streak);
+  const latest = weights.at(-1);
+  // How far the weight has come from the first weigh-in towards the goal.
+  const startKg = weights[0] ? Number(weights[0].weight_kg) : null;
+  const nowKg = latest ? Number(latest.weight_kg) : null;
+  const toGoal =
+    goalKg === null || startKg === null || nowKg === null || startKg === goalKg
+      ? 0
+      : Math.max(0, Math.min(1, (startKg - nowKg) / (startKg - goalKg)));
   return (
     <div className="grid grid-cols-3 gap-2" style={inHue("signal")}>
       <Tile
@@ -290,14 +303,14 @@ export function TrainingTiles({
         </Gauge>
       </Tile>
       <Tile
-        href="/milestones"
-        aria={`${streak} day streak. Open Milestones`}
-        value={streak}
-        unit={streak === 1 ? " day" : " days"}
-        label="Streak"
+        href="/weight?from=today"
+        aria={latest ? `Body weight ${bodyWeightNumber(latest.weight_kg, unit)} ${unit}. Open Weight` : "No weigh-in yet. Open Weight"}
+        value={latest ? bodyWeightNumber(latest.weight_kg, unit) : "–"}
+        unit={latest ? ` ${unit}` : undefined}
+        label="Weight"
       >
-        <Gauge value={next ? streak / next : 1} size={60} stroke={6} color="#e8ae72">
-          <FlameMark size={22} lit={streak > 0} className="text-ink-3" />
+        <Gauge value={toGoal} size={60} stroke={6} color="var(--color-habit)">
+          <Scale className="size-5 text-habit" strokeWidth={2} />
         </Gauge>
       </Tile>
     </div>
@@ -308,7 +321,10 @@ export function TrainingTiles({
 
 type WeekRow = { key: string; date: string; run: boolean; href: string; name: string; detail?: string; state: string; done: boolean; km?: string };
 
-/** The week's workouts and runs in one list, in day order: done, today, or still to come. */
+/**
+ * The week's workouts and runs in one list, a card a day: done, today, or still to come.
+ * A day with both a workout and a run holds them in the one card.
+ */
 export function WeekPlan({
   today,
   workouts,
@@ -377,45 +393,49 @@ export function WeekPlan({
       </Link>
     );
   }
+  const days = dates.map((date) => rows.filter((row) => row.date === date)).filter((day) => day.length > 0);
   return (
     <ul className="space-y-2">
-      {rows.map((row) => {
-        const when = row.date === today ? "Today" : WEEKDAY_LONG[weekdayOf(row.date)];
-        const Icon = row.run ? Footprints : Dumbbell;
-        return (
-          <li key={row.key}>
-            <Link
-              href={row.href}
-              aria-label={`${when}: ${row.name}${row.km ? `, ${row.km} kilometres` : ""}. ${row.state}`}
-              className="pane pressable flex w-full items-center gap-3 !rounded-[22px] !px-3.5 !py-3"
-            >
-              <span
-                className={`grid size-11 shrink-0 place-items-center rounded-[14px] ${
-                  row.done ? "bg-cta text-on-cta" : row.run ? "bg-fill text-run" : "bg-fill text-[var(--color-signal)]"
-                }`}
-                aria-hidden="true"
+      {days.map((day) => (
+        <li key={day[0].date} className="pane divide-y divide-line overflow-hidden !rounded-[22px] !p-0">
+          {day.map((row) => {
+            const when = row.date === today ? "Today" : WEEKDAY_LONG[weekdayOf(row.date)];
+            const Icon = row.run ? Footprints : Dumbbell;
+            return (
+              <Link
+                key={row.key}
+                href={row.href}
+                aria-label={`${when}: ${row.name}${row.km ? `, ${row.km} kilometres` : ""}. ${row.state}`}
+                className="pressable flex w-full items-center gap-3 px-3.5 py-3"
               >
-                {row.done ? <Check className="size-5" strokeWidth={2.4} /> : <Icon className="size-5" strokeWidth={1.9} />}
-              </span>
-              <span className="min-w-0 flex-1">
-                <span className="block truncate text-body font-semibold leading-5">{row.name}</span>
-                <span className="flex min-w-0 items-center gap-1 text-xs leading-4 text-ink-2">
-                  {row.done ? <Icon className={`size-3 shrink-0 ${row.run ? "text-run" : "text-[var(--color-signal)]"}`} strokeWidth={2.2} aria-hidden="true" /> : null}
-                  <span className="truncate">
-                    {when}
-                    {row.detail ? ` · ${row.detail}` : ""}
+                <span
+                  className={`grid size-11 shrink-0 place-items-center rounded-[14px] ${
+                    row.done ? "bg-cta text-on-cta" : row.run ? "bg-fill text-run" : "bg-fill text-[var(--color-signal)]"
+                  }`}
+                  aria-hidden="true"
+                >
+                  {row.done ? <Check className="size-5" strokeWidth={2.4} /> : <Icon className="size-5" strokeWidth={1.9} />}
+                </span>
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate text-body font-semibold leading-5">{row.name}</span>
+                  <span className="flex min-w-0 items-center gap-1 text-xs leading-4 text-ink-2">
+                    {row.done ? <Icon className={`size-3 shrink-0 ${row.run ? "text-run" : "text-[var(--color-signal)]"}`} strokeWidth={2.2} aria-hidden="true" /> : null}
+                    <span className="truncate">
+                      {when}
+                      {row.detail ? ` · ${row.detail}` : ""}
+                    </span>
                   </span>
                 </span>
-              </span>
-              {row.km ? (
-                <span className="num shrink-0 text-[1.0625rem]">{row.km} km</span>
-              ) : (
-                <span className={`shrink-0 text-xs font-semibold ${row.done || row.date === today ? "text-ink" : "text-ink-2"}`}>{row.state}</span>
-              )}
-            </Link>
-          </li>
-        );
-      })}
+                {row.km ? (
+                  <span className="num shrink-0 text-[1.0625rem]">{row.km} km</span>
+                ) : (
+                  <span className={`shrink-0 text-xs font-semibold ${row.done || row.date === today ? "text-ink" : "text-ink-2"}`}>{row.state}</span>
+                )}
+              </Link>
+            );
+          })}
+        </li>
+      ))}
     </ul>
   );
 }

@@ -14,7 +14,7 @@ export function RunCard({ today, runs, plans }: { today: string; runs: Run[]; pl
   const done = runs.filter((r) => r.date === today).at(-1);
   const planned = plannedRunsFor(plans, today)[0];
 
-  const card = (href: string, aria: string, title: string, note: string, control: ReactNode) => (
+  const card = (href: string, aria: string, title: string, note: string | undefined, control: ReactNode) => (
     <HalfCard hue="run" icon={Footprints} href={href} aria={aria} eyebrow="Run" title={title} note={note}>
       {control}
     </HalfCard>
@@ -60,7 +60,7 @@ export function RunCard({ today, runs, plans }: { today: string; runs: Run[]; pl
     "/running",
     "No run planned today. Open Running",
     "Go for a run",
-    plans.length > 0 ? "Nothing planned today" : "Any distance counts",
+    undefined,
     start("/running/run", "Start a run", "Start"),
   );
 }

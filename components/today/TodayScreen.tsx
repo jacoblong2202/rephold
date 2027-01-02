@@ -28,7 +28,7 @@ const ON_SECOND = new Set(["workout"]);
  * changes the subject from food to the day's workout and run, side by side, and the list below follows.
  */
 export function TodayScreen() {
-  const { status, data, day, days, streak, today, reload, applyFreeze } = useStore();
+  const { status, data, day, days, streak, today, unit, reload, applyFreeze } = useStore();
   const [dismissed, setDismissed] = useState<string | null>(() => {
     try {
       return typeof window === "undefined" ? null : localStorage.getItem(FREEZE_DISMISSED_KEY);
@@ -104,13 +104,15 @@ export function TodayScreen() {
             </div>
             <TrainingTiles
               today={today}
-              streak={streak}
               workouts={data.workouts}
               moves={data.moves}
               sessions={data.sessions}
               runs={data.runs}
               plans={data.runPlans}
               runGoalKm={data.profile.run_goal_km === null ? null : Number(data.profile.run_goal_km)}
+              weights={data.bodyWeights}
+              goalKg={data.profile.goal_weight_kg === null ? null : Number(data.profile.goal_weight_kg)}
+              unit={unit}
             />
           </div>
         </div>
