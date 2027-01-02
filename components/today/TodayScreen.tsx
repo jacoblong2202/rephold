@@ -137,22 +137,37 @@ export function TodayScreen() {
           ))}
         </div>
 
-        {page === 0 ? (
-          <>
-            <ListHead title="Logged today" href="/diet" link="Diet" />
-            <LoggedToday logs={eaten} onOpen={setFoodId} />
-          </>
-        ) : page === 1 ? (
-          <>
-            <ListHead title="This week" href="/training" link="Training" />
-            <WeekWorkouts today={today} workouts={data.workouts} moves={data.moves} sessions={data.sessions} />
-          </>
-        ) : (
-          <>
-            <ListHead title="Runs this week" href="/running" link="Running" />
-            <WeekRuns today={today} runs={data.runs} plans={data.runPlans} />
-          </>
-        )}
+        {/*
+          The list follows the cards as they move, not once they stop. All three are kept ready
+          and share one place. Mid-swipe the one being left stays in the layout, unseen, so the
+          page only ever grows under a moving finger: a page that shrinks there drops the swipe.
+        */}
+        <div className="grid">
+          {[
+            <>
+              <ListHead title="Logged today" href="/diet" link="Diet" />
+              <LoggedToday logs={eaten} onOpen={setFoodId} />
+            </>,
+            <>
+              <ListHead title="This week" href="/training" link="Training" />
+              <WeekWorkouts today={today} workouts={data.workouts} moves={data.moves} sessions={data.sessions} />
+            </>,
+            <>
+              <ListHead title="Runs this week" href="/running" link="Running" />
+              <WeekRuns today={today} runs={data.runs} plans={data.runPlans} />
+            </>,
+          ].map((list, i) => (
+            <div
+              key={PAGES[i]}
+              className={cn(
+                "col-start-1 row-start-1 min-w-0 space-y-3",
+                i === at ? "" : i === page ? "invisible" : "hidden",
+              )}
+            >
+              {list}
+            </div>
+          ))}
+        </div>
       </Screen>
       <FoodEntrySheet id={foodId} onClose={() => setFoodId(null)} />
     </>

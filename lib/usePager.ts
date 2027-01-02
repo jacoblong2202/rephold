@@ -4,11 +4,12 @@ import { useCallback, useEffect, useRef, useState } from "react";
 const REST_MS = 140;
 
 /**
- * A row of full-width pages swiped sideways. `at` follows the finger, for the dots.
- * `settled` changes only once the swipe has come to rest, and is the one to lay the rest of
- * the screen out from: changing what is under the cards while they are still moving makes a
- * phone drop the swipe part-way. A swipe that does stop between two pages is carried on to
- * the nearer one.
+ * A row of full-width pages swiped sideways. `at` follows the finger: it changes as the cards
+ * pass half-way, for the dots and for whatever shows under the cards. `settled` changes only
+ * once the swipe has come to rest. Taking something out of the layout under the cards while
+ * they are still moving makes a phone drop the swipe part-way, so show the new thing on `at`
+ * and keep the old one in place, unseen, until `settled` catches up. A swipe that does stop
+ * between two pages is carried on to the nearer one.
  */
 export function usePager() {
   const ref = useRef<HTMLDivElement>(null);
