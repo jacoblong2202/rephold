@@ -49,7 +49,6 @@ export function TodayScreen() {
   if (status === "error") {
     return (
       <>
-        <Sky />
         <Screen className={PAGE}>
           <Header streak={streak} />
           <ErrorState title="Couldn't load your day" onRetry={reload} />
@@ -66,7 +65,6 @@ export function TodayScreen() {
 
   return (
     <>
-      <Sky />
       <Screen className={PAGE}>
         <Header streak={streak} />
 
@@ -176,11 +174,6 @@ export function TodayScreen() {
 /** Home's own margins: 16px at the sides and 12px between cards. */
 const PAGE = "today !px-4";
 
-/** A warm glow in the app's orange, behind the top of the page. It stays put; the cards scroll over it. */
-function Sky() {
-  return <div aria-hidden="true" className="today-sky fade-in" />;
-}
-
 /** The app's name, and the streak on the way to Milestones. */
 function Header({ streak, children }: { streak: number; children?: ReactNode }) {
   return (
@@ -209,7 +202,6 @@ function Header({ streak, children }: { streak: number; children?: ReactNode }) 
 function TodaySkeleton() {
   return (
     <>
-      <Sky />
       <Screen className={PAGE}>
         <div className="flex h-11 items-center" role="status" aria-label="Loading your day">
           <Skeleton className="h-8 w-28" />

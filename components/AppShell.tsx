@@ -104,6 +104,8 @@ export function AppShell({ children }: { children: ReactNode }) {
 
   return (
     <>
+      {/* One warm light behind every screen. Running keeps its own blue, and setup its photos. */}
+      {area === "running" || area === "onboarding" ? null : <div aria-hidden="true" className="today-sky" />}
       {/* Rendered from the start, but not shown: un-hiding it is what starts each part's entrance. */}
       <div style={{ display: launched ? "contents" : "none" }}>{heading ? null : children}</div>
       <AnimatePresence initial={false}>{showTabs && launched ? <TabBar key="tabs" /> : null}</AnimatePresence>

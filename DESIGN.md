@@ -44,7 +44,7 @@ each part of the app. The rule is one colour, one job, on every page.
 
 | Token | Value | Use |
 |---|---|---|
-| `base` | `#09090B` | Page background, with a fixed light behind the top of the page (`.ambient`) in the page's colour: an even wash across the whole top edge over a wide, shallow arc that cools toward indigo, both with eased falloff and a fine grain against banding. Today has its own (`.today-sky`), which scrolls away |
+| `base` | `#09090B` | Page background, with a fixed light behind the top of the page (`.ambient`) in the page's colour: an even wash across the whole top edge over a wide, shallow arc that cools toward indigo, both with eased falloff and a fine grain against banding. Inside the app only Running shows it: every other screen has the same warm sky (`.today-sky`, placed once by the app shell), and setup has its photos |
 | `raised` / `raised-2` / `sheet` | `#141415` / `#1E1E20` / `#202022` | Solid surfaces and pop-ups |
 | `ink` / `ink-2` / `ink-3` | `#F4F6F8` at 100 / 72 / 56% | Primary, secondary, tertiary text |
 | `cta` / `on-cta` | `#F0F0EA` / `#0B0B0C` | The one main button on a page, and its text |

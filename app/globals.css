@@ -159,6 +159,10 @@ body {
   --pool: var(--color-train);
   --pool-strength: 10%;
 }
+/* Every screen but Running and setup has the same warm sky behind it (`.today-sky`), so the page's own light stands down. */
+:root[data-area]:not([data-area="running"], [data-area="onboarding"]) {
+  --pool-strength: 0%;
+}
 /* Onboarding is the Rebuild: the one vermilion for its ticks, bars and ring, and photos for its light. */
 :root[data-area="onboarding"] {
   --area: var(--color-signal);
@@ -354,8 +358,8 @@ input[type="number"] {
 }
 
 /*
- * Today. A warm glow in the signal orange runs behind the top of the page and melts into the
- * base colour; the cards over it are dark glass. One scale throughout: 16px margins and card
+ * The sky. A warm glow in the signal orange runs behind the top of every screen but Running and
+ * setup (the app shell places it) and melts into the base colour; the cards over it are dark glass. One scale throughout: 16px margins and card
  * padding, 12px between cards, 24px corners, 44px controls, 20px icons.
  */
 .today-sky {
