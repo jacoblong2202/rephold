@@ -144,11 +144,11 @@ export function ProgressScreen() {
         {header}
         <div role="status" aria-label="Loading your progress" className="space-y-3">
           <Skeleton className="h-11 w-full !rounded-full" />
-          <Skeleton className="h-[260px] w-full !rounded-hero" />
           <div className="grid grid-cols-2 gap-3">
             <Skeleton className="h-[136px] w-full !rounded-card" />
             <Skeleton className="h-[136px] w-full !rounded-card" />
           </div>
+          <Skeleton className="h-[136px] w-full !rounded-card" />
           <Skeleton className="h-[104px] w-full !rounded-card" />
         </div>
       </Screen>
@@ -272,19 +272,21 @@ export function ProgressScreen() {
       <StreakBadges streak={streak} earned={milestones.badges ? milestones.earned : null} />
       {range}
 
-      <div data-tour="progress-gym">
-        <GymCard
-          key={`gym:${span}`}
-          period={period}
-          overview={training ?? (sessionsFailed ? null : undefined)}
-          lastWorkout={lastDate ? (lastDate === today ? "today" : formatShort(lastDate)) : null}
-          onRetry={loadSessions}
-          onOpen={() => open("gym")}
-        />
+      <div className="grid grid-cols-2 gap-3">
+        <div data-tour="progress-gym" className="min-w-0">
+          <GymCard
+            key={`gym:${span}`}
+            period={period}
+            overview={training ?? (sessionsFailed ? null : undefined)}
+            lastWorkout={lastDate ? (lastDate === today ? "today" : formatShort(lastDate)) : null}
+            onRetry={loadSessions}
+            onOpen={() => open("gym")}
+          />
+        </div>
+        <div className="min-w-0">
+          <RunningCard key={`running:${span}`} period={period} runs={data.runs} onOpen={() => open("running")} />
+        </div>
       </div>
-      {data.runs.length > 0 ? (
-        <RunningCard key={`running:${span}`} period={period} runs={data.runs} onOpen={() => open("running")} />
-      ) : null}
       <FoodCard
         key={`food:${span}`}
         overview={diet}

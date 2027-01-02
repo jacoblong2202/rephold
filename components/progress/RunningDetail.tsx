@@ -4,7 +4,6 @@ import { ChevronRight } from "lucide-react";
 import Link from "next/link";
 import { Button } from "@/components/ui/Button";
 import { Stat } from "@/components/ui/Stat";
-import { cn } from "@/lib/cn";
 import { addDays, formatShort, weekStart } from "@/lib/dates";
 import type { Period } from "@/lib/overview";
 import { bestEfforts, formatHours, formatKm, formatPace, formatRunTime, paceOf, type Run } from "@/lib/run";
@@ -30,48 +29,25 @@ function tally(runs: Run[], period: Period): Tally {
   };
 }
 
-const QUIET = "text-[0.9375rem] leading-5 text-ink-2";
-
-/** Running on the Progress page: how far in the range, over its bars. */
+/** Half a row, beside Gym: how far in the range, over its bars. */
 export function RunningCard({ period, runs, onOpen }: { period: Period; runs: Run[]; onOpen: () => void }) {
   const t = tally(runs, period);
-  const best5 = bestEfforts(t.runs).find((b) => b.km === 5);
   return (
     <ProgressCard
       hue="run"
       label={`Running: ${formatKm(t.distanceM, 1)} kilometres in ${plural(t.runs.length, "run")} ${period.phrase}`}
       onOpen={onOpen}
-      delay={40}
-      className="px-[22px] pb-5 pt-5"
+      delay={50}
+      className="h-full p-[18px]"
     >
-      <div className="flex items-end justify-between gap-4">
-        <div>
-          <p className="eyebrow !text-accent pb-1.5">Running</p>
-          <span className="num whitespace-nowrap text-[2.75rem] leading-[2.75rem]">
-            {formatKm(t.distanceM, 1)}
-            <span className="text-[1rem] font-medium text-ink-2"> km</span>
-          </span>
-          <p className={cn("pt-1", QUIET)}>{t.runs.length === 0 ? `no runs ${period.phrase}` : `${plural(t.runs.length, "run")} · ${formatHours(t.seconds)}`}</p>
-        </div>
-        <MiniBars bars={t.perBucket.map((value) => ({ value, on: true }))} className="h-12 w-[46%]" />
-      </div>
-      {t.runs.length > 0 ? (
-        <p className="mt-4 flex flex-wrap gap-x-6 gap-y-1 text-[0.875rem] leading-[1.375rem] text-ink-2">
-          <span>
-            <span className="num text-[1.1875rem] text-ink">{formatPace(paceOf(t.distanceM, t.seconds))}</span> /km average
-          </span>
-          {t.longest ? (
-            <span>
-              <span className="num text-[1.1875rem] text-ink">{formatKm(t.longest.distance_m, 1)}</span> km longest
-            </span>
-          ) : null}
-          {best5 ? (
-            <span>
-              <span className="num text-[1.1875rem] text-ink">{formatRunTime(best5.seconds)}</span> best 5 km
-            </span>
-          ) : null}
-        </p>
-      ) : null}
+      <span className="num whitespace-nowrap text-[2.125rem] leading-[2.125rem]">
+        {formatKm(t.distanceM, 1)}
+        <span className="text-[1rem] font-medium text-ink-2"> km</span>
+      </span>
+      <span className="mt-1 truncate text-[0.8125rem] leading-[1.125rem] text-ink-2">
+        {t.runs.length === 0 ? (runs.length === 0 ? "no runs yet" : `no runs ${period.phrase}`) : `${plural(t.runs.length, "run")} · ${formatHours(t.seconds)}`}
+      </span>
+      <MiniBars bars={t.perBucket.map((value) => ({ value, on: true }))} className="mt-3.5 h-11" />
     </ProgressCard>
   );
 }

@@ -26,10 +26,11 @@ function Big({ value, unit, className }: { value: string; unit?: string; classNa
   );
 }
 
-const QUIET = "text-[0.9375rem] leading-5 text-ink-2";
+const NOTE = "mt-1 truncate text-[0.8125rem] leading-[1.125rem] text-ink-2";
 
 // ── gym ─────────────────────────────────────────────────────────────────
 
+/** Half a row, beside Running: the workouts finished in the range, over the sets in each stretch of it. */
 export function GymCard({
   period,
   overview,
@@ -48,40 +49,23 @@ export function GymCard({
     ? `Gym: ${plural(overview.workouts, "workout")}, ${plural(overview.sets, "set")}, ${plural(overview.records, "record")} ${period.phrase}`
     : "Gym";
   return (
-    <ProgressCard hue="train" label={label} onOpen={onOpen} className="!rounded-hero px-[22px] pb-[22px] pt-6">
+    <ProgressCard hue="train" label={label} onOpen={onOpen} className="h-full p-[18px]">
       {overview === undefined ? (
-        <Loading label="Loading workouts" className="h-[212px]" />
+        <Loading label="Loading workouts" className="h-[100px]" />
       ) : overview === null ? (
         <Retry onRetry={onRetry}>Couldn&apos;t load your workouts.</Retry>
       ) : (
-        <div className="flex flex-col items-center">
-          <span className="num hero-in text-[5.5rem] leading-[4.625rem]">{whole(overview.workouts)}</span>
-          <span className={cn("mt-2", QUIET)}>{overview.workouts === 1 ? "workout" : "workouts"}</span>
-          {overview.workouts === 0 ? (
-            <p className="mt-4 text-center text-callout text-ink-2">
-              {lastWorkout
-                ? `None finished ${period.phrase}. Your last was ${lastWorkout}.`
-                : "Finish a workout and your sets and records build up here."}
-            </p>
-          ) : (
-            <>
-              <MiniBars
-                bars={overview.perBucket.map((b) => ({ value: b.sets, on: true }))}
-                className="mt-[18px] h-16 w-full"
-              />
-              <p className="mt-4 flex justify-center gap-7 text-[0.875rem] leading-[1.375rem] text-ink-2">
-                <span>
-                  <span className="num text-[1.1875rem] text-ink">{whole(overview.sets)}</span>{" "}
-                  {overview.sets === 1 ? "set" : "sets"}
-                </span>
-                <span>
-                  <span className="num text-[1.1875rem] text-ink">{whole(overview.records)}</span>{" "}
-                  {overview.records === 1 ? "record" : "records"}
-                </span>
-              </p>
-            </>
-          )}
-        </div>
+        <>
+          <Big value={whole(overview.workouts)} unit={overview.workouts === 1 ? "workout" : "workouts"} className="hero-in" />
+          <span className={NOTE}>
+            {overview.workouts > 0
+              ? `${plural(overview.sets, "set")} · ${plural(overview.records, "record")}`
+              : lastWorkout
+                ? `last was ${lastWorkout}`
+                : "none finished yet"}
+          </span>
+          <MiniBars bars={overview.perBucket.map((b) => ({ value: b.sets, on: true }))} className="mt-3.5 h-11" />
+        </>
       )}
     </ProgressCard>
   );
@@ -89,36 +73,23 @@ export function GymCard({
 
 // ── calories and protein ────────────────────────────────────────────────
 
-/** Half a row: the daily average over its bars, with the target dashed across them. */
+/** Half of the food card: the daily average over its bars, with the target dashed across them. */
 function FoodHalf({
-  name,
   unit,
   measure,
   goal,
   on,
-  delay,
-  onOpen,
 }: {
-  name: string;
   unit: string;
   measure: DietOverview["calories"] | null;
   goal: number | null;
   on: (value: number) => boolean;
-  delay: number;
-  onOpen: () => void;
 }) {
   const average = measure?.average ?? null;
-  const note = !measure || average === null ? "nothing logged" : goal && measure.days > 0 ? `${measure.hit} of ${measure.days} on target` : "a day";
   return (
-    <ProgressCard
-      hue="food"
-      label={`${name}: ${average === null ? "nothing logged" : `${whole(average)} ${unit} a day, ${note}`}`}
-      onOpen={onOpen}
-      delay={delay}
-      className="p-[18px]"
-    >
+    <div className="flex min-w-0 flex-col">
       <Big value={average === null ? "–" : whole(average)} unit={unit} />
-      <span className="mt-1 text-[0.8125rem] leading-[1.125rem] text-ink-2">{note}</span>
+      <span className={NOTE}>{foodNote(measure, goal)}</span>
       <MiniBars
         bars={(measure?.perBucket ?? []).map((value) => ({ value, on: on(value) }))}
         goal={average === null ? null : goal}
@@ -126,10 +97,16 @@ function FoodHalf({
         dim="bg-accent/45"
         className="mt-3.5 h-11"
       />
-    </ProgressCard>
+    </div>
   );
 }
 
+function foodNote(measure: DietOverview["calories"] | null, goal: number | null) {
+  if (!measure || measure.average === null) return "nothing logged";
+  return goal && measure.days > 0 ? `${measure.hit} of ${measure.days} on target` : "a day";
+}
+
+/** Calories and protein in one card across the page, a graph each: both open the same detail. */
 export function FoodCard({
   overview,
   goals,
@@ -150,27 +127,23 @@ export function FoodCard({
     );
   }
   const logged = overview.loggedDays > 0;
+  const calories = logged && overview.calories.average !== null ? overview.calories : null;
+  const protein = logged ? overview.protein : null;
+  const said = (name: string, unit: string, measure: DietOverview["calories"] | null, goal: number | null) =>
+    `${name}: ${!measure || measure.average === null ? "nothing logged" : `${whole(measure.average)} ${unit} a day, ${foodNote(measure, goal)}`}`;
   return (
-    <div className="grid grid-cols-2 gap-3">
-      <FoodHalf
-        name="Calories"
-        unit="kcal"
-        measure={logged && overview.calories.average !== null ? overview.calories : null}
-        goal={goals.calories}
-        on={(v) => !goals.calories || caloriesOnTarget(v, goals.calories)}
-        delay={70}
-        onOpen={onOpen}
-      />
-      <FoodHalf
-        name="Protein"
-        unit="g protein"
-        measure={logged ? overview.protein : null}
-        goal={goals.protein}
-        on={(v) => v >= goals.protein}
-        delay={120}
-        onOpen={onOpen}
-      />
-    </div>
+    <ProgressCard
+      hue="food"
+      label={`${said("Calories", "kcal", calories, goals.calories)}. ${said("Protein", "grams", protein, goals.protein)}`}
+      onOpen={onOpen}
+      delay={100}
+      className="p-[18px]"
+    >
+      <div className="grid grid-cols-2 gap-6">
+        <FoodHalf unit="kcal" measure={calories} goal={goals.calories} on={(v) => !goals.calories || caloriesOnTarget(v, goals.calories)} />
+        <FoodHalf unit="g protein" measure={protein} goal={goals.protein} on={(v) => v >= goals.protein} />
+      </div>
+    </ProgressCard>
   );
 }
 
