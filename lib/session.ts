@@ -123,18 +123,27 @@ export function sessionSeconds(startedAt: string, until: string | number | null)
  * where the comparison would be more deflating than fun.
  */
 export function liftedLike(kg: number): string | null {
-  const things: [number, string, string][] = [
-    [12000, "double-decker bus", "double-decker buses"],
-    [5000, "elephant", "elephants"],
-    [1400, "family car", "family cars"],
-    [450, "grand piano", "grand pianos"],
+  const fit = liftedThing(kg);
+  if (!fit) return null;
+  const { count, one, many } = fit;
+  if (count === 1) return `About the weight of a${/^[aeiou]/.test(one) ? "n" : ""} ${one}.`;
+  return `About the weight of ${count === 1.5 ? "one and a half" : count} ${many}.`;
+}
+
+export type LiftedThing = { kind: "bus" | "elephant" | "car" | "piano"; count: number; one: string; many: string };
+
+/** The same comparison in parts, to the nearest half, for a picture of it. */
+export function liftedThing(kg: number): LiftedThing | null {
+  const things: [number, LiftedThing["kind"], string, string][] = [
+    [12000, "bus", "double-decker bus", "double-decker buses"],
+    [5000, "elephant", "elephant", "elephants"],
+    [1400, "car", "family car", "family cars"],
+    [450, "piano", "grand piano", "grand pianos"],
   ];
   const fit = things.find(([weight]) => kg >= weight);
   if (!fit) return null;
-  const [weight, one, many] = fit;
-  const count = Math.round((kg / weight) * 2) / 2;
-  if (count === 1) return `About the weight of a${/^[aeiou]/.test(one) ? "n" : ""} ${one}.`;
-  return `About the weight of ${count === 1.5 ? "one and a half" : count} ${many}.`;
+  const [weight, kind, one, many] = fit;
+  return { kind, count: Math.round((kg / weight) * 2) / 2, one, many };
 }
 
 /** "48 min", "1 h 12 min". Null when the times are missing or implausible. */

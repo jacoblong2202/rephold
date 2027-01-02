@@ -4,23 +4,17 @@ import { Copy, Download, ImagePlus, Share, X } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { PhotoPicker } from "@/components/photos/Photos";
 import { Button, Spinner } from "@/components/ui/Button";
-import { Segmented } from "@/components/ui/controls";
+import { Chip } from "@/components/ui/controls";
 import { Sheet } from "@/components/ui/Sheet";
 import { cn } from "@/lib/cn";
 import type { Row } from "@/lib/database.types";
 import { haptic } from "@/lib/haptics";
 import { photoBlob, type ProgressPhoto } from "@/lib/photos";
 import { canCopyImage, canShareFiles, copyImage, shareImage } from "@/lib/share";
-import { renderShare, shareData, type ShareData, type ShareImage, type ShareStyle } from "@/lib/shareCard";
+import { renderShare, shareData, shareStyles, type ShareData, type ShareImage, type ShareStyle } from "@/lib/shareCard";
 import { useStore } from "@/lib/store";
 import type { Unit } from "@/lib/units";
 import type { SessionStats } from "./SessionSummary";
-
-const STYLES: { value: ShareStyle; label: string }[] = [
-  { value: "stack", label: "Stats" },
-  { value: "strip", label: "Strip" },
-  { value: "card", label: "Card" },
-];
 
 /** A see-through picture is shown on squares, the way every editor shows nothing. */
 const SQUARES = {
@@ -63,6 +57,7 @@ export function ShareWorkout({
   // the picture is only drawn again when one of them has changed.
   const numbers = JSON.stringify(shareData(session, stats, unit));
   const data = useMemo(() => JSON.parse(numbers) as ShareData, [numbers]);
+  const styles = useMemo(() => shareStyles(data), [data]);
   // What the picture on screen should be of. While it differs from what is drawn, the old one dims.
   const want = `${style}:${photo ? photo.size : 0}:${numbers}`;
 
@@ -138,14 +133,24 @@ export function ShareWorkout({
           )}
         </div>
 
-        <Segmented label="How it looks: stats, strip or card" options={STYLES} value={style} onChange={setStyle} />
+        <div
+          role="group"
+          aria-label="How it looks"
+          className="-mx-5 flex gap-2 overflow-x-auto px-5 [scrollbar-width:none]"
+        >
+          {styles.map((s) => (
+            <Chip key={s.value} selected={s.value === style} onClick={() => setStyle(s.value)}>
+              {s.label}
+            </Chip>
+          ))}
+        </div>
 
         <p className="min-h-10 px-1 text-caption text-ink-2">
           {photo
             ? "A whole story, ready to post."
             : style === "card"
               ? "A whole story in RepHold's colours."
-              : "See-through. Copy it and paste it over a photo or video in your story, or put a photo behind it here."}
+              : `${style === "receipt" ? "Nothing behind it" : "See-through"}. Copy it and paste it over a photo or video in your story, or put a photo behind it here.`}
         </p>
 
         <div className="flex gap-2">

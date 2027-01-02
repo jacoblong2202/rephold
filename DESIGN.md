@@ -236,9 +236,13 @@ The paywall has no close button.
 - **Sharing.** Under a finished workout's numbers, once the count is over, sit two tiles
   (`AfterWorkout`): Share, and Progress photo straight after finishing. Share opens a sheet
   (`ShareWorkout`) with the picture that will be sent, drawn on a canvas on the phone
-  (`lib/shareCard.ts`) in the app's own fonts and colours. Three looks: Stats (three numbers
-  stacked) and Strip (one band), both see-through PNGs sized to what is on them, shown on grey
-  squares, and Card, a whole 1080 by 1920 story. A photo can go behind any of them, which makes a
+  (`lib/shareCard.ts`) in the app's own fonts and colours. The looks are picked from a
+  row of chips. Card is a whole 1080 by 1920 story; the rest are PNGs with nothing behind them,
+  sized to what is on them and shown on grey squares: Stats (three numbers stacked), Strip (one
+  band), Receipt (a till receipt of every exercise), Outline (the weight as a hollow number),
+  Barbell (the weight over a loaded bar, with the gain on last time), the weight as elephants,
+  cars, pianos or buses (offered from a piano's worth up), Record (a stamp in the record colour,
+  offered when there is a record) and Tape (a measuring tape up the edge, story-sized). A photo can go behind any of them, which makes a
   whole story. Share opens the phone's share sheet; Copy puts a see-through one on the clipboard
   to paste into a story. In the phone shell both go through `mobile/App.tsx`.
 - **Progress photos.** Kept in a private storage bucket with a small thumbnail on the row
