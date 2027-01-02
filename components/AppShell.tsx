@@ -13,6 +13,7 @@ import { DayComplete } from "@/components/today/DayComplete";
 import { Tour } from "@/components/Tour";
 import { LiveWorkoutBar } from "@/components/training/LiveWorkoutBar";
 import { TabBar } from "@/components/ui/TabBar";
+import { hapticOnEveryPress } from "@/lib/haptics";
 import { useLaunch } from "@/lib/launch";
 import { useDayMomentHeld } from "@/lib/moments";
 import { keepHistory } from "@/lib/sessionCache";
@@ -37,6 +38,9 @@ export function AppShell({ children }: { children: ReactNode }) {
     const previewing = onOnboarding && new URLSearchParams(window.location.search).has("preview");
     if (onboarded && onOnboarding && !previewing) router.replace("/");
   }, [status, onboarded, onOnboarding, router]);
+
+  // Every press answers with a small tap, whether or not its own code asks for one.
+  useEffect(() => hapticOnEveryPress(), []);
 
   // Each part of the app has its own coloured light behind it.
   const area = pathname.split("/")[1];

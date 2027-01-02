@@ -174,7 +174,7 @@ export function TodayScreen() {
 /** Home's own margins: 16px at the sides and 12px between cards. */
 const PAGE = "today !px-4";
 
-/** The app's name, and the streak on the way to Milestones. */
+/** The app's name, and the streak on the way to its own page. */
 function Header({ streak, children }: { streak: number; children?: ReactNode }) {
   return (
     <header className="flex h-11 items-center justify-between gap-3">
@@ -187,8 +187,8 @@ function Header({ streak, children }: { streak: number; children?: ReactNode }) 
           <Sparkles className="size-[18px] text-ink-2" aria-hidden="true" />
         </Link>
         <Link
-          href="/milestones"
-          aria-label={`${streak} day streak. Open Milestones`}
+          href="/streak"
+          aria-label={`${streak} day streak. Open your streak`}
           className="round pressable flex h-10 items-center gap-1.5 rounded-full px-3.5"
         >
           <FlameMark size={18} lit={streak > 0} className="text-ink-2" />

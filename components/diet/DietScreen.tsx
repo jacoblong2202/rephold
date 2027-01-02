@@ -175,8 +175,8 @@ export function DietScreen() {
             <ImagePlus className="size-5" strokeWidth={1.8} aria-hidden="true" />
           </IconButton>
           <IconButton
-            label="Describe a meal"
-            onClick={() => logger.describe(viewDate)}
+            label="Search or describe a meal"
+            href={`/diet/log?from=food${viewDate ? `&date=${viewDate}` : ""}`}
             disabled={logger.pending}
             className="!size-[52px] disabled:opacity-40"
           >

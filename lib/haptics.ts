@@ -17,8 +17,12 @@ const VIBRATION: Record<Haptic, number | number[]> = {
 
 type Bridge = { postMessage: (message: string) => void };
 
+/** When the last haptic was asked for, so a tap that has had its own is not given a second. */
+let last = 0;
+
 export function haptic(kind: Haptic = "light") {
   if (typeof window === "undefined") return;
+  last = performance.now();
   const bridge = (window as unknown as { ReactNativeWebView?: Bridge }).ReactNativeWebView;
   if (bridge) {
     bridge.postMessage(JSON.stringify({ type: "haptic", kind }));
@@ -31,4 +35,26 @@ export function haptic(kind: Haptic = "light") {
   } catch {
     // Vibration blocked or unsupported: silently do nothing.
   }
+}
+
+/** Anything a finger can press: buttons, links, tabs, switches and the fields that open a picker. */
+const PRESSABLE =
+  'button, a[href], [role="button"], [role="tab"], [role="switch"], [role="menuitem"], [role="option"], summary, label, select, input[type="checkbox"], input[type="radio"], input[type="range"], input[type="file"], input[type="date"], input[type="time"]';
+/** How close together two haptics count as the same tap. */
+const SAME_TAP_MS = 120;
+
+/**
+ * Gives every press in the app a small tap. It listens once, for the whole page, after the
+ * press's own handlers have run: a button that asked for its own haptic keeps that one, and
+ * anything that asked for none gets the lightest there is. Returns what stops it listening.
+ */
+export function hapticOnEveryPress(): () => void {
+  const onClick = (event: MouseEvent) => {
+    const target = event.target instanceof Element ? event.target.closest<HTMLElement>(PRESSABLE) : null;
+    if (!target || target.closest('[disabled], [aria-disabled="true"]')) return;
+    if (performance.now() - last < SAME_TAP_MS) return;
+    haptic("selection");
+  };
+  document.addEventListener("click", onClick);
+  return () => document.removeEventListener("click", onClick);
 }

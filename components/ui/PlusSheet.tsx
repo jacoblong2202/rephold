@@ -121,11 +121,10 @@ export function PlusSheet({
               icon={Keyboard}
               color="#f2c14e"
               label="Type food"
-              note="Describe your meal"
+              note="Search or describe it"
               onClick={() => {
                 haptic("light");
-                onClose();
-                food.describe();
+                go("/diet/log");
               }}
             />
             <Tile

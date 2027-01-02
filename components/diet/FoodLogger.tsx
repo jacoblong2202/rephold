@@ -19,7 +19,6 @@ import { haptic } from "@/lib/haptics";
 import { useStore, type FoodEntry } from "@/lib/store";
 import { FoodForm } from "./FoodSheet";
 import { Nutrition, servingsEntry, type NutritionFood } from "./Nutrition";
-import { QuickAdd } from "./QuickAdd";
 import { Scanner } from "./Scanner";
 
 /** A scan on its way to becoming a logged meal. */
@@ -42,8 +41,10 @@ type Logger = {
   /** Opens the camera. What is logged goes on `date`, or today. */
   scan: (date?: string | null) => void;
   choosePhoto: (date?: string | null) => void;
-  /** Opens the box for typing a meal, with recent foods under it. */
-  describe: (date?: string | null) => void;
+  /** Puts an estimate made from a typed description up to be checked and logged. */
+  review: (estimate: FoodEstimate, date?: string, onLogged?: () => void) => void;
+  /** Opens the form for entering a meal's numbers by hand. */
+  byHand: (date?: string, onLogged?: () => void) => void;
   /** A photo is being read. */
   busy: boolean;
   /** An estimate is waiting to be logged or discarded. */
@@ -67,14 +68,13 @@ export function ScanStatus() {
 }
 
 /**
- * Logging food, from wherever it is asked for: the camera, its result, the box for typing a
- * meal and the form for doing it by hand all open over the page that is showing, and leave
+ * Logging food, from wherever it is asked for: the camera, its result and the form for doing it by hand all open over the page that is showing, and leave
  * it where it was.
  */
 export function FoodLoggerProvider({ children }: { children: ReactNode }) {
   const pathname = usePathname();
-  const { data, addProtein, addFood, addMeal, toast } = useStore();
-  const [sheet, setSheet] = useState<"food" | "nutrition" | "quick" | null>(null);
+  const { data, addFood, addMeal, toast } = useStore();
+  const [sheet, setSheet] = useState<"food" | "nutrition" | null>(null);
   // The full-screen camera: live where the page allows one, the wait after any photo, and the
   // photo that stays behind its result.
   const [scanner, setScanner] = useState(false);
@@ -83,6 +83,8 @@ export function FoodLoggerProvider({ children }: { children: ReactNode }) {
   const libraryRef = useRef<HTMLInputElement>(null);
   // The day this food is for. Undefined is today.
   const target = useRef<string | undefined>(undefined);
+  // What the page that asked wants done once the food is logged.
+  const after = useRef<(() => void) | undefined>(undefined);
   // Each scan gets a number, so a late answer to a dismissed one is ignored.
   const run = useRef(0);
   // Set when a photo goes off from the camera screen, so its answer can land there first.
@@ -98,7 +100,7 @@ export function FoodLoggerProvider({ children }: { children: ReactNode }) {
     setScan({ phase: "error", thumb, image, code, note });
     // A photo with no food in it is answered over the photo itself, one tap from another go.
     if (code !== "no_food") setScanner(false);
-    setSheet((open) => (open === "quick" ? open : null));
+    setSheet(null);
   };
 
   async function analyse(image: string, thumb: string, hint?: string) {
@@ -186,6 +188,8 @@ export function FoodLoggerProvider({ children }: { children: ReactNode }) {
     addFood(food, target.current);
     closeFood();
     if (scan?.phase === "result" || scan?.phase === "described") dismissScan();
+    after.current?.();
+    after.current = undefined;
   };
 
   const pending = scan?.phase === "result" || scan?.phase === "described";
@@ -325,15 +329,25 @@ export function FoodLoggerProvider({ children }: { children: ReactNode }) {
   const logger: Logger = {
     scan: (date) => {
       target.current = date ?? undefined;
+      after.current = undefined;
       open();
     },
     choosePhoto: (date) => {
       target.current = date ?? undefined;
+      after.current = undefined;
       choosePhoto();
     },
-    describe: (date) => {
-      target.current = date ?? undefined;
-      setSheet("quick");
+    review: (estimate, date, onLogged) => {
+      target.current = date;
+      after.current = onLogged;
+      setScan({ phase: "described", thumb: null, estimate });
+      setSheet("nutrition");
+    },
+    byHand: (date, onLogged) => {
+      target.current = date;
+      after.current = onLogged;
+      setScan(null);
+      setSheet("food");
     },
     busy,
     pending,
@@ -435,26 +449,6 @@ export function FoodLoggerProvider({ children }: { children: ReactNode }) {
         ) : (
           <FoodForm thumb={null} estimate={null} onLog={logFood} />
         )}
-      </Sheet>
-
-      <Sheet open={sheet === "quick" && Boolean(data)} onClose={() => setSheet(null)} title="Add a meal">
-        {sheet === "quick" && data ? (
-          <QuickAdd
-            logs={data.proteinLogs}
-            meals={data.savedMeals}
-            onPick={(food) => {
-              setSheet(null);
-              if (food.calories !== null) addFood({ ...food, calories: food.calories }, target.current);
-              else addProtein(food.protein, food.name, target.current);
-            }}
-            onEstimate={(estimate) => {
-              haptic("success");
-              setScan({ phase: "described", thumb: null, estimate });
-              setSheet("nutrition");
-            }}
-            onByHand={() => setSheet("food")}
-          />
-        ) : null}
       </Sheet>
 
       <Sheet open={Boolean(statusSheet)} onClose={dismissScan} title="Food scan">
